@@ -1,0 +1,28 @@
+// Construieste un singur fisier HTML (three.js inclus), care merge offline,
+// fara module/blob: totul ruleaza ca script clasic, ca sa porneasca in orice browser.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url));
+let three = readFileSync(process.argv[2], 'utf8');
+const m = three.match(/export\s*\{([^}]*)\};?\s*$/);
+if (!m) throw new Error('nu gasesc lista de export three.js');
+const obj = m[1].split(',').map(e => { const [a, b] = e.trim().split(/\s+as\s+/); return `${b || a}:${a}`; }).join(',');
+three = '(function(){"use strict";' + three.slice(0, m.index) + `;window.THREE={${obj}};})();`;
+const strip = f => readFileSync(join(here, 'src', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('main.js') + '\n})();';
+if (/<\/script/i.test(three + app)) throw new Error('</script in source');
+const guard = `<script>
+window.__vmaxErr = function (msg) {
+  var l = document.getElementById('loading'); if (!l) return;
+  l.classList.remove('hide');
+  l.innerHTML = '<div style="max-width:560px;padding:20px;line-height:1.5;text-align:center"><b style="color:#e10600">Jocul nu a putut porni.</b><br>' + msg + '<br><br><span style="color:#888;font-size:14px">Deschide fișierul în Chrome, Edge sau Firefox pe calculator (dublu-clic pe fișier sau trage-l într-o fereastră de browser). Previzualizările din telefon, email sau aplicații de chat nu rulează jocuri.</span></div>';
+};
+window.addEventListener('error', function (e) { if (!window.__vmaxStarted) window.__vmaxErr('Eroare: ' + (e.message || e)); });
+setTimeout(function () { var l = document.getElementById('loading'); if (l && !l.classList.contains('hide') && !window.__vmaxStarted) window.__vmaxErr('Browserul nu a rulat scriptul jocului.'); }, 6000);
+</script>`;
+const html = readFileSync(join(here, 'src', 'index.template.html'), 'utf8')
+  .replace('<!--THREE-->', () => `${guard}\n<script>${three}</script>`)
+  .replace('<!--APP-->', () => `<script>\n${app}\n</script>`);
+writeFileSync(join(here, 'index.html'), html);
+console.log('ok', (html.length / 1024).toFixed(0) + ' KB');
