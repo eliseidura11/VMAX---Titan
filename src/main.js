@@ -1030,6 +1030,7 @@ function humanInput(h, dt) {
     if (b && !h.padPrev.b && inGame()) respawn(h.kart);
     h.padPrev = { y, st, b };
   }
+  if (boost && brk < 0.5) thr = 1;   // boost-ul accelereaza singur
   if (analog) h.steerSm = steer;
   else h.steerSm += (steer - h.steerSm) * Math.min(1, dt * (steer === 0 ? 10 : 6));
   return { throttle: thr, brake: brk, steer: h.steerSm, boost };
@@ -1057,10 +1058,21 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.tar
   let lastEnd = 0;
   document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastEnd < 350) e.preventDefault(); lastEnd = now; }, { passive: false });
 }
+// pornit de pe ecranul principal (deja pe tot ecranul)?
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+function syncFullButtons() {
+  const standalone = isStandalone(), can = canFullscreen();
+  $('btnFull').classList.toggle('hide', standalone);
+  $('btnFull').textContent = can ? '⛶ Ecran complet' : '📲 Joacă pe tot ecranul (iPhone)';
+  const tf = document.querySelector('#touch [data-t=full]');
+  if (tf) tf.classList.toggle('hide', standalone || !can);
+}
 $('btnFull').onclick = () => {
-  if (!canFullscreen()) { setSub('Pe iPhone: Partajează → „Adaugă pe ecranul principal”, apoi pornește jocul de acolo', 6); alert('Pe iPhone, Safari nu permite ecran complet pentru pagini.\n\nApasă Partajează → „Adaugă pe ecranul principal”, apoi deschide jocul de pe iconița nouă: va porni pe tot ecranul.'); return; }
+  if (!canFullscreen()) { $('iosHelp').classList.remove('hide'); return; }
   goFullscreen(!isFull());
 };
+$('btnIosOk').onclick = () => $('iosHelp').classList.add('hide');
+syncFullButtons();
 
 // ---------------- comenzi tactile
 {
