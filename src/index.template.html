@@ -3,10 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
 <title>VMAX Karting Simulator</title>
 <style>
   :root { --red:#e10600; --red2:#ff2a2a; --ink:#f4f4f4; --dim:#9a9a9a; --panel:rgba(8,8,10,.78); }
   * { box-sizing:border-box; }
+  html,body { touch-action:none; overscroll-behavior:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; }
   html,body { margin:0; height:100%; background:#000; color:var(--ink); font-family:"Segoe UI",Roboto,Arial,sans-serif; overflow:hidden; user-select:none; }
   canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
   .hide { display:none !important; }
@@ -47,7 +52,7 @@
   #help { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); font-size:12px; color:#bbb; background:rgba(0,0,0,.55); padding:5px 12px; border-radius:4px; white-space:nowrap; }
   /* menus */
   .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 30%, rgba(60,0,0,.55), rgba(0,0,0,.9) 70%); }
-  .card { width:min(620px, 94vw); max-height:96vh; overflow:auto; background:rgba(12,12,14,.92); border:1px solid #2a2a2a; border-top:4px solid var(--red); border-radius:8px; padding:26px 30px; box-shadow:0 20px 80px #000; }
+  .card { width:min(620px, 94vw); max-height:96vh; max-height:96dvh; overflow:auto; touch-action:pan-y; overscroll-behavior:contain; background:rgba(12,12,14,.92); border:1px solid #2a2a2a; border-top:4px solid var(--red); border-radius:8px; padding:26px 30px; box-shadow:0 20px 80px #000; }
   .checker { height:10px; background:repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0/10px 10px; margin:-26px -30px 18px; border-radius:6px 6px 0 0; opacity:.9; }
   h1 { margin:0; font-size:46px; line-height:1; }
   h1 .v { color:var(--red); }
@@ -95,13 +100,16 @@
   #touch { position:fixed; inset:0; pointer-events:none; touch-action:none; }
   #touch button { pointer-events:auto; position:absolute; border-radius:50%; background:rgba(20,20,22,.45); border:2px solid rgba(255,255,255,.35); color:#fff; font-weight:900; font-size:18px; padding:0; touch-action:none; -webkit-user-select:none; }
   #touch button.down { background:rgba(225,6,0,.6); border-color:#fff; }
-  #touch [data-t=left] { left:18px; bottom:28px; width:96px; height:96px; font-size:34px; }
-  #touch [data-t=right] { left:128px; bottom:28px; width:96px; height:96px; font-size:34px; }
-  #touch [data-t=gas] { right:18px; bottom:28px; width:112px; height:112px; }
-  #touch [data-t=brake] { right:142px; bottom:24px; width:84px; height:84px; font-size:14px; }
-  #touch [data-t=boost] { right:40px; bottom:156px; width:70px; height:70px; font-size:13px; }
-  #touch [data-t=cam] { right:16px; top:50%; width:52px; height:52px; font-size:20px; }
-  #touch [data-t=pause] { left:50%; top:10px; width:48px; height:48px; transform:translateX(-50%); }
+  #touch { --s:min(17vmin,104px); --g:2.4vmin; --m:max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); --b:max(14px, env(safe-area-inset-bottom)); }
+  #touch [data-t=left]  { left:var(--m); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
+  #touch [data-t=right] { left:calc(var(--m) + var(--s) + var(--g)); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
+  #touch [data-t=gas]   { right:var(--m); bottom:var(--b); width:calc(var(--s)*1.15); height:calc(var(--s)*1.15); font-size:calc(var(--s)*.2); }
+  #touch [data-t=brake] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:var(--b); width:calc(var(--s)*.9); height:calc(var(--s)*.9); font-size:calc(var(--s)*.15); }
+  #touch [data-t=boost] { right:calc(var(--m) + var(--s)*.2); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); width:calc(var(--s)*.75); height:calc(var(--s)*.75); font-size:calc(var(--s)*.14); }
+  #touch [data-t=cam], #touch [data-t=pause], #touch [data-t=full] { top:max(10px, env(safe-area-inset-top)); width:44px; height:44px; font-size:18px; }
+  #touch [data-t=pause] { left:calc(50% - 76px); }
+  #touch [data-t=cam]   { left:calc(50% - 22px); }
+  #touch [data-t=full]  { left:calc(50% + 32px); font-size:21px; }
   body.touch #help, body.touch .keys { display:none; }
   body.touch #board { display:none; }
   body.touch #mapWrap { left:16px; right:auto; bottom:auto; top:96px; transform:scale(.68); transform-origin:top left; }
@@ -110,6 +118,26 @@
   @media (max-width:800px), (max-height:500px) {
     #hudTL .big { font-size:28px; } #hudTR { min-width:170px; } #hudTR .row b { font-size:16px; } #hudTR .row { font-size:12px; }
     h1 { font-size:34px; } .card { padding:18px 20px; } .checker { margin:-18px -20px 14px; } button { padding:8px; }
+  }
+  @media (orientation: portrait) {
+    /* portret: GAZ jos dreapta, FRÂNĂ deasupra lui, BOOST in stanga lor; virarea jos stanga */
+    #touch { --s:min(20vw,110px); --g:2.5vw; }
+    #touch [data-t=brake] { right:calc(var(--m) + var(--s)*.125); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); }
+    #touch [data-t=boost] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:calc(var(--b) + var(--s)*.2); }
+    #touch [data-t=cam], #touch [data-t=pause], #touch [data-t=full] { top:auto; left:auto; right:var(--m); }
+    #touch [data-t=full]  { bottom:calc(var(--b) + var(--s)*2.3 + var(--g)*3); }
+    #touch [data-t=cam]   { bottom:calc(var(--b) + var(--s)*2.3 + var(--g)*3 + 56px); }
+    #touch [data-t=pause] { bottom:calc(var(--b) + var(--s)*2.3 + var(--g)*3 + 112px); }
+    body.touch #hudTL { top:max(10px, env(safe-area-inset-top)); left:10px; gap:6px; }
+    body.touch #hudTL .panel { padding:4px 9px; } body.touch #hudTL .big { font-size:22px; } body.touch #hudTL .lbl { font-size:9px; }
+    body.touch #hudTR { top:max(10px, env(safe-area-inset-top)); right:10px; min-width:0; padding:4px 9px; }
+    body.touch #hudTR .row { font-size:10px; gap:8px; } body.touch #hudTR .row b { font-size:14px; } body.touch #hudTR .lbl { font-size:9px; }
+    body.touch #hudTR .row:nth-child(2), body.touch #hudTR .row:nth-child(4) { display:none; }
+    body.touch #hudBR { left:10px; right:auto; transform:none; top:calc(max(10px, env(safe-area-inset-top)) + 62px); bottom:auto; text-align:left; }
+    body.touch #speed { font-size:30px; } body.touch #boostWrap { width:130px; }
+    body.touch #mapWrap { left:auto; right:10px; top:calc(max(10px, env(safe-area-inset-top)) + 62px); transform:scale(.5); transform-origin:top right; }
+    #msg { font-size:38px; } #msg.warn { font-size:28px; } #sub { font-size:17px; top:calc(32% + 50px); }
+    #lights { transform:translateX(-50%) scale(.7); }
   }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font-size:20px; color:#aaa; background:#000; }
 </style>
@@ -148,7 +176,7 @@
 <div id="touch" class="hide">
   <button data-t="left">◀</button><button data-t="right">▶</button>
   <button data-t="boost">BOOST</button><button data-t="brake">FRÂNĂ</button><button data-t="gas">GAZ</button>
-  <button data-t="cam">🎥</button><button data-t="pause">II</button>
+  <button data-t="cam">🎥</button><button data-t="pause">II</button><button data-t="full">⛶</button>
 </div>
 
 <div id="menu" class="screen hide">
@@ -165,6 +193,7 @@
     <div class="opt" id="optOpp"><div class="t">ADVERSARI</div><div class="seg" data-k="opp"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button><button data-v="11">11</button></div></div>
     <div class="opt" id="optDiff"><div class="t">DIFICULTATE</div><div class="seg" data-k="diff"><button data-v="0">Ușor</button><button data-v="1">Normal</button><button data-v="2">Greu</button></div></div>
     <button class="go" id="btnStart">START</button>
+    <button id="btnFull" style="width:100%;margin-top:8px">⛶ Ecran complet</button>
     <div class="rec" id="recLine"></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> accelerație &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> frână &nbsp; <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> virare &nbsp; <kbd>SPACE</kbd> boost (6 s pe tur) &nbsp; <kbd>C</kbd> schimbă camera (inclusiv first person) &nbsp; <kbd>R</kbd> repune pe pistă &nbsp; <kbd>ESC</kbd> pauză<br>Merge și cu controller (RT accelerație, LT frână, A boost, Y cameră).<br><span id="keys2" class="hide"><b>2 jucători:</b> J1 = <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>SPACE</kbd>, cameră <kbd>C</kbd>, <kbd>R</kbd> repune · J2 = săgeți, boost <kbd>ENTER</kbd>, cameră <kbd>/</kbd>, <kbd>.</kbd> repune · fiecare controller conectat merge la câte un jucător.</span></div>
     <div class="foot">Simulator neoficial, făcut de fani. Traseul e o aproximare a pistei reale.</div>

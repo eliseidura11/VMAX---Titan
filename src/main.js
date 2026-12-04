@@ -1035,6 +1035,33 @@ function humanInput(h, dt) {
   return { throttle: thr, brake: brk, steer: h.steerSm, boost };
 }
 
+// ---------------- ecran complet + fara zoom pe mobil
+function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function goFullscreen(on = true) {
+  const el = document.documentElement;
+  try {
+    if (on && !isFull()) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); return true; }
+      return false;
+    }
+    if (!on && isFull()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } }
+  } catch (e) { /* refuzat de browser */ }
+  return true;
+}
+const canFullscreen = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.card')) e.preventDefault(); }, { passive: false });
+{
+  let lastEnd = 0;
+  document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastEnd < 350) e.preventDefault(); lastEnd = now; }, { passive: false });
+}
+$('btnFull').onclick = () => {
+  if (!canFullscreen()) { setSub('Pe iPhone: Partajează → „Adaugă pe ecranul principal”, apoi pornește jocul de acolo', 6); alert('Pe iPhone, Safari nu permite ecran complet pentru pagini.\n\nApasă Partajează → „Adaugă pe ecranul principal”, apoi deschide jocul de pe iconița nouă: va porni pe tot ecranul.'); return; }
+  goFullscreen(!isFull());
+};
+
 // ---------------- comenzi tactile
 {
   const tEl = $('touch');
@@ -1045,12 +1072,14 @@ function humanInput(h, dt) {
       try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       if (t === 'cam') { if (G.humans[0]) cycleCam(G.humans[0]); return; }
       if (t === 'pause') { togglePause(); return; }
+      if (t === 'full') { goFullscreen(!isFull()); return; }
       TOUCH[t] = true;
     };
     const up = e => { e.preventDefault(); b.classList.remove('down'); if (t in TOUCH) TOUCH[t] = false; };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   }
   const enableTouch = () => { if (G.touch) return; G.touch = true; document.body.classList.add('touch'); syncTouch(); resize(); };
   if (matchMedia('(pointer: coarse)').matches || QS.has('touch')) enableTouch();
@@ -1062,6 +1091,12 @@ function syncTouch() {
 }
 
 // ============================================================ camera
+// in portret ecranul e ingust: marim FOV-ul vertical ca sa se vada destul in laterale
+function portraitFov(vfov, aspect) {
+  if (!(aspect < 1)) return vfov;
+  const d = Math.PI / 180, h = 2 * Math.atan(Math.tan(vfov * d / 2) * 1.2);
+  return Math.min(100, 2 * Math.atan(Math.tan(h / 2) / aspect) / d);
+}
 function camTarget(h) {
   const k = h.kart, cs = h.cs;
   const fx = Math.cos(cs.h), fz = Math.sin(cs.h);
@@ -1082,7 +1117,8 @@ function updateCamera(h, dt) {
   const k = h.kart, cs = h.cs, cam = h.cam;
   const cock = h.camMode === 2;
   const sp = Math.hypot(k.vx, k.vz);
-  const base = split() ? (cock ? 62 : 44) : (cock ? 82 : 64);
+  let base = split() ? (cock ? 62 : 44) : (cock ? 82 : 64);
+  base = portraitFov(base, cam.aspect);
   cam.fov += (base + (k.boosting ? 6 : 0) + sp * (split() ? 0.15 : 0.25) - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix();
   cs.shake = Math.max(cs.shake * Math.exp(-dt * 6), Math.min(0.35, k.impact * 0.05));
   if (k.impact > 2 && h.i === 0) thump(k.impact);
@@ -1271,7 +1307,7 @@ function toMenu() {
 }
 // in practica "Termina" duce la rezultate; in cursa, restart
 function endPractice() { if (G.opts.mode === 'practice') { G.paused = false; $('pause').classList.add('hide'); showResults(); } }
-$('btnStart').onclick = () => { initAudio(); AUD.ctx?.resume(); startRace(); };
+$('btnStart').onclick = () => { if (G.touch) goFullscreen(true); initAudio(); AUD.ctx?.resume(); startRace(); };
 $('btnResume').onclick = () => togglePause();
 $('btnRestart').onclick = () => startRace();
 $('btnMenu').onclick = () => { if (G.opts.mode === 'practice' && G.player && G.player.lapTimes.length) endPractice(); else toMenu(); };
@@ -1296,7 +1332,7 @@ function menuCamera(dt) {
   menuAng += dt * 0.06;
   const cx = (BOUNDS.x0 + BOUNDS.x1) / 2, cz = (BOUNDS.z0 + BOUNDS.z1) / 2;
   camera.position.set(cx + Math.cos(menuAng) * 75, 42, cz + Math.sin(menuAng) * 60);
-  camera.fov = 55; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.fov = portraitFov(55, camera.aspect); camera.updateProjectionMatrix();
   camera.lookAt(cx, 0, cz);
 }
 
