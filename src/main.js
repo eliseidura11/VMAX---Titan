@@ -823,7 +823,7 @@ function loadGhost() {
   ghost.data = null;
   try { const g = JSON.parse(LS.get(ghostKey()) || 'null'); if (g && g.d && g.d.length > 60) ghost.data = g; } catch (e) { /* ignore */ }
 }
-function ghostOn() { return G.opts.mode === 'practice' && !split() && G.opts.ghost === 1; }
+function ghostOn() { return G.opts.mode === 'practice' && !split() && !G.online && G.opts.ghost === 1; }
 {
   const v = makeKart(0x66d9ff, 0xffffff, 'G', 0x66d9ff, 0x66d9ff);
   v.group.traverse(o => {
@@ -876,7 +876,7 @@ function updateGhost(dt) {
 }
 
 // ---------------- pornirea cursei
-function clearKarts() { for (const k of G.karts) scene.remove(k.vis.group); G.karts = []; G.humans = []; }
+function clearKarts() { for (const k of G.karts) scene.remove(k.vis.group); G.karts = []; G.humans = []; G.remote = null; }
 function setupDriver(k, pace, prof, profB) {
   k.pace = pace; k.lineSkill = 0.75 + Math.random() * 0.3; k.laneBias = (Math.random() - 0.5) * 0.8;
   k.useBoost = Math.random() < 0.85; k.prof = prof; k.profB = profB;
@@ -885,8 +885,9 @@ function startRace() {
   clearKarts();
   const o = G.opts, spec = KART_SPECS[o.kart];
   const isPractice = o.mode === 'practice';
-  const nH = o.players === 2 ? 2 : 1;
-  const nOpp = isPractice ? 0 : o.opp;
+  const net = G.online ? NET : null;          // online: un singur om local + kartul prietenului
+  const nH = net ? 1 : (o.players === 2 ? 2 : 1);
+  const nOpp = (isPractice || net) ? 0 : o.opp;
   const total = nOpp + nH;
   const m = isPractice ? 0 : Math.min(Math.ceil(nOpp / 2), total - nH);
   const humanSlots = [m, m + 1].slice(0, nH);
@@ -895,10 +896,11 @@ function startRace() {
   const prof = speedProfile(spec.vmax, 12.2, 8.0), profB = speedProfile(spec.vboost, 12.2, 8.0);
 
   for (let h = 0; h < nH; h++) {
-    const lk = HUMAN_LOOK[o.kart][h];
-    const k = new Kart({ type: o.kart, isPlayer: true, hIdx: h, name: nH > 1 ? 'J' + (h + 1) : 'Tu', num: lk.num, main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1b1d22 });
+    const lk = HUMAN_LOOK[o.kart][net ? (net.isHost ? 0 : 1) : h];
+    const k = new Kart({ type: o.kart, isPlayer: true, hIdx: h, name: net ? net.myName : (nH > 1 ? 'J' + (h + 1) : 'Tu'), num: lk.num, main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1b1d22 });
     setupDriver(k, 0.95, prof, profB);
-    const gs = gridSlot(humanSlots[h]); k.place(gs.idx, gs.lat);
+    if (net) { const gs = gridSlot(0); k.place(gs.idx, net.isHost ? -1.75 : 1.75); }   // online: unul langa altul, pe aceeasi linie
+    else { const gs = gridSlot(humanSlots[h]); k.place(gs.idx, gs.lat); }
     G.karts.push(k);
     G.humans.push({
       i: h, kart: k, cam: h === 0 ? camera : new THREE.PerspectiveCamera(60, 1, 0.05, 400),
@@ -919,10 +921,16 @@ function startRace() {
     const gs = gridSlot(freeSlots[n]); k.place(gs.idx, gs.lat);
     G.karts.push(k);
   }
+  if (net) {
+    const rl = HUMAN_LOOK[o.kart][net.isHost ? 1 : 0];
+    const r = new Kart({ type: o.kart, isPlayer: false, remote: true, name: net.peerName, num: rl.num, main: rl.main, accent: rl.accent, helmet: rl.helmet, suit: 0x1b1d22 });
+    const gs = gridSlot(0); r.place(gs.idx, net.isHost ? 1.75 : -1.75);
+    G.karts.push(r); G.remote = r; netAddTag(r);
+  }
   G.player = G.humans[0].kart;
   if (QS.has('autopilot')) for (const h of G.humans) Object.assign(h.kart, { pace: 1.0, lineSkill: 1, laneBias: 0, useBoost: true });
   loadGhost(); ghost.cur = []; ghost.nextT = 0;
-  G.state = 'countdown'; G.cd = 0; G.goAt = 5.4 + Math.random() * 0.9; G.lightsShown = 0;
+  G.state = 'countdown'; G.cd = 0; G.goAt = net ? net.goAt : 5.4 + Math.random() * 0.9; G.lightsShown = 0;
   G.finishOrder = []; G.resultsAt = 0; G.paused = false; G.time = 0;
   $('lights').classList.remove('hide'); [...$('lights').children].forEach(l => l.classList.remove('on'));
   showMsg(''); setSub('');
@@ -948,15 +956,22 @@ function onCross(k) {
     if (lt < rec) { LS.set(recKey(), String(lt)); flash(who + 'RECORD PISTĂ!', fmt(lt)); beep(1200, 0.15); setTimeout(() => beep(1500, 0.25), 160); }
     else if (pb && k.lapTimes.length > 1) flash(who + 'TUR PERSONAL RECORD', fmt(lt));
     else setSub(who + 'Tur ' + k.lap + ': ' + fmt(lt), 2.5);
-    if (G.opts.mode === 'race' && k.lap === G.opts.laps - 1) flash(who + 'ULTIMUL TUR!', '', 2);
+    if ((G.opts.mode === 'race' || G.online) && k.lap === G.opts.laps - 1) flash(who + 'ULTIMUL TUR!', '', 2);
+    if (G.online) netLap(k);
   }
-  if (G.opts.mode === 'race' && k.lap >= G.opts.laps) {
+  if ((G.opts.mode === 'race' || G.online) && k.lap >= G.opts.laps) {
     k.finished = true; k.finishTime = now - G.raceStart; G.finishOrder.push(k);
     if (k.isPlayer) {
       const pos = G.finishOrder.length;
       const who = split() ? k.name + ' — ' : '';
-      flash(who + (pos === 1 ? 'AI CÂȘTIGAT! 🏆' : 'LOCUL ' + pos), 'Timp total ' + fmt(k.finishTime), 5);
-      if (G.humans.every(h => h.kart.finished)) { G.state = 'finished'; G.resultsAt = now + 6; }
+      if (G.online && G.opts.mode === 'practice') flash('SESIUNE TERMINATĂ', 'Cel mai bun tur ' + fmt(k.best), 5);
+      else flash(who + (pos === 1 ? 'AI CÂȘTIGAT! 🏆' : 'LOCUL ' + pos), 'Timp total ' + fmt(k.finishTime), 5);
+      if (G.online) netFinish(k);
+      if (G.humans.every(h => h.kart.finished)) {
+        G.state = 'finished';
+        // online: asteptam si prietenul (cel mult 45 s), apoi rezultatele
+        G.resultsAt = now + (!G.online ? 6 : (!G.remote || G.remote.finished || G.remote.gone ? 4 : 45));
+      }
     }
   }
 }
@@ -990,6 +1005,9 @@ function cycleCam(h) {
 }
 function togglePause() {
   if (!(G.state === 'race' || G.state === 'countdown' || G.state === 'finished')) return;
+  // online cursa nu se poate opri (prietenul merge mai departe): doar aratam meniul
+  if (G.online) { const show = $('pause').classList.contains('hide'); $('pause').classList.toggle('hide', !show); $('btnRestart').classList.add('hide'); return; }
+  $('btnRestart').classList.remove('hide');
   G.paused = !G.paused; $('pause').classList.toggle('hide', !G.paused);
 }
 function respawn(k) {
@@ -1197,21 +1215,29 @@ function drawMinimap() {
     mctx.fillStyle = 'rgba(102,217,255,.8)'; mctx.beginPath(); mctx.arc(x, y, 3.5, 0, 7); mctx.fill();
   }
   for (const k of G.karts) {
-    if (k.isPlayer) continue;
+    if (k.isPlayer || k.remote) continue;
     const [x, y] = MM.f(k.x, k.z); mctx.fillStyle = hexCol(k.helmet ?? 0xffffff);
     mctx.beginPath(); mctx.arc(x, y, 3.2, 0, 7); mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke();
   }
-  for (const h of G.humans) {
-    const p = h.kart, [x, y] = MM.f(p.x, p.z);
+  const arrows = G.humans.map(h => [h.kart, h.i === 0 ? '#ff2020' : '#3b82ff']);
+  if (G.remote) arrows.unshift([G.remote, '#3b82ff']);
+  for (const [p, col] of arrows) {
+    const [x, y] = MM.f(p.x, p.z);
     mctx.save(); mctx.translate(x, y); mctx.rotate(p.h);
-    mctx.fillStyle = h.i === 0 ? '#ff2020' : '#3b82ff'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
+    mctx.fillStyle = col; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.moveTo(7, 0); mctx.lineTo(-5, 4.5); mctx.lineTo(-3, 0); mctx.lineTo(-5, -4.5); mctx.closePath(); mctx.fill(); mctx.stroke();
     mctx.restore();
   }
 }
 
 function standings() {
+  if (G.online && G.opts.mode === 'practice') {
+    // egalitate la cel mai bun tur: castiga cine a terminat primul; ordinea e aceeasi pe ambele telefoane
+    const ft = k => (k.finished ? k.finishTime : Infinity);
+    return G.karts.slice().sort((a, b) => (a.best - b.best) || (ft(a) - ft(b)) || (b.progress - a.progress) || (a.num < b.num ? -1 : 1));
+  }
   const fin = G.finishOrder.slice();
+  if (G.online) fin.sort((a, b) => a.finishTime - b.finishTime);   // timpii se masoara pe fiecare telefon, de la START
   const rest = G.karts.filter(k => !k.finished).sort((a, b) => b.progress - a.progress);
   return fin.concat(rest);
 }
@@ -1224,7 +1250,8 @@ let hudT = 0;
 function updateHUD(dt) {
   const p = G.player; if (!p) return;
   const st = standings();
-  const practice = G.opts.mode === 'practice';
+  const practice = G.opts.mode === 'practice' && !G.online;   // online are mereu un numar fix de tururi
+  const bestDuel = G.online && G.opts.mode === 'practice';
   const lapTxt = k => { const n = Math.max(1, k.lap + 1); return practice ? String(n) : Math.min(n, G.opts.laps) + '/' + G.opts.laps; };
   if (split()) {
     hudT -= dt; if (hudT > 0) return; hudT = 0.06;
@@ -1267,7 +1294,8 @@ function updateHUD(dt) {
     const lead = st[0];
     board.innerHTML = st.map((k, i) => {
       let gap = '';
-      if (i > 0) {
+      if (bestDuel) gap = fmt(k.best);
+      else if (i > 0) {
         if (k.finished) gap = fmt(k.finishTime).replace(/^0:/, '');
         else { const dl = (lead.progress - k.progress) / LEN; gap = dl >= 1 ? '+' + Math.floor(dl) + ' tur' : '+' + ((lead.progress - k.progress) / Math.max(8, Math.abs(k.vF || 8))).toFixed(1); }
       }
@@ -1283,7 +1311,7 @@ function showResults() {
   const st = standings();
   const practice = G.opts.mode === 'practice';
   const rows = st.map((k, i) => {
-    const t = practice ? k.lapTimes.length + ' tururi' : k.finished ? fmt(k.finishTime) : (k.progress > 0 ? '+' + Math.max(1, Math.ceil((G.opts.laps * LEN - k.progress) / LEN)) + ' tur' : 'DNF');
+    const t = practice ? k.lapTimes.length + ' tururi' + (k.gone ? ' (ieșit)' : '') : k.gone && !k.finished ? 'IEȘIT' : k.finished ? fmt(k.finishTime) : (k.progress > 0 ? '+' + Math.max(1, Math.ceil((G.opts.laps * LEN - k.progress) / LEN)) + ' tur' : 'DNF');
     return `<tr class="${k.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td>#${k.num} ${k.name}</td><td class="mono">${t}</td><td class="mono">${fmt(k.best)}</td></tr>`;
   }).join('');
   const laps = G.humans.map(h => {
@@ -1293,6 +1321,7 @@ function showResults() {
   $('resTitle').textContent = 'REZULTATE · ' + G.humans.map(h => (split() ? h.kart.name + ' ' : '') + 'LOCUL ' + (st.indexOf(h.kart) + 1)).join(' · ');
   $('resBody').innerHTML = `<table><tr><th>POZ</th><th>PILOT</th><th>TIMP</th><th>CEL MAI BUN TUR</th></tr>${rows}</table><div class="rec" style="margin-top:12px">${laps}</div>`;
   $('results').classList.remove('hide'); $('hud').classList.add('hide');
+  netResults();
 }
 
 // ============================================================ meniu
@@ -1313,6 +1342,7 @@ document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e
   G.opts[k] = isNaN(+v) ? v : +v; LS.set('vmax.opts', JSON.stringify(G.opts)); syncMenu();
 }));
 function toMenu() {
+  if (G.online || NET.peer) netLeave();
   clearKarts(); G.player = null; G.state = 'menu'; G.paused = false; ghost.vis.group.visible = false;
   ['hud', 'pause', 'results'].forEach(id => $(id).classList.add('hide'));
   $('menu').classList.remove('hide'); syncMenu(); syncTouch(); resize();
@@ -1321,10 +1351,10 @@ function toMenu() {
 function endPractice() { if (G.opts.mode === 'practice') { G.paused = false; $('pause').classList.add('hide'); showResults(); } }
 $('btnStart').onclick = () => { if (G.touch) goFullscreen(true); initAudio(); AUD.ctx?.resume(); startRace(); };
 $('btnResume').onclick = () => togglePause();
-$('btnRestart').onclick = () => startRace();
-$('btnMenu').onclick = () => { if (G.opts.mode === 'practice' && G.player && G.player.lapTimes.length) endPractice(); else toMenu(); };
+$('btnRestart').onclick = () => { if (!G.online) startRace(); };
+$('btnMenu').onclick = () => { if (G.online) toMenu(); else if (G.opts.mode === 'practice' && G.player && G.player.lapTimes.length) endPractice(); else toMenu(); };
 $('btnMenu2').onclick = toMenu;
-$('btnAgain').onclick = () => startRace();
+$('btnAgain').onclick = () => { if (G.online) netRematch(); else startRace(); };
 
 // ============================================================ bucla principala
 function updateKartVisual(k, dt) {
@@ -1364,6 +1394,7 @@ function simStep(hInps) {
   }
   const racing = G.state === 'race' || G.state === 'finished';
   for (const k of G.karts) {
+    if (k.remote) continue;   // kartul prietenului vine prin retea (netTick)
     const hin = k.isPlayer && hInps ? hInps[k.hIdx] : null;
     let inp = (hin && !k.finished) ? { ...hin } : aiInput(k);
     if (!racing) inp = { throttle: 0, brake: 0, steer: inp.steer, boost: false };
@@ -1378,7 +1409,7 @@ function simStep(hInps) {
   collideKarts(G.karts);
   for (const k of G.karts) locate(k);
   if (G.player && racing) ghostRecord(G.player);
-  if (G.state === 'finished' && (G.karts.every(k => k.finished) || G.time > G.resultsAt)) showResults();
+  if (G.state === 'finished' && ((!G.online && G.karts.every(k => k.finished)) || G.time > G.resultsAt)) showResults();
 }
 G.start = startRace;
 G.sim = (sec) => { for (let t = 0; t < sec && G.state !== 'results'; t += FIXED) simStep(null); return G.state; };
@@ -1423,6 +1454,7 @@ function frameBody(now) {
   acc += dt;
   const hInps = QS.has('autopilot') ? null : G.humans.map(h => humanInput(h, dt));
   while (acc >= FIXED) { acc -= FIXED; simStep(hInps); }
+  if (G.online) netTick(dt);
   for (const k of G.karts) updateKartVisual(k, dt);
   updateGhost(dt);
   for (const h of G.humans) updateCamera(h, dt);
@@ -1440,5 +1472,5 @@ function resize() {
 addEventListener('resize', resize); resize();
 $('loading').classList.add('hide'); window.__vmaxStarted = true;
 syncMenu();
-if (QS.has('autostart') || QS.has('autopilot')) { startRace(); } else $('menu').classList.remove('hide');
+if ((QS.has('autostart') || QS.has('autopilot')) && !QS.has('online')) { startRace(); } else $('menu').classList.remove('hide');
 requestAnimationFrame(frame);
