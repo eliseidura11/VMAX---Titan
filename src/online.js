@@ -10,7 +10,7 @@ const NET_SEND_DT = 1 / 20;          // cat de des trimitem pozitia
 const NET_DELAY = 0.1;               // cat de in urma afisam kartul prietenului (netezire)
 const NET = {
   peer: null, conn: null, isHost: false, code: '', myName: '', peerName: '', goAt: 6,
-  snaps: [], offs: [], offset: null, sendAcc: 0, rtt: 0.15, ready: { me: false, them: false }, pingTimer: 0, joinTimer: 0,
+  snaps: [], offs: [], offset: null, mq: null, mqTopic: null, gen: 0, lastRx: 0, roomShown: false, reviving: false, sendAcc: 0, rtt: 0.15, ready: { me: false, them: false }, pingTimer: 0, joinTimer: 0,
 };
 // server de conectare: implicit cel public PeerJS; window.VMAX_PEER_OPTS il poate inlocui (teste, server propriu)
 const netPeerOpts = () => Object.assign({ debug: 0 }, window.VMAX_PEER_OPTS || {});
@@ -76,90 +76,242 @@ onEl('onHostOpts').addEventListener('click', () => setTimeout(() => { netSendOpt
 function netSendOpts() { if (NET.isHost) netSend({ type: 'opts', opts: { mode: G.opts.mode, kart: G.opts.kart, laps: G.opts.laps } }); }
 
 // ---------------- conexiune
-function netHasPeerJS() {
-  if (typeof window.Peer === 'function') return true;
-  netStatus('Modulul online nu s-a încărcat. Reîncarcă pagina.', true); return false;
+// Doua cai, ca sa mearga in orice retea:
+//  1) directa (WebRTC prin PeerJS) – cea mai rapida;
+//  2) de rezerva, printr-un releu public MQTT (WebSocket) – merge si cand reteaua blocheaza legatura directa.
+// Gazda asculta pe amandoua; prietenul incearca intai legatura directa, apoi trece pe releu.
+const NET_RELAYS = () => window.VMAX_MQTT_URLS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const relayTopic = (code, to) => 'vmaxtitan/v1/' + code + '/' + to;
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+// client MQTT 3.1.1 minimal (QoS 0) peste WebSocket
+function mqttConnect(url, clientId) {
+  return new Promise((resolve, reject) => {
+    let ws;
+    try { ws = new WebSocket(url, ['mqtt']); } catch (e) { reject(e); return; }
+    ws.binaryType = 'arraybuffer';
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+    const pkt = (h, body) => {
+      const len = []; let n = body.length;
+      do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; len.push(d); } while (n > 0);
+      return new Uint8Array([h, ...len, ...body]);
+    };
+    const tx = b => { try { if (ws.readyState === 1) ws.send(b); } catch (e) { /* inchis */ } };
+    const cl = {
+      open: false, onmsg: null, onclose: null, url,
+      sub: topic => tx(pkt(0x82, [0, 1, ...str(topic), 0])),
+      pub: (topic, obj) => tx(pkt(0x30, [...str(topic), ...enc.encode(JSON.stringify(obj))])),
+      close: () => { cl.onclose = null; tx(new Uint8Array([0xE0, 0])); try { ws.close(); } catch (e) { /* ignore */ } },
+    };
+    let buf = new Uint8Array(0), ping = 0;
+    const to = setTimeout(() => { reject(new Error('timeout')); try { ws.close(); } catch (e) { /* ignore */ } }, 6000);
+    ws.onopen = () => tx(pkt(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str(clientId)]));
+    ws.onmessage = ev => {
+      const add = new Uint8Array(ev.data), nb = new Uint8Array(buf.length + add.length); nb.set(buf); nb.set(add, buf.length); buf = nb;
+      for (;;) {
+        if (buf.length < 2) return;
+        let mul = 1, len = 0, i = 1, d;
+        do { if (i >= buf.length) return; d = buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+        if (buf.length < i + len) return;
+        const h = buf[0], body = buf.slice(i, i + len); buf = buf.slice(i + len);
+        const type = h >> 4;
+        if (type === 2) {
+          clearTimeout(to);
+          if (body[1] !== 0) { reject(new Error('refuzat')); try { ws.close(); } catch (e) { /* ignore */ } return; }
+          cl.open = true; ping = setInterval(() => tx(new Uint8Array([0xC0, 0])), 15000); resolve(cl);
+        } else if (type === 3) {
+          const tl = (body[0] << 8) | body[1];
+          const topic = dec.decode(body.subarray(2, 2 + tl));
+          const p = 2 + tl + (((h >> 1) & 3) ? 2 : 0);
+          let m = null; try { m = JSON.parse(dec.decode(body.subarray(p))); } catch (e) { /* ignore */ }
+          if (m && cl.onmsg) cl.onmsg(topic, m);
+        }
+      }
+    };
+    ws.onerror = () => { /* urmeaza onclose */ };
+    ws.onclose = () => {
+      clearInterval(ping); clearTimeout(to);
+      if (!cl.open) { reject(new Error('inchis')); return; }
+      cl.open = false; if (cl.onclose) cl.onclose();
+    };
+  });
 }
+// ne conectam la primul releu care raspunde si ascultam pe topicul nostru
+async function netRelayStart(topic) {
+  if (NET.mq && NET.mq.open) { NET.mq.sub(topic); return NET.mq; }
+  NET.mqTopic = topic;
+  for (const url of NET_RELAYS()) {
+    try {
+      const gen = NET.gen;
+      const mq = await mqttConnect(url, 'vmax-' + rid());
+      if (gen !== NET.gen) { mq.close(); return null; }     // intre timp am iesit
+      NET.mq = mq;
+      mq.onmsg = netRelayMsg;
+      mq.onclose = () => { if (NET.mq === mq) { NET.mq = null; netRelayRevive(); } };
+      mq.sub(topic);
+      return mq;
+    } catch (e) { /* incercam urmatorul */ }
+  }
+  return null;
+}
+// releul a cazut (ex. telefonul a stat in fundal): ne reconectam cand se poate
+function netRelayRevive() {
+  if (!NET.mqTopic || NET.mq || document.hidden || NET.reviving) return;
+  NET.reviving = true;
+  const gen = NET.gen;
+  setTimeout(async () => {
+    NET.reviving = false;
+    if (gen !== NET.gen || NET.mq) return;
+    const mq = await netRelayStart(NET.mqTopic);
+    if (!mq && gen === NET.gen) setTimeout(netRelayRevive, 3000);
+  }, 500);
+}
+// o "conexiune" prin releu, cu aceeasi forma ca una PeerJS (open / send / close / on)
+function relayConn(sid, to, from) {
+  const h = {};
+  const c = {
+    open: true, relay: true, sid,
+    send: m => { if (c.open && NET.mq) NET.mq.pub(relayTopic(NET.code, to), { f: from, m }); },
+    close: () => { if (!c.open) return; c.open = false; if (h.close) h.close(); },
+    on: (ev, fn) => { h[ev] = fn; if (ev === 'open') setTimeout(() => { if (c.open) fn(); }, 0); },
+    emit: (ev, x) => { if (h[ev]) h[ev](x); },
+  };
+  return c;
+}
+function netRelayMsg(topic, w) {
+  if (!w || typeof w.f !== 'string' || !w.m) return;
+  if (NET.isHost) {
+    if (topic !== relayTopic(NET.code, 'h')) return;
+    const c = NET.conn;
+    if (c && c.relay && c.sid === w.f) { c.emit('data', w.m); return; }
+    if (c && (c.open || NET.peerName)) { NET.mq.pub(relayTopic(NET.code, 'g/' + w.f), { f: 'h', m: { type: 'full' } }); return; }
+    // prieten nou prin releu
+    const nc = relayConn(w.f, 'g/' + w.f, 'h');
+    netUseConn(nc);
+    setTimeout(() => nc.emit('data', w.m), 0);
+  } else {
+    const c = NET.conn;
+    if (c && c.relay && w.f === 'h') c.emit('data', w.m);
+  }
+}
+
+function netHasPeerJS() { return typeof window.Peer === 'function'; }
 function netHost() {
-  if (!netHasPeerJS()) return;
   netLeave();
+  const gen = NET.gen;
   NET.isHost = true; NET.myName = netName();
   NET.code = String(Math.floor(10000 + Math.random() * 90000));
   netStatus('Se creează camera…');
-  const peer = new window.Peer(NET_PREFIX + NET.code, netPeerOpts());
-  NET.peer = peer;
-  peer.on('open', () => {
-    if (NET.peer !== peer) return;
-    netShowScreen('room');
-    netStatus('Camera e gata. Așteaptă prietenul să intre cu codul ' + NET.code + '…');
-  });
-  peer.on('connection', c => {
-    if (NET.peer !== peer) return;
-    if (netOpen()) { c.on('open', () => { c.send({ type: 'full' }); setTimeout(() => c.close(), 500); }); return; }
-    netUseConn(c);
-  });
-  peer.on('error', e => {
-    if (NET.peer !== peer) return;
-    if (e.type === 'unavailable-id') { netHost(); return; }   // cod ocupat: altul
-    netPeerError(e);
-  });
+  let p2pOk = false, relayOk = false, p2pDead = !netHasPeerJS(), relayDead = false;
+  const ready = () => {
+    if (gen !== NET.gen) return;
+    if (p2pOk || relayOk) {
+      if (onEl('onRoom').classList.contains('hide') || !NET.roomShown) {
+        NET.roomShown = true; netShowScreen('room');
+        netStatus('Camera e gata. Trimite codul ' + NET.code + ' prietenului și ține jocul deschis pe ecran până intră.');
+      }
+    } else if (p2pDead && relayDead) { netStatus('Nu am internet sau serverele de conectare nu răspund. Încearcă din nou.', true); netLeave(true); }
+  };
+  if (!p2pDead) {
+    const peer = new window.Peer(NET_PREFIX + NET.code, netPeerOpts());
+    NET.peer = peer;
+    peer.on('open', () => { if (NET.peer === peer) { p2pOk = true; ready(); } });
+    peer.on('connection', c => {
+      if (NET.peer !== peer) return;
+      if (NET.conn && (NET.conn.open || NET.peerName)) { c.on('open', () => { c.send({ type: 'full' }); setTimeout(() => c.close(), 500); }); return; }
+      netUseConn(c);
+    });
+    peer.on('disconnected', () => netPeerRevive());
+    peer.on('error', e => {
+      if (NET.peer !== peer) return;
+      if (e.type === 'unavailable-id' && !relayOk) { netHost(); return; }   // cod ocupat: altul
+      if (e.type === 'browser-incompatible' || e.type === 'unavailable-id') { p2pDead = true; ready(); return; }
+      if (!p2pOk) { p2pDead = true; ready(); }
+    });
+  }
+  netRelayStart(relayTopic(NET.code, 'h')).then(mq => { if (gen !== NET.gen) return; if (mq) relayOk = true; else relayDead = true; ready(); });
 }
 function netJoin(code) {
   code = String(code || '').replace(/\D/g, '');
   if (code.length !== 5) { netStatus('Codul are 5 cifre.', true); return; }
-  if (!netHasPeerJS()) return;
   netLeave();
+  const gen = NET.gen;
   NET.isHost = false; NET.myName = netName(); NET.code = code;
   netStatus('Mă conectez la camera ' + code + '…');
-  const peer = new window.Peer(netPeerOpts());
-  NET.peer = peer;
-  peer.on('open', () => {
-    if (NET.peer !== peer) return;
-    const c = peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' });
-    netUseConn(c);
-    clearTimeout(NET.joinTimer);
-    NET.joinTimer = setTimeout(() => {
-      if (NET.peer === peer && !netOpen()) { netStatus('Nu mă pot conecta. Verifică codul și internetul, apoi încearcă din nou.', true); netLeave(); }
-    }, 15000);
-  });
-  peer.on('error', e => {
-    if (NET.peer !== peer) return;
-    if (e.type === 'peer-unavailable') { netStatus('Nu există nicio cameră cu codul ' + code + '. Verifică codul.', true); netLeave(); return; }
-    netPeerError(e);
-  });
+  let relayStarted = false;
+  // calea de rezerva: prin releu
+  const toRelay = () => {
+    if (relayStarted || gen !== NET.gen || NET.peerName) return;
+    relayStarted = true;
+    netStatus('Mă conectez la camera ' + code + ' (prin server)…');
+    const sid = rid();
+    netRelayStart(relayTopic(code, 'g/' + sid)).then(mq => {
+      if (gen !== NET.gen || NET.peerName) return;
+      if (!mq) { netStatus('Nu mă pot conecta la internet / server. Încearcă din nou.', true); netLeave(true); return; }
+      const old = NET.conn; netUseConn(relayConn(sid, 'h', sid));
+      if (old && !old.relay) { try { old.close(); } catch (e) { /* ignore */ } }
+    });
+  };
+  if (netHasPeerJS() && !window.VMAX_FORCE_RELAY) {
+    const peer = new window.Peer(netPeerOpts());
+    NET.peer = peer;
+    peer.on('open', () => {
+      if (NET.peer !== peer || relayStarted) return;
+      netUseConn(peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' }));
+    });
+    peer.on('error', () => { if (NET.peer === peer && !NET.peerName) toRelay(); });
+    setTimeout(toRelay, 6000);          // legatura directa nu s-a facut in 6 s: trecem pe releu
+  } else toRelay();
+  clearTimeout(NET.joinTimer);
+  NET.joinTimer = setTimeout(() => {
+    if (gen === NET.gen && !NET.peerName) {
+      netStatus('Nu găsesc camera ' + code + '. Verifică codul. Cel care a creat camera trebuie să aibă jocul deschis pe ecran (nu în fundal).', true);
+      netLeave(true);
+    }
+  }, 25000);
 }
-function netPeerError(e) {
-  const t = e && e.type;
-  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') {
-    // daca suntem deja conectati, legatura directa merge mai departe fara server
-    if (netOpen()) return;
-    netStatus('Nu am internet sau serverul de conectare nu răspunde. Încearcă din nou.', true);
-  } else if (t === 'browser-incompatible') netStatus('Browserul ăsta nu suportă jocul online. Încearcă Chrome sau Safari actualizat.', true);
-  else if (!netOpen()) netStatus('Eroare de conexiune' + (t ? ' (' + t + ')' : '') + '. Încearcă din nou.', true);
-  if (!netOpen()) netLeave(true);
+// serverul PeerJS a pierdut legatura (ex. telefon in fundal): ne reconectam
+function netPeerRevive() {
+  const p = NET.peer;
+  if (!p || p.destroyed || !p.disconnected || document.hidden) return;
+  setTimeout(() => { if (NET.peer === p && p.disconnected && !p.destroyed) { try { p.reconnect(); } catch (e) { /* ignore */ } } }, 800);
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  netPeerRevive(); netRelayRevive();
+});
 function netUseConn(c) {
   NET.conn = c;
   c.on('open', () => {
     if (NET.conn !== c) return;
-    clearTimeout(NET.joinTimer);
+    NET.lastRx = nowS();
     netSend({ type: 'hello', name: NET.myName, v: 1 });
     netSendOpts();
     clearInterval(NET.pingTimer);
-    NET.pingTimer = setInterval(() => netSend({ type: 'ping', t: nowS() }), 2000);
+    NET.pingTimer = setInterval(() => {
+      if (NET.conn !== c) return;
+      // pana ne raspunde, repetam salutul (prin releu mesajele se pot pierde)
+      if (!NET.peerName) { netSend({ type: 'hello', name: NET.myName, v: 1 }); netSendOpts(); return; }
+      netSend({ type: 'ping', t: nowS() });
+      if (nowS() - NET.lastRx > 20) netPeerGone();   // nu mai primim nimic de 20 s
+    }, 1500);
   });
-  c.on('data', m => { if (NET.conn === c && m && typeof m === 'object') netOnMsg(m); });
-  c.on('close', () => { if (NET.conn === c) netPeerGone(); });
+  c.on('data', m => { if (NET.conn === c && m && typeof m === 'object') { NET.lastRx = nowS(); netOnMsg(m); } });
+  c.on('close', () => { if (NET.conn === c && NET.peerName) netPeerGone(); else if (NET.conn === c) NET.conn = null; });
   c.on('error', () => { /* urmeaza 'close' */ });
 }
 // iesire: inchidem tot (keepStatus = lasam mesajul de eroare pe ecran)
 function netLeave(keepStatus = false) {
   clearInterval(NET.pingTimer); clearTimeout(NET.joinTimer);
-  const { conn, peer } = NET;
-  NET.conn = null; NET.peer = null; NET.peerName = ''; NET.snaps = []; NET.offs = []; NET.offset = null;
+  const { conn, peer, mq } = NET;
+  if (conn && conn.open) { try { conn.send({ type: 'bye' }); } catch (e) { /* ignore */ } }   // inainte sa inchidem releul
+  NET.gen++; NET.roomShown = false; NET.mqTopic = null;
+  NET.conn = null; NET.peer = null; NET.mq = null; NET.peerName = ''; NET.snaps = []; NET.offs = []; NET.offset = null;
   NET.ready = { me: false, them: false };
-  if (conn) { try { if (conn.open) conn.send({ type: 'bye' }); } catch (e) { /* ignore */ } setTimeout(() => { try { conn.close(); } catch (e) { /* ignore */ } }, 150); }
+  if (conn) { setTimeout(() => { try { conn.close(); } catch (e) { /* ignore */ } }, 150); }
   if (peer) setTimeout(() => { try { peer.destroy(); } catch (e) { /* ignore */ } }, 200);
+  if (mq) setTimeout(() => { try { mq.close(); } catch (e) { /* ignore */ } }, 250);
   G.online = false;
   const again = $('btnAgain'); again.textContent = 'CURSĂ NOUĂ'; again.disabled = false; again.style.opacity = 1;
   if (!keepStatus && onEl('online').classList.contains('hide')) netStatus('');
@@ -180,7 +332,7 @@ function netPeerGone() {
     return;
   }
   if (!onEl('online').classList.contains('hide')) {
-    if (NET.isHost && NET.peer) { netShowScreen('room'); netStatus(name + ' a ieșit. Camera ' + NET.code + ' e încă deschisă.'); }
+    if (NET.isHost && (NET.peer || NET.mq)) { netShowScreen('room'); netStatus(name + ' a ieșit. Camera ' + NET.code + ' e încă deschisă.'); }
     else { netLeave(true); netShowScreen('start'); netStatus(name + ' a închis camera.', true); }
   }
 }
@@ -282,7 +434,7 @@ function netTick(dt) {
   // 2) afisam kartul prietenului, netezit
   const r = G.remote, sn = NET.snaps;
   if (!r || !sn.length || NET.offset == null) return;
-  const rt = nowS() - NET.offset - NET_DELAY;
+  const rt = nowS() - NET.offset - (NET.conn && NET.conn.relay ? 0.16 : NET_DELAY);   // prin server: putin mai multa netezire
   let a = sn[0], b = null;
   for (let i = sn.length - 1; i >= 0; i--) { if (sn[i].t <= rt) { a = sn[i]; b = sn[i + 1] || null; break; } }
   while (sn.length > 2 && sn[1].t < rt - 1) sn.shift();
