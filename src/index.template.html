@@ -78,6 +78,10 @@
   button.online:hover { background:#16264a; border-color:#5b9bff; }
   input { font:inherit; font-size:18px; font-weight:700; color:#fff; background:#111114; border:1px solid #3a3a3e; border-radius:6px; padding:10px 12px; width:100%; user-select:text; -webkit-user-select:text; }
   input:focus { outline:none; border-color:var(--red); }
+  #onPlayers { display:flex; flex-wrap:wrap; gap:6px; }
+  #onPlayers .pl { display:inline-flex; align-items:center; gap:6px; background:#17171a; border:1px solid #2e2e33; border-radius:16px; padding:5px 11px; font-weight:700; }
+  #onPlayers .pl i { width:11px; height:11px; border-radius:50%; display:inline-block; border:1px solid #000; }
+  #onPlayers small { color:#999; font-weight:600; }
   #onCodeBig { font-size:52px; letter-spacing:.18em; color:#fff; text-align:center; background:#111114; border:1px dashed #444; border-radius:8px; padding:6px 0; }
   .rec { font-size:13px; color:#ccc; margin-top:10px; }
   table { width:100%; border-collapse:collapse; margin-top:10px; font-size:15px; }
@@ -201,7 +205,7 @@
     <div class="opt" id="optOpp"><div class="t">ADVERSARI</div><div class="seg" data-k="opp"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button><button data-v="11">11</button></div></div>
     <div class="opt" id="optDiff"><div class="t">DIFICULTATE</div><div class="seg" data-k="diff"><button data-v="0">Ușor</button><button data-v="1">Normal</button><button data-v="2">Greu</button></div></div>
     <button class="go" id="btnStart">START</button>
-    <button id="btnOnline" class="online">🌐 ONLINE 1 vs 1 · joacă cu un prieten</button>
+    <button id="btnOnline" class="online">🌐 ONLINE · joacă cu prietenii (2–10)</button>
     <button id="btnFull" style="width:100%;margin-top:8px">⛶ Ecran complet</button>
     <div class="rec" id="recLine"></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> accelerație &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> frână &nbsp; <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> virare &nbsp; <kbd>SPACE</kbd> boost (6 s pe tur) &nbsp; <kbd>C</kbd> schimbă camera (inclusiv first person) &nbsp; <kbd>R</kbd> repune pe pistă &nbsp; <kbd>ESC</kbd> pauză<br>Merge și cu controller (RT accelerație, LT frână, A boost, Y cameră).<br><span id="keys2" class="hide"><b>2 jucători:</b> J1 = <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>SPACE</kbd>, cameră <kbd>C</kbd>, <kbd>R</kbd> repune · J2 = săgeți, boost <kbd>ENTER</kbd>, cameră <kbd>/</kbd>, <kbd>.</kbd> repune · fiecare controller conectat merge la câte un jucător.</span></div>
@@ -212,7 +216,7 @@
 <div id="online" class="screen hide">
   <div class="card" style="width:min(520px,94vw)">
     <div class="checker"></div>
-    <h1 class="brand" style="font-size:36px">ONLINE <span class="v">1 vs 1</span></h1>
+    <h1 class="brand" style="font-size:36px">ONLINE <span class="v">2–10</span></h1>
     <div class="tag">ACEEAȘI PISTĂ · VĂ VEDEȚI ÎN TIMP REAL</div>
     <div class="opt"><div class="t">NUMELE TĂU</div><input id="onName" maxlength="14" placeholder="Pilot" autocomplete="nickname"></div>
     <div id="onStart">
@@ -222,19 +226,20 @@
       </div>
     </div>
     <div id="onRoom" class="hide">
-      <div id="onCodeWrap" class="opt"><div class="t">CODUL CAMEREI · SPUNE-L PRIETENULUI</div><div id="onCodeBig" class="brand mono">-----</div></div>
+      <div id="onCodeWrap" class="opt"><div class="t">CODUL CAMEREI · SPUNE-L PRIETENILOR</div><div id="onCodeBig" class="brand mono">-----</div></div>
       <button id="btnShare" style="width:100%">📤 Trimite invitația (link)</button>
+      <div class="opt"><div class="t" id="onPlayersT">JUCĂTORI</div><div id="onPlayers"></div></div>
       <div id="onHostOpts">
-        <div class="opt"><div class="t">TIP DUEL</div><div class="seg" data-k="mode"><button data-v="race">Cursă (cine termină primul)</button><button data-v="practice">Cel mai bun tur</button></div></div>
+        <div class="opt"><div class="t">TIP CURSĂ</div><div class="seg" data-k="mode"><button data-v="race">Cursă (cine termină primul)</button><button data-v="practice">Cel mai bun tur</button></div></div>
         <div class="opt"><div class="t">TURURI</div><div class="seg" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
-        <div class="opt"><div class="t">KART (LA FEL PENTRU AMÂNDOI)</div><div class="seg" data-k="kart"><button data-v="rsx2">Sodi RSX2 · Adult</button><button data-v="lrx">Sodi LRX · Junior</button></div></div>
+        <div class="opt"><div class="t">KART (LA FEL PENTRU TOȚI)</div><div class="seg" data-k="kart"><button data-v="rsx2">Sodi RSX2 · Adult</button><button data-v="lrx">Sodi LRX · Junior</button></div></div>
       </div>
       <div id="onGuestInfo" class="rec" style="font-size:15px;line-height:1.6"></div>
       <button class="go" id="btnOnGo">START CURSĂ</button>
     </div>
     <div id="onStatus" class="rec" style="min-height:18px"></div>
     <button id="btnOnBack" style="width:100%;margin-top:12px">Înapoi</button>
-    <div class="foot">Merge pe telefon și pe calculator, oriunde în lume, dacă amândoi aveți internet. Conexiunea e directă între voi doi.</div>
+    <div class="foot">Merge pe telefon și pe calculator, oriunde în lume. Cel care creează camera trebuie să țină jocul deschis pe ecran toată cursa.</div>
   </div>
 </div>
 
