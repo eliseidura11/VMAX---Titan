@@ -239,13 +239,22 @@ function buildLane(SS, closed) {
     }
     grp.add(qb.mesh(MAT.gate));
   }
-  // arcuri rosii pe parapete + stalpi la balustrada de sus
+  // arcuri rosii IN SPATELE parapetului (ca la pistele reale: parapetul se impinge in ele la impact)
+  // + stalp de prindere in spatele fiecarui arc; + stalpi la balustrada de sus
   {
-    const bumpers = [], posts = [];
+    const bumpers = [], anchors = [], posts = [];
+    // nu punem arcuri acolo unde in spatele parapetului e alta banda de pista (la acelasi nivel)
+    const blocked = (x, y, z) => ROAD_PTS.some(p => Math.abs(p[1] - y) < 1.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 < (HW + 0.3) ** 2);
     for (const side of [-1, 1]) {
       for (let i = 0; i < n; i += Math.round(2.2 / DS)) {
         const s = get(i);
-        if (!ELEV(i)) bumpers.push({ x: s.x + s.rx * side * (HW - 0.12), y: s.y + 0.32, z: s.z + s.rz * side * (HW - 0.12), h: Math.atan2(s.tz, s.tx) });
+        if (ELEV(i)) continue;
+        const at = d => ({ x: s.x + s.rx * side * d, y: s.y, z: s.z + s.rz * side * d });
+        const a = at(HW + 0.9);
+        if (blocked(a.x, s.y, a.z)) continue;
+        const m = at(HW + 0.58);
+        bumpers.push({ x: m.x, y: s.y + 0.36, z: m.z, h: Math.atan2(s.tz, s.tx) });
+        anchors.push({ x: a.x, y: s.y + 0.45, z: a.z, h: Math.atan2(s.tz, s.tx) });
       }
       for (let i = 0; i < n; i += Math.round(2.5 / DS)) {
         if (!ELEV(i)) continue; const s = get(i);
@@ -254,10 +263,14 @@ function buildLane(SS, closed) {
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     if (bumpers.length) {
-      const bGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.36, 12); bGeo.rotateX(Math.PI / 2);
+      const bGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.44, 12); bGeo.rotateX(Math.PI / 2);   // axa perpendiculara pe pista
       const bm = new THREE.InstancedMesh(bGeo, MAT.bumper, bumpers.length);
       bumpers.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); bm.setMatrixAt(k, m4); });
       grp.add(bm);
+      const aGeo = new THREE.BoxGeometry(0.14, 0.9, 0.14);
+      const am = new THREE.InstancedMesh(aGeo, MAT.post, anchors.length);
+      anchors.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); am.setMatrixAt(k, m4); });
+      grp.add(am);
     }
     if (posts.length) {
       const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), MAT.post, posts.length);
