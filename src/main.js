@@ -497,7 +497,12 @@ const shadowTex = canvasTex(128, 128, (g, w, h) => {
 }, false);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
 const KLED_W = new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'hdr:4' });
-const KLED_R = new THREE.MeshBasicMaterial({ color: 0xff2020, name: 'hdr:3' });
+const KLED_R = new THREE.MeshBasicMaterial({ color: 0xff0000, name: 'hdr:1.8' });
+// farurile RSX2: siruri de LED-uri albe (puncte)
+const KLED_DOT = new THREE.MeshBasicMaterial({ name: 'hdr:4', transparent: true, map: canvasTex(256, 32, (g, w, h) => {
+  g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 9; k++) { const x = 18 + k * 27.5; const gr = g.createRadialGradient(x, h / 2, 1, x, h / 2, 11); gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#e8f0ff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, h / 2, 11, 0, 7); g.fill(); }
+}, false) });
 // pneu slick cu umeri rotunjiti (profil rotit in jurul axei)
 const tireGeoCache = {};
 function tireGeo(r, w) {
@@ -538,103 +543,7 @@ function numberTex(num, bg, fg) {
   }, false);
 }
 
-function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
-  const g = new THREE.Group();
-  const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.1, ...o });
-  const black = M(0x0f0f10, { roughness: 0.65 }), mainM = M(main, { roughness: 0.3 }), accM = M(accent, { roughness: 0.3 });
-  const grey = M(0x8a8a8a, { metalness: 0.7, roughness: 0.3 });
-  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
-  const box = (w, h, d, mat, x, y, z, parent) => add(roundBox(w, h, d), mat, x, y, z, parent);
-
-  box(1.62, 0.04, 0.82, M(0x2c2c2e), 0, 0.07, 0);           // sasiu
-  box(0.24, 0.2, 1.32, black, 0.93, 0.17, 0);                // bara fata
-  box(0.24, 0.24, 1.42, black, -0.94, 0.18, 0);              // bara spate
-  const nose = box(0.6, 0.1, 0.56, mainM, 0.56, 0.25, 0); nose.rotation.z = -0.22;
-  for (const z of [-0.2, 0.2]) { const st = box(0.6, 0.104, 0.06, accM, 0.56, 0.252, z); st.rotation.z = -0.22; }
-  const plateGeo = new THREE.PlaneGeometry(0.34, 0.3); plateGeo.rotateZ(Math.PI / 2); plateGeo.rotateX(-Math.PI / 2);
-  const plate = add(plateGeo, new THREE.MeshStandardMaterial({ map: numberTex(num, '#' + main.toString(16).padStart(6, '0'), '#fff'), roughness: 0.4 }), 0.56, 0.308, 0);
-  plate.rotation.z = -0.22;
-  // flancuri laterale
-  for (const z of [-0.62, 0.62]) {
-    box(0.74, 0.2, 0.2, mainM, -0.02, 0.17, z);
-    box(0.74, 0.05, 0.205, accM, -0.02, 0.26, z);
-    const sn = add(new THREE.PlaneGeometry(0.28, 0.17), new THREE.MeshStandardMaterial({ map: numberTex(num, '#' + main.toString(16).padStart(6, '0'), '#fff'), roughness: 0.4 }), -0.02, 0.17, z + Math.sign(z) * 0.102);
-    sn.rotation.y = z > 0 ? 0 : Math.PI;
-  }
-  // scaun + rollbar
-  const seatM = M(0x121214, { roughness: 0.35, metalness: 0.05 });
-  box(0.44, 0.08, 0.44, seatM, -0.28, 0.2, 0);
-  const back = box(0.08, 0.52, 0.44, seatM, -0.52, 0.45, 0); back.rotation.z = 0.32;
-  for (const z of [-0.23, 0.23]) { const sw = box(0.5, 0.3, 0.04, seatM, -0.36, 0.34, z); sw.rotation.z = 0.25; }
-  const rb = add(new THREE.TorusGeometry(0.27, 0.028, 8, 20, Math.PI), black, -0.66, 0.62, 0); rb.rotation.y = Math.PI / 2; rb.scale.set(1, 1.25, 1);
-  for (const z of [-0.27, 0.27]) add(new THREE.CylinderGeometry(0.028, 0.028, 0.5, 8), black, -0.66, 0.38, z);
-  // volan
-  const steerG = new THREE.Group(); steerG.position.set(0.16, 0.56, 0); steerG.rotation.z = 0.55; g.add(steerG);
-  const steerSpin = new THREE.Group(); steerG.add(steerSpin);
-  const wheelRing = add(new THREE.TorusGeometry(0.13, 0.02, 8, 24), black, 0, 0, 0, steerSpin); wheelRing.rotation.y = Math.PI / 2;
-  box(0.02, 0.03, 0.24, grey, 0, 0, 0, steerSpin);
-  box(0.03, 0.05, 0.08, M(0x222222, { emissive: 0x00ff66, emissiveIntensity: 0.6 }), 0.01, 0.05, 0, steerSpin); // display
-  const col = add(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 6), grey, 0.33, 0.38, 0); col.rotation.z = 0.9;
-  // pilot
-  const driver = new THREE.Group(); g.add(driver);
-  const suitM = M(suit, { roughness: 0.8 });
-  const torso = add(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 12), suitM, -0.33, 0.58, 0, driver); torso.rotation.z = 0.38;
-  const limb = (a, b, r, mat) => {
-    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), len = va.distanceTo(vb);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
-    m.position.copy(va).add(vb).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
-    driver.add(m); return m;
-  };
-  const glove = M(0x151515, { roughness: 0.9 });
-  for (const z of [-1, 1]) {
-    limb([-0.25, 0.75, z * 0.2], [0.1, 0.6, z * 0.13], 0.05, suitM);
-    add(new THREE.SphereGeometry(0.045, 10, 8), glove, 0.12, 0.6, z * 0.125, driver);
-    limb([-0.15, 0.3, z * 0.11], [0.62, 0.24, z * 0.13], 0.07, suitM);
-  }
-  const head = new THREE.Group(); driver.add(head);
-  add(new THREE.SphereGeometry(0.16, 20, 14), M(helmetColor, { roughness: 0.25, metalness: 0.2 }), -0.4, 1.0, 0, head);
-  const visor = add(new THREE.SphereGeometry(0.163, 20, 10, Math.PI - 0.95, 1.9, 1.15, 0.6), M(0x080810, { roughness: 0.05, metalness: 0.8 }), -0.4, 1.0, 0, head);
-  void visor;
-  // roti
-  const rubber = M(0x161617, { roughness: 0.78 }), alloy = M(0x9a9ca2, { metalness: 0.85, roughness: 0.28 });
-  const wheel = (r, w) => {
-    const piv = new THREE.Group(); const spin = new THREE.Group(); piv.add(spin);
-    spin.add(new THREE.Mesh(tireGeo(r, w), rubber));
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, w * 0.92, 18), alloy); rim.rotation.x = Math.PI / 2; spin.add(rim);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.22, w + 0.03, 10), M(0x2a2a2c, { metalness: 0.6, roughness: 0.4 })); hub.rotation.x = Math.PI / 2; spin.add(hub);
-    for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(r * 1.05, 0.022, w + 0.012), alloy); sp.rotation.z = k * Math.PI / 3; spin.add(sp); }
-    return { piv, spin };
-  };
-  const wheels = [];
-  for (const [x, z, r, w, front] of [[0.62, 0.6, 0.13, 0.13, 1], [0.62, -0.6, 0.13, 0.13, 1], [-0.6, 0.62, 0.14, 0.2, 0], [-0.6, -0.62, 0.14, 0.2, 0]]) {
-    const wh = wheel(r, w); wh.piv.position.set(x, r, z); g.add(wh.piv); wh.front = front; wheels.push(wh);
-  }
-  // sasiu tubular, punte spate, disc de frana, motor electric si baterie
-  const tube = M(0x1c1c1e, { metalness: 0.6, roughness: 0.35 }), steel = M(0xb8bcc4, { metalness: 0.9, roughness: 0.22 });
-  const cyl = (r, len, mat, x, y, z, axis, seg = 10) => {
-    const m = add(new THREE.CylinderGeometry(r, r, len, seg), mat, x, y, z);
-    if (axis === 'x') m.rotation.z = Math.PI / 2; else if (axis === 'z') m.rotation.x = Math.PI / 2; return m;
-  };
-  for (const z of [-0.33, 0.33]) cyl(0.016, 1.5, tube, -0.02, 0.1, z, 'x');
-  for (const x of [0.5, -0.45]) cyl(0.014, 0.66, tube, x, 0.1, 0, 'z');
-  cyl(0.02, 1.5, steel, -0.6, 0.14, 0, 'z');                                  // punte spate
-  cyl(0.085, 0.012, steel, -0.6, 0.14, 0.2, 'z', 22);                          // disc frana
-  box(0.08, 0.09, 0.06, M(0xc01010, { roughness: 0.4 }), -0.6, 0.2, 0.2);      // etrier
-  cyl(0.1, 0.012, M(0x2a2a2a, { metalness: 0.8, roughness: 0.3 }), -0.6, 0.14, -0.36, 'z', 24); // pinion
-  cyl(0.075, 0.22, M(0x3a3c40, { metalness: 0.7, roughness: 0.35 }), -0.72, 0.21, -0.3, 'z', 16); // motor
-  box(0.42, 0.1, 0.26, M(0x232326, { roughness: 0.5 }), -0.1, 0.14, 0.37);   // baterie
-  box(0.2, 0.004, 0.1, M(0xf0c000, { roughness: 0.5 }), -0.1, 0.192, 0.37);  // eticheta HV
-  for (const z of [-0.09, 0.09]) { const pd = box(0.03, 0.13, 0.07, steel, 0.66, 0.17, z); pd.rotation.z = -0.4; } // pedale
-  // lumini LED
-  for (const z of [-0.38, 0.38]) box(0.03, 0.045, 0.14, KLED_W, 1.06, 0.2, z);
-  for (const z of [-0.5, 0.5]) box(0.03, 0.04, 0.12, KLED_R, -1.07, 0.24, z);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  // umbra de contact (moale, sub kart)
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.7), BLOB_MAT);
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.055; g.add(sh);
-  return { group: g, wheels, steerSpin, driver, head, torso };
-}
+// makeKart(...) e in src/kart.js (modelul Sodi RSX2)
 
 // karturi parcate in zona de asteptare
 {
@@ -923,8 +832,8 @@ function ghostOn() { return G.opts.mode === 'practice' && !split() && !G.online 
   const v = makeKart(0x66d9ff, 0xffffff, 'G', 0x66d9ff, 0x66d9ff);
   v.group.traverse(o => {
     if (!o.material) return;
-    o.material = o.material.clone();
-    o.material.transparent = true; o.material.opacity = 0.32; o.material.depthWrite = false;
+    const ghostM = m => { m = m.clone(); m.transparent = true; m.opacity = 0.32; m.depthWrite = false; return m; };
+    o.material = Array.isArray(o.material) ? o.material.map(ghostM) : ghostM(o.material);
   });
   v.group.visible = false; scene.add(v.group); ghost.vis = v;
 }

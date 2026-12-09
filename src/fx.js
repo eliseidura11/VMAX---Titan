@@ -166,7 +166,7 @@ function fxInit() {
     if (casters.has(o.material)) o.castShadow = true;
     if (o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true;
   });
-  for (const m of [KLED_W, KLED_R]) if (!FX.hdr.some(h => h.m === m)) FX.hdr.push({ m, c: m.color.clone(), k: +m.name.slice(4) });
+  for (const m of [KLED_W, KLED_R, KLED_DOT]) if (!FX.hdr.some(h => h.m === m)) FX.hdr.push({ m, c: m.color.clone(), k: +m.name.slice(4) });
   fxApply();
 }
 
@@ -253,7 +253,7 @@ function fxUpdate(dt) {
 
 function fxReset() { FX.skids.clear(); FX.smoke.clear(); FX.sparks.clear(); FX.karts = new WeakMap(); }
 
-const REAR = [[-0.6, 0.62, 0.1], [-0.6, -0.62, 0.1]], FRONT = [[0.62, 0.6, 0.065], [0.62, -0.6, 0.065]];
+const REAR = [[-0.55, 0.47, 0.1], [-0.55, -0.47, 0.1]], FRONT = [[0.5, 0.5, 0.065], [0.5, -0.5, 0.065]];
 function fxKart(k, dt) {
   let st = FX.karts.get(k);
   if (!st) { st = { px: k.x, pz: k.z, vx: 0, vz: 0, lat: 0, lon: 0, roll: 0, pitch: 0, tr: [null, null, null, null], smoke: 0, spark: 0 }; FX.karts.set(k, st); }
@@ -316,7 +316,7 @@ function fxKart(k, dt) {
     const s0 = S[k.idx], sg = Math.sign(k.d) || 1;
     while (st.spark >= 1) {
       st.spark -= 1;
-      const px = k.x + s0.rx * sg * 0.78 + (Math.random() - 0.5) * 0.8 * ch, pz = k.z + s0.rz * sg * 0.78 + (Math.random() - 0.5) * 0.8 * sh;
+      const px = k.x + s0.rx * sg * 0.7 + (Math.random() - 0.5) * 0.8 * ch, pz = k.z + s0.rz * sg * 0.7 + (Math.random() - 0.5) * 0.8 * sh;
       const sv = 0.5 + Math.random() * 0.7;
       FX.sparks.spawn(px, k.y + 0.15 + Math.random() * 0.15, pz,
         st.vx * sv - s0.rx * sg * Math.random() * 2, 1 + Math.random() * 2.2, st.vz * sv - s0.rz * sg * Math.random() * 2,
