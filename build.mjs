@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url));
 let three = readFileSync(process.argv[2], 'utf8');
 // PeerJS (jocul online 1 vs 1): node_modules/peerjs/dist/peerjs.min.js, versiunea 1.5.x
@@ -12,9 +13,20 @@ const m = three.match(/export\s*\{([^}]*)\};?\s*$/);
 if (!m) throw new Error('nu gasesc lista de export three.js');
 const obj = m[1].split(',').map(e => { const [a, b] = e.trim().split(/\s+as\s+/); return `${b || a}:${a}`; }).join(',');
 three = '(function(){"use strict";' + three.slice(0, m.index) + `;window.THREE={${obj}};})();`;
+// post-procesarea (bloom) vine din three/examples: o impachetam cu esbuild, cu "three" = window.THREE
+const nm = join(dirname(process.argv[2]), '..', '..');
+const esbuild = createRequire(join(nm, 'x.js'))('esbuild');
+const addons = (await esbuild.build({
+  entryPoints: [join(here, 'src', 'addons.entry.js')], bundle: true, write: false, minify: true,
+  format: 'iife', globalName: 'THREE_ADDONS', nodePaths: [nm], legalComments: 'none',
+  plugins: [{ name: 'three-global', setup(b) {
+    b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', namespace: 'g' }));
+    b.onLoad({ filter: /.*/, namespace: 'g' }, () => ({ contents: 'module.exports = window.THREE', loader: 'js' }));
+  } }],
+})).outputFiles[0].text;
 const strip = f => readFileSync(join(here, 'src', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('main.js') + strip('online.js') + '\n})();';
-if (/<\/script/i.test(three + peer + app)) throw new Error('</script in source');
+const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('main.js') + strip('fx.js') + strip('online.js') + strip('boot.js') + '\n})();';
+if (/<\/script/i.test(three + addons + peer + app)) throw new Error('</script in source');
 const guard = `<script>
 window.__vmaxErr = function (msg) {
   var l = document.getElementById('loading'); if (!l) return;
@@ -25,7 +37,7 @@ window.addEventListener('error', function (e) { if (!window.__vmaxStarted) windo
 setTimeout(function () { var l = document.getElementById('loading'); if (l && !l.classList.contains('hide') && !window.__vmaxStarted) window.__vmaxErr('Browserul nu a rulat scriptul jocului.'); }, 6000);
 </script>`;
 const html = readFileSync(join(here, 'src', 'index.template.html'), 'utf8')
-  .replace('<!--THREE-->', () => `${guard}\n<script>${three}</script>\n<script>${peer}</script>`)
+  .replace('<!--THREE-->', () => `${guard}\n<script>${three}</script>\n<script>${addons}</script>\n<script>${peer}</script>`)
   .replace('<!--APP-->', () => `<script>\n${app}\n</script>`);
 writeFileSync(join(here, 'index.html'), html);
 console.log('ok', (html.length / 1024).toFixed(0) + ' KB');

@@ -62,6 +62,7 @@
   .tag { color:var(--dim); letter-spacing:.3em; font-size:12px; margin:6px 0 20px; }
   .opt { margin:10px 0; }
   .opt .t { font-size:12px; letter-spacing:.15em; color:var(--dim); margin-bottom:6px; }
+  #vig { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button { flex:1; min-width:90px; }
   button { font:inherit; font-weight:700; color:#ddd; background:#1c1c1f; border:1px solid #333; padding:10px 12px; border-radius:6px; cursor:pointer; }
@@ -156,6 +157,7 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="vig" class="hide"></div>
 <div id="loading"><div style="text-align:center;line-height:1.6">Se încarcă pista…<br><span style="font-size:14px;color:#777">Dacă mesajul nu dispare în câteva secunde, deschide fișierul în Chrome, Edge sau Firefox<br>(pe calculator: dublu-clic pe fișier). Previzualizările din telefon, email sau chat nu rulează jocuri.</span></div></div>
 
 <div id="hud" class="hide">
@@ -204,6 +206,7 @@
     <div class="opt" id="optLaps"><div class="t">TURURI</div><div class="seg" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
     <div class="opt" id="optOpp"><div class="t">ADVERSARI</div><div class="seg" data-k="opp"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button><button data-v="11">11</button></div></div>
     <div class="opt" id="optDiff"><div class="t">DIFICULTATE</div><div class="seg" data-k="diff"><button data-v="0">Ușor</button><button data-v="1">Normal</button><button data-v="2">Greu</button></div></div>
+    <div class="opt"><div class="t">GRAFICĂ</div><div class="seg" data-k="gfx"><button data-v="0">Scăzută</button><button data-v="1">Medie</button><button data-v="2">Înaltă</button><button data-v="3">Ultra</button></div></div>
     <button class="go" id="btnStart">START</button>
     <button id="btnOnline" class="online">🌐 ONLINE · joacă cu prietenii (2–10)</button>
     <button id="btnFull" style="width:100%;margin-top:8px">⛶ Ecran complet</button>
