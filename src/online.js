@@ -529,7 +529,7 @@ function netApplyLapFin(m) {
 function netRemoteGone(pid, name, quiet = false) {
   const r = G.remotes.find(k => k.pid === pid);
   if (!G.online || !r) return;
-  r.gone = true; scene.remove(r.vis.group);
+  r.gone = true; scene.remove(r.vis.group); rsx2Forget(r.vis);
   G.karts = G.karts.filter(k => k !== r); G.remotes = G.remotes.filter(k => k !== r);
   if (G.state === 'results') { netResults(); return; }
   if (!quiet) flash((name || r.name) + ' a ieșit din joc', '', 2.5);

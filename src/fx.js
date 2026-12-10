@@ -174,6 +174,7 @@ function fxApply() {
   const q = G.opts.gfx;
   if (q === FX.q) return;
   const prev = FX.q; FX.q = q;
+  rsx2Load(q);   // modelul 3D al kartului, la detaliul potrivit calitatii
   // reflexii + relief pe asfalt
   if (q >= 1 && !FX.env) { FX.env = fxBuildEnv(); FX.maps = fxAsphaltMaps(); }
   scene.environment = q >= 1 ? FX.env : null;
@@ -253,7 +254,7 @@ function fxUpdate(dt) {
 
 function fxReset() { FX.skids.clear(); FX.smoke.clear(); FX.sparks.clear(); FX.karts = new WeakMap(); }
 
-const REAR = [[-0.55, 0.47, 0.1], [-0.55, -0.47, 0.1]], FRONT = [[0.5, 0.5, 0.065], [0.5, -0.5, 0.065]];
+const REAR = [[-0.586, 0.496, 0.1], [-0.586, -0.496, 0.1]], FRONT = [[0.523, 0.496, 0.065], [0.523, -0.496, 0.065]];
 function fxKart(k, dt) {
   let st = FX.karts.get(k);
   if (!st) { st = { px: k.x, pz: k.z, vx: 0, vz: 0, lat: 0, lon: 0, roll: 0, pitch: 0, tr: [null, null, null, null], smoke: 0, spark: 0 }; FX.karts.set(k, st); }
@@ -275,7 +276,6 @@ function fxKart(k, dt) {
   const g = k.vis.group;
   g.rotation.x = st.roll; g.rotation.z += st.pitch;
   k.vis.head.rotation.x = clamp(-latG * 0.012, -0.2, 0.2);
-  k.vis.driver.rotation.x = clamp(-latG * 0.005, -0.07, 0.07);
   if (G.state === 'menu' || k.ghostVis) return;
   // alunecare: viteza laterala; franare puternica: deceleratie mare
   const slip = Math.abs(side), brake = fwd > 4 && st.lon < -7;

@@ -155,7 +155,7 @@ function kartSteeringWheel(parent) {
   const mats = KART_TEX.swMats ||= {
     plate: new THREE.MeshStandardMaterial({ map: KART_TEX.carbon, roughness: 0.28, metalness: 0.25 }),
     grip: new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.88 }),
-    bolt: new THREE.MeshStandardMaterial({ color: 0xd6d9de, roughness: 0.18, metalness: 0.95 }),
+    bolt: new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.32, metalness: 0.6 }),
     green: new THREE.MeshStandardMaterial({ color: 0x18d050, emissive: 0x10a040, emissiveIntensity: 1.4, roughness: 0.3 }),
     text: new THREE.MeshBasicMaterial({ map: KART_TEX.swText, transparent: true, depthWrite: false }),
     logo: new THREE.MeshBasicMaterial({ map: KART_TEX.swLogo, transparent: true, depthWrite: false }),
@@ -170,7 +170,8 @@ function kartSteeringWheel(parent) {
 }
 
 function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
-  const g = new THREE.Group();
+  const kg = new THREE.Group();                 // kartul intreg
+  const g = new THREE.Group(); kg.add(g);       // caroseria procedurala (inlocuita de modelul RSX2 cand se incarca)
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.1, ...o });
   const plastic = M(0x141416, { roughness: 0.55 }), gloss = M(0x0d0d0f, { roughness: 0.22 });
   const mainM = M(main, { roughness: 0.25 });
@@ -240,7 +241,7 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   const steerSpin = new THREE.Group(); steerG.add(steerSpin);
   kartSteeringWheel(steerSpin);
   // pilotul
-  const driver = new THREE.Group(); g.add(driver);
+  const driver = new THREE.Group(); kg.add(driver);
   const suitM = M(suit, { roughness: 0.8 });
   const torso = add(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 12), suitM, -0.33, 0.56, 0, driver); torso.rotation.z = 0.38;
   const limb = (a, b, r, mat) => {
@@ -251,10 +252,15 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
     driver.add(m); return m;
   };
   const glove = M(0x151515, { roughness: 0.9 }), shoe = M(0xe8e8e8, { roughness: 0.7 });
+  const arms = [];
   for (const z of [-1, 1]) {
-    limb([-0.27, 0.76, z * 0.2], [-0.12, 0.6, z * 0.19], 0.052, suitM);   // brat
-    limb([-0.12, 0.6, z * 0.19], [0.0, 0.66, z * 0.155], 0.045, suitM);   // antebrat
-    add(new THREE.SphereGeometry(0.042, 10, 8), glove, 0.005, 0.665, z * 0.152, driver);
+    // bratul pana la cot e fix; antebratul se intinde in fiecare cadru pana la mana, care sta pe volan
+    const elbow = new THREE.Vector3(-0.16, 0.6, z * 0.25);
+    limb([-0.28, 0.79, z * 0.2], elbow.toArray(), 0.052, suitM);
+    add(new THREE.SphereGeometry(0.05, 10, 8), suitM, elbow.x, elbow.y, elbow.z, driver);
+    const fore = add(KART_GEO.unitCyl ||= new THREE.CylinderGeometry(0.044, 0.04, 1, 8), suitM, 0, 0, 0, driver);
+    const gl = new THREE.Mesh(KART_GEO.glove ||= kartGloveGeo(), glove);
+    arms.push({ z, elbow, fore, glove: gl });
     limb([-0.15, 0.28, z * 0.11], [0.5, 0.25, z * 0.1], 0.07, suitM);
     box(0.13, 0.07, 0.08, shoe, 0.56, 0.24, z * 0.095, driver);
   }
@@ -274,9 +280,117 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   for (const [x, z, r, w, front] of [[0.5, 0.5, 0.131, 0.13, 1], [0.5, -0.5, 0.131, 0.13, 1], [-0.55, 0.47, 0.1455, 0.2, 0], [-0.55, -0.47, 0.1455, 0.2, 0]]) {
     const wh = wheel(r, w); wh.piv.position.set(x, r, z); g.add(wh.piv); wh.front = front; wheels.push(wh);
   }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   // umbra de contact (moale, sub kart)
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.6), BLOB_MAT);
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.055; g.add(sh);
-  return { group: g, wheels, steerSpin, driver, head, torso };
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.055; kg.add(sh);
+  const vis = { group: kg, wheels, steerSpin, driver, head, torso, arms, proc: g, look: { main, num },
+    procParts: { wheels, steerSpin, steerG, grips: [new THREE.Vector3(0, 0, -0.147), new THREE.Vector3(0, 0, 0.147)] } };
+  kartUseSteer(vis, vis.procParts);
+  kg.traverse(o => { if (o.isMesh && o !== sh) o.castShadow = true; });
+  RSX2.list.add(vis);
+  if (RSX2.parts) rsx2Attach(vis);
+  return vis;
+}
+
+// manusa: un pumn usor alungit, care strange manerul
+function kartGloveGeo() { const g = new THREE.SphereGeometry(0.045, 12, 10); g.scale(1.15, 1.25, 0.95); return g; }
+
+// mainile se prind de manerele volanului (se rotesc cu el)
+function kartUseSteer(vis, src) {
+  vis.steerSrc = src; vis.steerSpin = src.steerSpin; vis.wheels = src.wheels;
+  vis.arms.forEach((a, i) => { src.steerSpin.add(a.glove); a.glove.position.copy(src.grips[a.z < 0 ? 0 : 1]); });
+  kartArms(vis);
+}
+const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _kY = new THREE.Vector3(0, 1, 0), _kX = new THREE.Vector3(1, 0, 0);
+function kartArms(vis) {
+  const s = vis.steerSrc; if (!s) return;
+  for (const a of vis.arms) {
+    // pozitia mainii in sistemul kartului: maner -> rotatia volanului -> coloana de directie
+    _ka.copy(a.glove.position).applyAxisAngle(_kX, s.steerSpin.rotation.x).applyQuaternion(s.steerG.quaternion).add(s.steerG.position);
+    _kb.subVectors(_ka, a.elbow); const len = _kb.length();
+    a.fore.position.copy(a.elbow).addScaledVector(_kb, 0.5);
+    a.fore.quaternion.setFromUnitVectors(_kY, _kb.multiplyScalar(1 / len));
+    a.fore.scale.set(1, len, 1);
+  }
+}
+
+// ============================================================ modelul 3D Sodi RSX2 (assets/rsx2_lod*.glb)
+// Se incarca doar de pe site (GitHub Pages); deschis ca fisier local, ramane kartul procedural de mai sus.
+const RSX2 = { list: new Set(), parts: null, file: '', base: null };
+const RSX2_FILES = ['', 'assets/rsx2_lod2.glb', 'assets/rsx2_lod1.glb', 'assets/rsx2_lod0.glb'];   // dupa calitatea grafica
+function rsx2Load(q) {
+  const f = RSX2_FILES[q] || '';
+  const A = window.THREE_ADDONS;
+  if (!f || !A || !A.GLTFLoader || location.protocol === 'file:') { RSX2.file = ''; rsx2Apply(null); return; }
+  if (RSX2.file === f) return;
+  RSX2.file = f;
+  new A.GLTFLoader().load(f, gltf => {
+    if (RSX2.file !== f) return;
+    const parts = {};
+    gltf.scene.traverse(o => { if (o.isMesh) parts[o.name] = { geo: o.geometry, pos: o.position.clone(), axis: o.userData.axis, mat: o.material }; });
+    if (!parts.Root || !parts.Steering) return;
+    RSX2.base = parts.Root.mat;
+    // volanul din model e vertical; la RSX2 real coloana e inclinata (~26°): partea de sus a volanului spre fata
+    parts.axis = new THREE.Vector3(Math.cos(0.45), -Math.sin(0.45), 0);
+    rsx2Apply(parts);
+  }, undefined, e => { console.warn('RSX2: modelul nu s-a incarcat', e); if (RSX2.file === f) RSX2.file = ''; });
+}
+function rsx2Apply(parts) {
+  RSX2.parts = parts;
+  for (const vis of RSX2.list) rsx2Attach(vis);
+}
+function rsx2Forget(vis) { RSX2.list.delete(vis); }
+
+// numarul kartului, desenat peste "10" din textura (in shader)
+function rsx2NumTex(num) {
+  const key = 'rnum' + num; if (KART_TEX[key]) return KART_TEX[key];
+  const t = canvasTex(512, 220, (g, w, h) => {
+    g.font = '900 210px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const m = g.measureText(num).width, sx = Math.min(1, (w - 20) / m);
+    g.save(); g.translate(w / 2, h / 2 + 8); g.scale(sx, 1); g.fillStyle = '#ecedec'; g.fillText(num, 0, 0); g.restore();
+  }, false);
+  return (KART_TEX[key] = t);
+}
+// materialul unui kart: textura RSX2, cu rosul inlocuit de culoarea kartului si numarul lui
+function rsx2Material(main, num, ghost) {
+  const m = RSX2.base.clone();
+  const u = { uMain: { value: new THREE.Color(main) }, uNum: { value: rsx2NumTex(String(num)) }, uRect: { value: new THREE.Vector4(0.1318, 0.8105, 0.2441, 0.1055) } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = 'uniform vec3 uMain; uniform sampler2D uNum; uniform vec4 uRect;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec2 nu = (vMapUv - uRect.xy) / uRect.zw;
+        if (nu.x > 0.0 && nu.x < 1.0 && nu.y > 0.0 && nu.y < 1.0) { vec4 nc = texture2D(uNum, nu); diffuseColor.rgb = mix(vec3(0.007, 0.007, 0.008), nc.rgb, nc.a); }
+        float red = smoothstep(0.1, 0.3, diffuseColor.r - max(diffuseColor.g, diffuseColor.b) * 1.6);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uMain * clamp(diffuseColor.r / 0.73, 0.0, 1.3), red);
+      }`);
+  };
+  m.customProgramCacheKey = () => 'rsx2';
+  m.emissiveIntensity = 2.2;
+  if (ghost) { m.transparent = true; m.opacity = 0.32; m.depthWrite = false; }
+  return m;
+}
+function rsx2Attach(vis) {
+  if (vis.model) { vis.group.remove(vis.model); vis.model = null; }
+  const P = RSX2.parts;
+  if (!P) { vis.proc.visible = true; kartUseSteer(vis, vis.procParts); return; }
+  const mat = rsx2Material(vis.look.main, vis.look.num, vis.ghost);
+  const model = new THREE.Group(); vis.model = model; vis.group.add(model);
+  const mesh = (geo, parent) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; };
+  mesh(P.Root.geo, model).position.copy(P.Root.pos);
+  const wheels = [];
+  for (const n of ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) {
+    if (!P[n]) continue;
+    const piv = new THREE.Group(), spin = new THREE.Group(); piv.position.copy(P[n].pos); piv.add(spin); model.add(piv);
+    mesh(P[n].geo, spin);
+    wheels.push({ piv, spin, front: n[6] === 'F' ? 1 : 0 });
+  }
+  // volanul Tekneex (ca in poza), pe coloana de directie a modelului; se roteste in jurul ei
+  const steerG = new THREE.Group(); steerG.position.copy(P.Steering.pos); steerG.quaternion.setFromUnitVectors(_kX, P.axis); model.add(steerG);
+  const steerSpin = new THREE.Group(); steerG.add(steerSpin);
+  kartSteeringWheel(steerSpin);
+  if (vis.ghost) steerSpin.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.32; o.material.depthWrite = false; } });
+  steerSpin.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  vis.proc.visible = false;
+  kartUseSteer(vis, { wheels, steerSpin, steerG, grips: vis.procParts.grips });
 }

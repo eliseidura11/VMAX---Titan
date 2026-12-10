@@ -835,7 +835,7 @@ function ghostOn() { return G.opts.mode === 'practice' && !split() && !G.online 
     const ghostM = m => { m = m.clone(); m.transparent = true; m.opacity = 0.32; m.depthWrite = false; return m; };
     o.material = Array.isArray(o.material) ? o.material.map(ghostM) : ghostM(o.material);
   });
-  v.group.visible = false; scene.add(v.group); ghost.vis = v;
+  v.ghost = true; v.group.visible = false; scene.add(v.group); ghost.vis = v;
 }
 function ghostRecord(k) {
   if (!ghostOn() || k.lap < 0) return;
@@ -880,7 +880,7 @@ function updateGhost(dt) {
 }
 
 // ---------------- pornirea cursei
-function clearKarts() { for (const k of G.karts) scene.remove(k.vis.group); G.karts = []; G.humans = []; G.remotes = []; }
+function clearKarts() { for (const k of G.karts) { scene.remove(k.vis.group); rsx2Forget(k.vis); } G.karts = []; G.humans = []; G.remotes = []; }
 function setupDriver(k, pace, prof, profB) {
   k.pace = pace; k.lineSkill = 0.75 + Math.random() * 0.3; k.laneBias = (Math.random() - 0.5) * 0.8;
   k.useBoost = Math.random() < 0.85; k.prof = prof; k.profB = profB;
@@ -1371,6 +1371,7 @@ function updateKartVisual(k, dt) {
   k.wheelRot += (k.vF || 0) * dt / 0.135;
   for (const w of k.vis.wheels) { w.spin.rotation.z = -k.wheelRot; if (w.front) w.piv.rotation.y = -k.steerVis * 0.45; }
   k.vis.steerSpin.rotation.x = k.steerVis * 1.6;
+  kartArms(k.vis);
 }
 
 let menuAng = 0;
