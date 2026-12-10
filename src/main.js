@@ -978,7 +978,7 @@ function onCross(k) {
 
 // ============================================================ intrari
 const keys = {};
-const TOUCH = { left: false, right: false, gas: false, brake: false, boost: false };
+const TOUCH = { gas: false, brake: false, boost: false, steer: 0, joy: false };   // steer: -1..1 de la joystick
 const KEYMAP = {
   solo: { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], boost: ['Space', 'ShiftLeft', 'ShiftRight'] },
   p1: { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], boost: ['Space', 'ShiftLeft'] },
@@ -997,7 +997,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = typeof TOUCH[k] === 'number' ? 0 : false; });
 function cycleCam(h) {
   h.camMode = (h.camMode + 1) % 3; G.camModes[h.i] = h.camMode; LS.set('vmax.cams', JSON.stringify(G.camModes));
   snapCamera(h);
@@ -1032,7 +1032,7 @@ function humanInput(h, dt) {
   if (any(map.down)) brk = 1;
   if (any(map.boost)) boost = true;
   if (h.i === 0) {
-    if (TOUCH.left) steer -= 1; if (TOUCH.right) steer += 1;
+    if (TOUCH.joy) { steer = TOUCH.steer; analog = true; }
     if (TOUCH.gas) thr = 1; if (TOUCH.brake) brk = 1; if (TOUCH.boost) boost = true;
   }
   const pads = readPads();
@@ -1111,6 +1111,37 @@ syncFullButtons();
     b.addEventListener('contextmenu', e => e.preventDefault());
     b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   }
+  // joystick plutitor: degetul pus oriunde in stanga devine centrul; distanta pe orizontala = cat virezi
+  const zone = $('joyZone'), joy = $('joy'), knob = $('joyKnob');
+  let jid = null, jx = 0, jy = 0;
+  const jr = () => joy.offsetWidth * 0.5;                  // raza cercului
+  const jmove = e => {
+    if (e.pointerId !== jid) return; e.preventDefault();
+    const R = jr(); let dx = e.clientX - jx, dy = e.clientY - jy;
+    // daca degetul fuge prea departe, cercul il urmeaza (nu trebuie sa ridici degetul)
+    const d = Math.hypot(dx, dy);
+    if (d > R) { jx += dx * (1 - R / d); jy += dy * (1 - R / d); dx = e.clientX - jx; dy = e.clientY - jy; joy.style.left = jx + 'px'; joy.style.top = (jy - zone.getBoundingClientRect().top) + 'px'; }
+    const v = clamp(dx / (R * 0.85), -1, 1), dz = 0.08;     // zona moarta mica in centru
+    TOUCH.steer = Math.sign(v) * Math.max(0, Math.abs(v) - dz) / (1 - dz);
+    TOUCH.steer = Math.sign(TOUCH.steer) * Math.pow(Math.abs(TOUCH.steer), 1.35);   // fin la mijloc, complet la margine
+    knob.style.transform = `translate(${dx}px, ${dy * 0.35}px)`;
+  };
+  const jend = e => {
+    if (e.pointerId !== jid) return; jid = null;
+    TOUCH.joy = false; TOUCH.steer = 0; joy.classList.remove('on'); knob.style.transform = ''; joy.style.left = joy.style.top = '';
+  };
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (jid !== null) return;
+    jid = e.pointerId; try { zone.setPointerCapture(jid); } catch (err) { /* ignore */ }
+    const zr = zone.getBoundingClientRect(), R = jr();
+    jx = clamp(e.clientX, zr.left + R * 0.6, zr.right - R * 0.6); jy = e.clientY;
+    joy.style.left = jx + 'px'; joy.style.top = (jy - zr.top) + 'px'; joy.classList.add('on');
+    TOUCH.joy = true; $('joyHint').classList.add('gone'); jmove(e);
+  });
+  zone.addEventListener('pointermove', jmove);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(ev, jend);
+  zone.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  zone.addEventListener('contextmenu', e => e.preventDefault());
   const enableTouch = () => { if (G.touch) return; G.touch = true; document.body.classList.add('touch'); syncTouch(); resize(); };
   if (matchMedia('(pointer: coarse)').matches || QS.has('touch')) enableTouch();
   addEventListener('touchstart', enableTouch, { passive: true, once: true });

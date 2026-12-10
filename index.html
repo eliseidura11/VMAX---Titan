@@ -114,8 +114,18 @@
   #touch button { pointer-events:auto; position:absolute; border-radius:50%; background:rgba(20,20,22,.45); border:2px solid rgba(255,255,255,.35); color:#fff; font-weight:900; font-size:18px; padding:0; touch-action:none; -webkit-user-select:none; }
   #touch button.down { background:rgba(225,6,0,.6); border-color:#fff; }
   #touch { --s:min(17vmin,104px); --g:2.4vmin; --m:max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); --b:max(14px, env(safe-area-inset-bottom)); }
-  #touch [data-t=left]  { left:var(--m); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
-  #touch [data-t=right] { left:calc(var(--m) + var(--s) + var(--g)); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
+  /* joystick plutitor: apare unde pui degetul, oriunde in jumatatea stanga */
+  #joyZone { position:absolute; left:0; top:70px; bottom:0; width:50%; pointer-events:auto; touch-action:none; }
+  #joy { position:absolute; width:var(--j); height:var(--j); margin:calc(var(--j)/-2) 0 0 calc(var(--j)/-2); border-radius:50%;
+    border:2px solid rgba(255,255,255,.35); background:radial-gradient(circle, rgba(20,20,22,.25), rgba(20,20,22,.5)); left:calc(var(--m) + var(--j)/2 + 10px); top:calc(100% - var(--b) - var(--j)/2 - 10px); opacity:.45; transition:opacity .15s; }
+  #joy.on { opacity:1; transition:none; }
+  #joy::before { content:''; position:absolute; left:8%; right:8%; top:50%; height:2px; margin-top:-1px; background:rgba(255,255,255,.18); }
+  #joyKnob { position:absolute; left:50%; top:50%; width:calc(var(--j)*.44); height:calc(var(--j)*.44); margin:calc(var(--j)*-.22) 0 0 calc(var(--j)*-.22); border-radius:50%;
+    background:rgba(255,255,255,.75); box-shadow:0 2px 10px rgba(0,0,0,.5); }
+  #joy.on #joyKnob { background:#e10600; border:2px solid #fff; }
+  #joyHint { position:absolute; left:calc(var(--m) + var(--j) + 26px); bottom:calc(var(--b) + var(--j)/2 - 14px); color:rgba(255,255,255,.55); font-size:11px; font-weight:700; letter-spacing:.5px; line-height:1.4; transition:opacity .5s; }
+  #joyHint.gone { opacity:0; }
+  #touch { --j:min(30vmin,170px); }
   #touch [data-t=gas]   { right:var(--m); bottom:var(--b); width:calc(var(--s)*1.15); height:calc(var(--s)*1.15); font-size:calc(var(--s)*.2); }
   #touch [data-t=brake] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:var(--b); width:calc(var(--s)*.9); height:calc(var(--s)*.9); font-size:calc(var(--s)*.15); }
   #touch [data-t=boost] { right:calc(var(--m) + var(--s)*.2); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); width:calc(var(--s)*.75); height:calc(var(--s)*.75); font-size:calc(var(--s)*.14); }
@@ -135,6 +145,7 @@
   @media (orientation: portrait) {
     /* portret: GAZ jos dreapta, FRÂNĂ deasupra lui, BOOST in stanga lor; virarea jos stanga */
     #touch { --s:min(20vw,110px); --g:2.5vw; }
+    #joyHint { left:var(--m); bottom:calc(var(--b) + var(--j) + 30px); white-space:nowrap; }
     #touch [data-t=brake] { right:calc(var(--m) + var(--s)*.125); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); }
     #touch [data-t=boost] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:calc(var(--b) + var(--s)*.2); }
     #touch [data-t=cam], #touch [data-t=pause], #touch [data-t=full] { top:auto; left:auto; right:var(--m); }
@@ -188,7 +199,7 @@
 </div>
 
 <div id="touch" class="hide">
-  <button data-t="left">◀</button><button data-t="right">▶</button>
+  <div id="joyZone"><div id="joy"><div id="joyKnob"></div></div><div id="joyHint">ATINGE ORIUNDE AICI<br>ȘI TRAGE STÂNGA / DREAPTA</div></div>
   <button data-t="boost">BOOST</button><button data-t="brake">FRÂNĂ</button><button data-t="gas">GAZ</button>
   <button data-t="cam">🎥</button><button data-t="pause">II</button><button data-t="full">⛶</button>
 </div>
@@ -1911,7 +1922,7 @@ function onCross(k) {
 
 // ============================================================ intrari
 const keys = {};
-const TOUCH = { left: false, right: false, gas: false, brake: false, boost: false };
+const TOUCH = { gas: false, brake: false, boost: false, steer: 0, joy: false };   // steer: -1..1 de la joystick
 const KEYMAP = {
   solo: { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], boost: ['Space', 'ShiftLeft', 'ShiftRight'] },
   p1: { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], boost: ['Space', 'ShiftLeft'] },
@@ -1930,7 +1941,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = typeof TOUCH[k] === 'number' ? 0 : false; });
 function cycleCam(h) {
   h.camMode = (h.camMode + 1) % 3; G.camModes[h.i] = h.camMode; LS.set('vmax.cams', JSON.stringify(G.camModes));
   snapCamera(h);
@@ -1965,7 +1976,7 @@ function humanInput(h, dt) {
   if (any(map.down)) brk = 1;
   if (any(map.boost)) boost = true;
   if (h.i === 0) {
-    if (TOUCH.left) steer -= 1; if (TOUCH.right) steer += 1;
+    if (TOUCH.joy) { steer = TOUCH.steer; analog = true; }
     if (TOUCH.gas) thr = 1; if (TOUCH.brake) brk = 1; if (TOUCH.boost) boost = true;
   }
   const pads = readPads();
@@ -2044,6 +2055,37 @@ syncFullButtons();
     b.addEventListener('contextmenu', e => e.preventDefault());
     b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   }
+  // joystick plutitor: degetul pus oriunde in stanga devine centrul; distanta pe orizontala = cat virezi
+  const zone = $('joyZone'), joy = $('joy'), knob = $('joyKnob');
+  let jid = null, jx = 0, jy = 0;
+  const jr = () => joy.offsetWidth * 0.5;                  // raza cercului
+  const jmove = e => {
+    if (e.pointerId !== jid) return; e.preventDefault();
+    const R = jr(); let dx = e.clientX - jx, dy = e.clientY - jy;
+    // daca degetul fuge prea departe, cercul il urmeaza (nu trebuie sa ridici degetul)
+    const d = Math.hypot(dx, dy);
+    if (d > R) { jx += dx * (1 - R / d); jy += dy * (1 - R / d); dx = e.clientX - jx; dy = e.clientY - jy; joy.style.left = jx + 'px'; joy.style.top = (jy - zone.getBoundingClientRect().top) + 'px'; }
+    const v = clamp(dx / (R * 0.85), -1, 1), dz = 0.08;     // zona moarta mica in centru
+    TOUCH.steer = Math.sign(v) * Math.max(0, Math.abs(v) - dz) / (1 - dz);
+    TOUCH.steer = Math.sign(TOUCH.steer) * Math.pow(Math.abs(TOUCH.steer), 1.35);   // fin la mijloc, complet la margine
+    knob.style.transform = `translate(${dx}px, ${dy * 0.35}px)`;
+  };
+  const jend = e => {
+    if (e.pointerId !== jid) return; jid = null;
+    TOUCH.joy = false; TOUCH.steer = 0; joy.classList.remove('on'); knob.style.transform = ''; joy.style.left = joy.style.top = '';
+  };
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (jid !== null) return;
+    jid = e.pointerId; try { zone.setPointerCapture(jid); } catch (err) { /* ignore */ }
+    const zr = zone.getBoundingClientRect(), R = jr();
+    jx = clamp(e.clientX, zr.left + R * 0.6, zr.right - R * 0.6); jy = e.clientY;
+    joy.style.left = jx + 'px'; joy.style.top = (jy - zr.top) + 'px'; joy.classList.add('on');
+    TOUCH.joy = true; $('joyHint').classList.add('gone'); jmove(e);
+  });
+  zone.addEventListener('pointermove', jmove);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(ev, jend);
+  zone.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  zone.addEventListener('contextmenu', e => e.preventDefault());
   const enableTouch = () => { if (G.touch) return; G.touch = true; document.body.classList.add('touch'); syncTouch(); resize(); };
   if (matchMedia('(pointer: coarse)').matches || QS.has('touch')) enableTouch();
   addEventListener('touchstart', enableTouch, { passive: true, once: true });

@@ -3,7 +3,7 @@
 Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial).
 
 - `index.html` – jocul complet într-un singur fișier. Se deschide în Chrome, Edge sau Firefox și merge offline.
-- Moduri: cursă cu adversari, antrenament cu fantomă, 2 jucători pe ecran împărțit, comenzi tactile, first person.
+- Moduri: cursă cu adversari, antrenament cu fantomă, 2 jucători pe ecran împărțit, comenzi tactile (pe telefon: joystick care apare unde pui degetul în jumătatea stângă a ecranului), first person.
 - Online 2–10 jucători: unul creează o cameră și primește un cod din 5 cifre, ceilalți intră cu codul (sau cu link-ul de invitație). Doar oameni, fără AI. Gazda e centrul: primește pozițiile tuturor și le trimite mai departe. Legătură directă (WebRTC prin PeerJS) sau, dacă rețeaua o blochează, printr-un releu public MQTT; modul online cere internet, restul jocului merge și offline.
 - Grafică realistă, cu setarea „Grafică” din meniu (Scăzută / Medie / Înaltă / Ultra; pe telefon pornește pe Medie, pe calculator pe Înaltă):
   - reflexii ale halei (lămpile din tavan, banda LED) pe asfalt, pe karturi și pe căști;

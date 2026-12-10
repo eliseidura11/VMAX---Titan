@@ -114,8 +114,18 @@
   #touch button { pointer-events:auto; position:absolute; border-radius:50%; background:rgba(20,20,22,.45); border:2px solid rgba(255,255,255,.35); color:#fff; font-weight:900; font-size:18px; padding:0; touch-action:none; -webkit-user-select:none; }
   #touch button.down { background:rgba(225,6,0,.6); border-color:#fff; }
   #touch { --s:min(17vmin,104px); --g:2.4vmin; --m:max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); --b:max(14px, env(safe-area-inset-bottom)); }
-  #touch [data-t=left]  { left:var(--m); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
-  #touch [data-t=right] { left:calc(var(--m) + var(--s) + var(--g)); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
+  /* joystick plutitor: apare unde pui degetul, oriunde in jumatatea stanga */
+  #joyZone { position:absolute; left:0; top:70px; bottom:0; width:50%; pointer-events:auto; touch-action:none; }
+  #joy { position:absolute; width:var(--j); height:var(--j); margin:calc(var(--j)/-2) 0 0 calc(var(--j)/-2); border-radius:50%;
+    border:2px solid rgba(255,255,255,.35); background:radial-gradient(circle, rgba(20,20,22,.25), rgba(20,20,22,.5)); left:calc(var(--m) + var(--j)/2 + 10px); top:calc(100% - var(--b) - var(--j)/2 - 10px); opacity:.45; transition:opacity .15s; }
+  #joy.on { opacity:1; transition:none; }
+  #joy::before { content:''; position:absolute; left:8%; right:8%; top:50%; height:2px; margin-top:-1px; background:rgba(255,255,255,.18); }
+  #joyKnob { position:absolute; left:50%; top:50%; width:calc(var(--j)*.44); height:calc(var(--j)*.44); margin:calc(var(--j)*-.22) 0 0 calc(var(--j)*-.22); border-radius:50%;
+    background:rgba(255,255,255,.75); box-shadow:0 2px 10px rgba(0,0,0,.5); }
+  #joy.on #joyKnob { background:#e10600; border:2px solid #fff; }
+  #joyHint { position:absolute; left:calc(var(--m) + var(--j) + 26px); bottom:calc(var(--b) + var(--j)/2 - 14px); color:rgba(255,255,255,.55); font-size:11px; font-weight:700; letter-spacing:.5px; line-height:1.4; transition:opacity .5s; }
+  #joyHint.gone { opacity:0; }
+  #touch { --j:min(30vmin,170px); }
   #touch [data-t=gas]   { right:var(--m); bottom:var(--b); width:calc(var(--s)*1.15); height:calc(var(--s)*1.15); font-size:calc(var(--s)*.2); }
   #touch [data-t=brake] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:var(--b); width:calc(var(--s)*.9); height:calc(var(--s)*.9); font-size:calc(var(--s)*.15); }
   #touch [data-t=boost] { right:calc(var(--m) + var(--s)*.2); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); width:calc(var(--s)*.75); height:calc(var(--s)*.75); font-size:calc(var(--s)*.14); }
@@ -135,6 +145,7 @@
   @media (orientation: portrait) {
     /* portret: GAZ jos dreapta, FRÂNĂ deasupra lui, BOOST in stanga lor; virarea jos stanga */
     #touch { --s:min(20vw,110px); --g:2.5vw; }
+    #joyHint { left:var(--m); bottom:calc(var(--b) + var(--j) + 30px); white-space:nowrap; }
     #touch [data-t=brake] { right:calc(var(--m) + var(--s)*.125); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); }
     #touch [data-t=boost] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:calc(var(--b) + var(--s)*.2); }
     #touch [data-t=cam], #touch [data-t=pause], #touch [data-t=full] { top:auto; left:auto; right:var(--m); }
@@ -188,7 +199,7 @@
 </div>
 
 <div id="touch" class="hide">
-  <button data-t="left">◀</button><button data-t="right">▶</button>
+  <div id="joyZone"><div id="joy"><div id="joyKnob"></div></div><div id="joyHint">ATINGE ORIUNDE AICI<br>ȘI TRAGE STÂNGA / DREAPTA</div></div>
   <button data-t="boost">BOOST</button><button data-t="brake">FRÂNĂ</button><button data-t="gas">GAZ</button>
   <button data-t="cam">🎥</button><button data-t="pause">II</button><button data-t="full">⛶</button>
 </div>
