@@ -892,7 +892,7 @@ function setupDriver(k, pace, prof, profB) {
   k.useBoost = Math.random() < 0.85; k.prof = prof; k.profB = profB;
 }
 function startRace() {
-  clearKarts(); fxReset();
+  clearKarts(); fxReset(); camera.clearViewOffset();
   const o = G.opts, spec = KART_SPECS[o.kart];
   const isPractice = o.mode === 'practice';
   const net = G.online ? NET : null;          // online: un singur om local + kartul prietenului
@@ -1093,7 +1093,7 @@ const isStandalone = () => navigator.standalone === true || matchMedia('(display
 function syncFullButtons() {
   const standalone = isStandalone(), can = canFullscreen();
   $('btnFull').classList.toggle('hide', standalone);
-  $('btnFull').textContent = can ? '⛶ Ecran complet' : '📲 Joacă pe tot ecranul (iPhone)';
+  $('btnFull').textContent = can ? 'Ecran complet' : 'Cum joci pe tot ecranul pe iPhone';
   const tf = document.querySelector('#touch [data-t=full]');
   if (tf) tf.classList.toggle('hide', standalone || !can);
 }
@@ -1356,16 +1356,21 @@ function showResults() {
   G.state = 'results'; syncTouch();
   const st = standings();
   const practice = G.opts.mode === 'practice';
+  const fastest = Math.min(...st.map(k => k.best));   // cel mai rapid tur al cursei: mov, ca la cronometraj
   const rows = st.map((k, i) => {
     const t = practice ? k.lapTimes.length + ' tururi' + (k.gone ? ' (ieșit)' : '') : k.gone && !k.finished ? 'IEȘIT' : k.finished ? fmt(k.finishTime) : (k.progress > 0 ? '+' + Math.max(1, Math.ceil((G.opts.laps * LEN - k.progress) / LEN)) + ' tur' : 'DNF');
-    return `<tr class="${k.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td>#${k.num} ${k.name}</td><td class="mono">${t}</td><td class="mono">${fmt(k.best)}</td></tr>`;
+    const cls = [k.isPlayer ? 'me' : '', i === 0 ? 'p1' : ''].join(' ');
+    return `<tr class="${cls}"><td>${i + 1}</td><td>#${k.num} ${k.name}</td><td class="mono">${t}</td><td class="mono${k.best === fastest && isFinite(fastest) ? ' fast' : ''}">${fmt(k.best)}</td></tr>`;
   }).join('');
   const laps = G.humans.map(h => {
     const p = h.kart;
-    return `<div style="margin-top:6px">${split() ? '<b>' + p.name + ':</b> ' : ''}` + p.lapTimes.map((t, i) => `<span style="margin-right:12px">T${i + 1}: <b class="mono" style="color:${t === p.best ? '#7f7' : '#ddd'}">${fmt(t)}</b></span>`).join('') + '</div>';
+    return `<div class="laps">${split() ? '<div class="who">' + p.name + '</div>' : ''}` + p.lapTimes.map((t, i) => `<span class="${t === p.best ? 'pb' : ''}">Tur ${i + 1}<b class="mono">${fmt(t)}</b></span>`).join('') + '</div>';
   }).join('');
-  $('resTitle').textContent = 'REZULTATE · ' + G.humans.map(h => (split() ? h.kart.name + ' ' : '') + 'LOCUL ' + (st.indexOf(h.kart) + 1)).join(' · ');
-  $('resBody').innerHTML = `<table><tr><th>POZ</th><th>PILOT</th><th>TIMP</th><th>CEL MAI BUN TUR</th></tr>${rows}</table><div class="rec" style="margin-top:12px">${laps}</div>`;
+  const places = G.humans.map(h => st.indexOf(h.kart) + 1);
+  $('resTitle').textContent = split() ? G.humans.map((h, i) => h.kart.name + ': locul ' + places[i]).join(', ')
+    : practice && !G.online ? 'Cel mai bun tur: ' + fmt(G.humans[0].kart.best) : (places[0] === 1 ? 'Ai câștigat!' : 'Locul ' + places[0]);
+  $('resSub').textContent = (practice ? 'Contra cronometru' : 'Cursă de ' + G.opts.laps + ' tururi') + ' pe ' + KART_SPECS[G.opts.kart].name + '. Mov = cel mai rapid tur, verde = cel mai bun tur al tău.';
+  $('resBody').innerHTML = `<table><tr><th>Poz</th><th>Pilot</th><th>Timp</th><th>Cel mai bun tur</th></tr>${rows}</table>${laps}`;
   $('results').classList.remove('hide'); $('hud').classList.add('hide');
   netResults();
 }
@@ -1380,8 +1385,18 @@ function syncMenu() {
   $('optLaps').classList.toggle('hide', pr); $('optOpp').classList.toggle('hide', pr); $('optDiff').classList.toggle('hide', pr);
   $('optGhost').classList.toggle('hide', !pr || G.opts.players === 2);
   $('keys2').classList.toggle('hide', G.opts.players !== 2);
-  $('recLine').textContent = 'Recordul tău pe ' + KART_SPECS[G.opts.kart].name + ': ' + fmt(getRecord());
+  const rec = getRecord(), kn = KART_SPECS[G.opts.kart].name;
+  $('recLine').innerHTML = isFinite(rec) ? `<span>Recordul tău pe ${kn}</span><b class="mono has">${fmt(rec)}</b>` : `<span>Încă nu ai un record pe ${kn}</span>`;
+  goText($('btnStart'), pr ? 'Pornește antrenamentul' : (G.opts.players === 2 ? 'Pornește cursa în doi' : 'Pornește cursa'));
 }
+// textul unui buton mare (fara sa stearga luminile de start din el)
+function goText(el, t) { const sp = el.querySelector('span:not(.lamps)'); if (sp) sp.textContent = t; else el.textContent = t; }
+// taburile meniului: Joaca / Setari / Comenzi
+document.querySelectorAll('#menu .tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('#menu .tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('#menu [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== t.dataset.tab; });
+  document.querySelector('#menu .scroll').scrollTop = 0;
+}));
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const k = seg.dataset.k, v = b.dataset.v;
@@ -1426,7 +1441,10 @@ function menuCamera(dt) {
   menuAng += dt * 0.06;
   const cx = (BOUNDS.x0 + BOUNDS.x1) / 2, cz = (BOUNDS.z0 + BOUNDS.z1) / 2;
   camera.position.set(cx + Math.cos(menuAng) * 75, 42, cz + Math.sin(menuAng) * 60);
-  camera.aspect = innerWidth / innerHeight; camera.fov = portraitFov(55, camera.aspect); camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.fov = portraitFov(55, camera.aspect);
+  const off = innerWidth > 860 ? Math.min(470, innerWidth) / 2 : 0;    // pista se muta la dreapta panoului de meniu
+  if (off) camera.setViewOffset(innerWidth, innerHeight, -off, 0, innerWidth, innerHeight); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
   camera.lookAt(cx, 0, cz);
 }
 

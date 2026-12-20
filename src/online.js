@@ -70,8 +70,8 @@ function netSyncRoom() {
   onEl('btnOnGo').classList.toggle('hide', !host);
   onEl('btnOnGo').disabled = !canGo;
   onEl('btnOnGo').style.opacity = canGo ? 1 : 0.45;
-  onEl('btnOnGo').textContent = n >= 2 ? 'START CURSĂ · ' + n + ' JUCĂTORI' : 'START CURSĂ';
-  onEl('onPlayersT').textContent = 'JUCĂTORI ÎN CAMERĂ · ' + n + '/' + NET_MAX;
+  goText(onEl('btnOnGo'), n >= 2 ? 'Pornește, ' + n + ' piloți' : 'Așteaptă prietenii');
+  onEl('onPlayersT').textContent = 'Jucători în cameră: ' + n + ' din ' + NET_MAX;
   onEl('onPlayers').innerHTML = NET.players.map(p => {
     const c = '#' + netLook(p.pid).main.toString(16).padStart(6, '0');
     return `<span class="pl"><i style="background:${c}"></i>${esc(p.name)}${p.pid === 0 ? ' <small>gazdă</small>' : ''}${p.pid === NET.myPid ? ' <small>tu</small>' : ''}</span>`;
@@ -464,7 +464,7 @@ function netLeave(keepStatus = false) {
   if (peer) setTimeout(() => { try { peer.destroy(); } catch (e) { /* ignore */ } }, 200);
   if (mq) setTimeout(() => { try { mq.close(); } catch (e) { /* ignore */ } }, 250);
   G.online = false;
-  const again = $('btnAgain'); again.textContent = 'CURSĂ NOUĂ'; again.disabled = false; again.style.opacity = 1;
+  const again = $('btnAgain'); goText(again, 'Cursă nouă'); again.disabled = false; again.style.opacity = 1;
   if (!keepStatus && onEl('online').classList.contains('hide')) netStatus('');
 }
 // serverul PeerJS a pierdut legatura (ex. telefon in fundal): ne reconectam
@@ -484,7 +484,7 @@ function netBegin(opts, goAt, race) {
   G.online = true; NET.goAt = goAt; NET.race = race;
   NET.snaps = {}; NET.offs = {}; NET.latest = {}; NET.sendAcc = 0; NET.ready = {}; NET.readyInfo = null;
   onEl('online').classList.add('hide');
-  $('btnAgain').textContent = 'REVANȘĂ';
+  goText($('btnAgain'), 'Revanșă');
   if (G.touch) goFullscreen(true);
   initAudio(); AUD.ctx?.resume();
   startRace();
@@ -597,10 +597,10 @@ function netResults() {
   if (!G.online || G.state !== 'results') return;
   const btn = $('btnAgain');
   const alive = NET.isHost ? NET.players.length >= 2 : !!(NET.conn && NET.welcomed);
-  if (!alive) { btn.textContent = NET.isHost ? 'TOȚI CEILALȚI AU IEȘIT' : 'GAZDA A ÎNCHIS CAMERA'; btn.disabled = true; btn.style.opacity = 0.45; return; }
+  if (!alive) { goText(btn, NET.isHost ? 'Ceilalți au ieșit' : 'Gazda a închis camera'); btn.disabled = true; btn.style.opacity = 0.45; return; }
   btn.disabled = false; btn.style.opacity = 1;
-  const ri = NET.readyInfo, cnt = ri ? ' · ' + ri.n + '/' + ri.total + ' gata' : '';
-  btn.textContent = (NET.ready[NET.myPid] ? 'AȘTEPT CEILALȚI' : 'REVANȘĂ') + cnt;
+  const ri = NET.readyInfo, cnt = ri ? ', ' + ri.n + '/' + ri.total + ' gata' : '';
+  goText(btn, (NET.ready[NET.myPid] ? 'Aștept ceilalți' : 'Revanșă') + cnt);
 }
 function netRematch() {
   if (NET.ready[NET.myPid]) return;

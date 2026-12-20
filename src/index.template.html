@@ -53,42 +53,172 @@
   #msg.warn { color:#ffcc00; font-size:44px; }
   #sub { position:absolute; top:calc(32% + 78px); width:100%; text-align:center; font-size:24px; font-weight:700; color:#fff; text-shadow:0 2px 10px #000; }
   #help { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); font-size:12px; color:#bbb; background:rgba(0,0,0,.55); padding:5px 12px; border-radius:4px; white-space:nowrap; }
-  /* menus */
-  .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 30%, rgba(60,0,0,.55), rgba(0,0,0,.9) 70%); }
-  .card { width:min(620px, 94vw); max-height:96vh; max-height:96dvh; overflow:auto; touch-action:pan-y; overscroll-behavior:contain; background:rgba(12,12,14,.92); border:1px solid #2a2a2a; border-top:4px solid var(--red); border-radius:8px; padding:26px 30px; box-shadow:0 20px 80px #000; }
-  .checker { height:10px; background:repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0/10px 10px; margin:-26px -30px 18px; border-radius:6px 6px 0 0; opacity:.9; }
-  h1 { margin:0; font-size:46px; line-height:1; }
-  h1 .v { color:var(--red); }
-  .tag { color:var(--dim); letter-spacing:.3em; font-size:12px; margin:6px 0 20px; }
-  .opt { margin:10px 0; }
-  .opt .t { font-size:12px; letter-spacing:.15em; color:var(--dim); margin-bottom:6px; }
+  /* ================= meniuri: panou de control al cursei ================= */
+  :root { --bg:#050506; --line:#24262c; --line2:#34373f; --mute:#8b9099; --pb:#19d35b; --fast:#b05cff;
+    --disp:"Arial Black","Segoe UI Black","Helvetica Neue",Impact,sans-serif; --ui:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--ui);
+    background:radial-gradient(ellipse at 50% 35%, rgba(40,4,4,.55), rgba(2,2,3,.92) 72%); }
   #vig { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
-  .seg { display:flex; gap:6px; flex-wrap:wrap; }
-  .seg button { flex:1; min-width:90px; }
-  button { font:inherit; font-weight:700; color:#ddd; background:#1c1c1f; border:1px solid #333; padding:10px 12px; border-radius:6px; cursor:pointer; }
-  button:hover { border-color:#666; color:#fff; }
-  button.sel { background:var(--red); border-color:var(--red); color:#fff; }
-  button.go { width:100%; margin-top:18px; padding:14px; font-size:20px; background:var(--red); border-color:var(--red); color:#fff; letter-spacing:.1em; }
-  button.go:hover { background:var(--red2); }
+  button { font:inherit; font-family:var(--ui); font-weight:650; color:#d7dade; background:#15171b; border:1px solid var(--line2); padding:10px 12px; border-radius:10px; cursor:pointer; transition:background .12s, border-color .12s, color .12s; }
+  button:hover { border-color:#5a5f6a; color:#fff; }
+  button:focus-visible, input:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  .mono { font-variant-numeric:tabular-nums; }
+
+  /* panoul din stanga; pista 3D se vede in dreapta */
+  .screen.menu { justify-content:flex-start; align-items:stretch; background:linear-gradient(90deg, rgba(2,2,3,.75), rgba(2,2,3,.25) 560px, rgba(2,2,3,0) 75%); }
+  .side { width:min(470px,100vw); height:100%; display:flex; flex-direction:column; background:rgba(9,10,12,.86); -webkit-backdrop-filter:blur(18px) saturate(1.15); backdrop-filter:blur(18px) saturate(1.15); border-right:1px solid var(--line); }
+  .mast { padding:26px 28px 16px; }
+  .logo { font-family:var(--disp); font-style:italic; font-size:58px; line-height:.86; letter-spacing:-.01em; color:#fff; display:flex; align-items:flex-end; gap:10px; margin:0; font-weight:900; }
+  .logo .v { color:var(--red); }
+  .logo svg { width:26px; height:44px; margin-bottom:2px; }
+  .logo small { font-family:var(--ui); font-style:normal; font-size:15px; font-weight:700; color:#fff; line-height:1.15; letter-spacing:0; margin:0 0 4px 6px; }
+  .logo small span { display:block; color:var(--mute); font-weight:500; font-size:13px; }
+  .tabs { display:flex; gap:24px; padding:0 28px; border-bottom:1px solid var(--line); }
+  .tab { background:none; border:0; border-radius:0; padding:12px 0 13px; color:var(--mute); font-size:15px; position:relative; }
+  .tab:hover { color:#fff; background:none; }
+  .tab.on { color:#fff; }
+  .tab.on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:3px; border-radius:3px 3px 0 0; background:var(--red); }
+  .scroll { flex:1; min-height:0; overflow:auto; padding:20px 28px 22px; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin; scrollbar-color:#33363d transparent; }
+  .field { margin:0 0 18px; }
+  .lab { font-size:13px; color:var(--mute); font-weight:600; margin:0 0 8px; display:flex; justify-content:space-between; gap:8px; }
+  .lab em { font-style:normal; color:#5f646d; font-weight:500; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .grid2 .wide { grid-column:1 / -1; }
+
+  /* control segmentat: selectia e alba, rosul ramane pentru pornire */
+  .seg { display:flex; gap:3px; padding:3px; background:#0b0c0e; border:1px solid var(--line); border-radius:11px; }
+  .seg button { flex:1; min-width:0; background:transparent; border:0; border-radius:8px; padding:9px 6px; color:#b4b8bf; font-size:14px; line-height:1.15; }
+  .seg button:hover { background:#181a1f; color:#fff; }
+  .seg button.sel { background:#f2f2f2; color:#0b0b0c; box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 2px 8px rgba(0,0,0,.4); }
+  .seg button small { display:block; font-size:11px; font-weight:500; color:#7d828b; margin-top:2px; }
+  .seg button.sel small { color:#55585e; }
+
+  /* ce joci: trei carduri mari */
+  .modes { display:grid; gap:8px; }
+  .modes .seg { display:contents; }
+  button.mode { display:grid; grid-template-columns:42px 1fr auto; align-items:center; gap:2px 12px; text-align:left; padding:12px 14px; background:#0e0f12; border:1px solid var(--line); border-radius:14px; color:#fff; }
+  button.mode .ic { grid-row:1 / span 2; width:42px; height:42px; border-radius:11px; background:#17191e; display:grid; place-items:center; color:#c9ccd2; }
+  button.mode .ic svg { width:24px; height:24px; }
+  button.mode b { font-size:17px; font-weight:800; }
+  button.mode span { grid-column:2; font-size:13px; color:var(--mute); font-weight:500; }
+  button.mode .dot { grid-column:3; grid-row:1 / span 2; width:12px; height:12px; border-radius:50%; border:2px solid #3b3e46; }
+  button.mode:hover { background:#14161a; border-color:var(--line2); }
+  button.mode.sel { background:#181a1f; border-color:#f2f2f2; color:#fff; box-shadow:none; }
+  button.mode.sel .ic { background:var(--red); color:#fff; }
+  button.mode.sel .dot { border-color:#fff; background:#fff; box-shadow:inset 0 0 0 3px #181a1f; }
+  button.mode.net .ic { color:#6fa8ff; }
+  button.mode.net .dot { border:0; width:auto; height:auto; border-radius:0; color:#6b7079; font-size:22px; line-height:1; }
+
+  /* karturi: fisa cu caracteristici */
+  .seg.karts { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0; background:none; border:0; }
+  .seg.karts button { display:block; text-align:left; padding:13px 14px 14px; background:#0e0f12; border:1px solid var(--line); border-radius:14px; color:#fff; box-shadow:none; }
+  .seg.karts button:hover { background:#14161a; border-color:var(--line2); }
+  .seg.karts button.sel { background:#181a1f; border-color:#f2f2f2; color:#fff; }
+  .kart b { font-family:var(--disp); font-style:italic; font-size:19px; font-weight:900; letter-spacing:-.01em; }
+  .kart > span { display:block; font-size:12.5px; color:var(--mute); font-weight:500; margin:3px 0 11px; }
+  .stats { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .stats li { display:grid; grid-template-columns:76px 1fr; align-items:center; font-size:11.5px; color:#9aa0a8; font-weight:500; }
+  .stats i { height:4px; border-radius:2px; background:#25272d; position:relative; overflow:hidden; }
+  .stats i::after { content:''; position:absolute; left:0; top:0; bottom:0; width:calc(var(--v) * 100%); background:#8c919a; border-radius:2px; }
+  .seg.karts button.sel .stats i::after { background:var(--red); }
+
+  /* bara de pornire, mereu vizibila */
+  .go-bar { padding:12px 28px 20px; border-top:1px solid var(--line); background:rgba(7,8,10,.7); }
+  .rec { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13px; color:var(--mute); margin:0 0 10px; }
+  .rec b { font-size:16px; color:#fff; font-weight:800; }
+  .rec b.has { color:var(--fast); }
+  button.go { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:60px; padding:0 22px; background:var(--red); border:0; border-radius:14px; color:#fff;
+    font-family:var(--disp); font-style:italic; font-weight:900; font-size:22px; letter-spacing:-.005em; box-shadow:0 10px 30px rgba(225,6,0,.28), inset 0 1px 0 rgba(255,255,255,.18); }
+  button.go:hover { background:var(--red2); color:#fff; }
+  button.go:active { transform:translateY(1px); }
+  .lamps { display:flex; gap:6px; }
+  .lamps i { width:11px; height:11px; border-radius:50%; background:#4d0200; box-shadow:inset 0 1px 2px rgba(0,0,0,.7); }
+  button.go:hover .lamps i, button.go:focus-visible .lamps i { animation:lamp 1.5s ease-in infinite; }
+  .lamps i:nth-child(2) { animation-delay:.18s !important; } .lamps i:nth-child(3) { animation-delay:.36s !important; }
+  .lamps i:nth-child(4) { animation-delay:.54s !important; } .lamps i:nth-child(5) { animation-delay:.72s !important; }
+  @keyframes lamp { 0%, 8% { background:#4d0200; box-shadow:inset 0 1px 2px rgba(0,0,0,.7); } 12%, 72% { background:#fff3f0; box-shadow:0 0 10px #fff, 0 0 3px #fff; } 78%, 100% { background:#4d0200; } }
+  button.ghost { width:100%; background:transparent; border:1px solid var(--line2); color:#d7dade; padding:12px; border-radius:12px; }
+  button.ghost:hover { background:#14161a; }
+
+  /* setari si comenzi */
+  .note { font-size:13px; color:var(--mute); line-height:1.55; margin:8px 0 0; }
+  .keys2 { display:grid; grid-template-columns:auto 1fr; gap:9px 14px; align-items:center; font-size:14px; color:#c9ccd2; margin:0 0 6px; }
+  .keys2 span:nth-child(odd) { display:flex; gap:4px; flex-wrap:wrap; }
+  kbd { font-family:var(--ui); font-size:12px; font-weight:700; color:#eee; min-width:24px; text-align:center; background:#1c1e23; border:1px solid #3a3d45; border-bottom-width:3px; border-radius:6px; padding:2px 7px; }
+  .hgroup { font-size:15px; font-weight:800; color:#fff; margin:20px 0 10px; }
+  .hgroup:first-child { margin-top:0; }
+  .foot { margin-top:20px; font-size:12px; color:#5f646d; line-height:1.5; }
+
+  /* ferestre centrate (online, pauza, rezultate, iPhone) */
+  .card { width:min(560px, 94vw); max-height:94vh; max-height:94dvh; overflow:auto; touch-action:pan-y; overscroll-behavior:contain; background:rgba(9,10,12,.9);
+    -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); border:1px solid var(--line); border-radius:20px; padding:26px 28px; box-shadow:0 30px 90px rgba(0,0,0,.7); }
+  .card h1 { font-family:var(--disp); font-style:italic; font-weight:900; font-size:34px; line-height:1; margin:0; letter-spacing:-.01em; }
+  .card h1 .v { color:var(--red); }
+  .card .sub { color:var(--mute); font-size:14px; margin:8px 0 20px; line-height:1.45; }
+  .card button.go { margin-top:4px; }
   .row2 { display:flex; gap:8px; }
-  .row2 button { flex:1; }
-  .keys { margin-top:16px; font-size:13px; color:#aaa; line-height:1.7; }
-  .keys kbd { background:#26262a; border:1px solid #3a3a3e; border-bottom-width:2px; border-radius:4px; padding:1px 6px; font-size:12px; color:#eee; }
-  .foot { margin-top:14px; font-size:11px; color:#666; }
-  button.online { width:100%; margin-top:8px; padding:12px; font-size:16px; border-color:#1d6fff; color:#fff; background:#0f1a33; letter-spacing:.04em; }
-  button.online:hover { background:#16264a; border-color:#5b9bff; }
-  input { font:inherit; font-size:18px; font-weight:700; color:#fff; background:#111114; border:1px solid #3a3a3e; border-radius:6px; padding:10px 12px; width:100%; user-select:text; -webkit-user-select:text; }
-  input:focus { outline:none; border-color:var(--red); }
+  .row2 > * { flex:1; }
+  .or { display:flex; align-items:center; gap:12px; color:#5f646d; font-size:13px; margin:18px 0; }
+  .or::before, .or::after { content:''; flex:1; height:1px; background:var(--line); }
+  input { font:inherit; font-family:var(--ui); font-size:17px; font-weight:700; color:#fff; background:#0b0c0e; border:1px solid var(--line2); border-radius:11px; padding:12px 14px; width:100%; user-select:text; -webkit-user-select:text; }
+  input::placeholder { color:#5b6069; font-weight:500; }
+  input:focus { outline:none; border-color:#f2f2f2; }
+  #onCode { font-variant-numeric:tabular-nums; letter-spacing:.2em; }
+  #onCode::placeholder { letter-spacing:0; }
+  .card.res .row2 .ghost { min-height:60px; }
+  #onCodeBig { font-family:var(--disp); font-style:italic; font-size:54px; letter-spacing:.22em; text-indent:.22em; color:#fff; text-align:center; font-variant-numeric:tabular-nums;
+    background:#0b0c0e; border:1px solid var(--line2); border-radius:14px; padding:10px 0 8px; }
+  button.go > span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #onPlayers { display:flex; flex-wrap:wrap; gap:6px; }
-  #onPlayers .pl { display:inline-flex; align-items:center; gap:6px; background:#17171a; border:1px solid #2e2e33; border-radius:16px; padding:5px 11px; font-weight:700; }
-  #onPlayers .pl i { width:11px; height:11px; border-radius:50%; display:inline-block; border:1px solid #000; }
-  #onPlayers small { color:#999; font-weight:600; }
-  #onCodeBig { font-size:52px; letter-spacing:.18em; color:#fff; text-align:center; background:#111114; border:1px dashed #444; border-radius:8px; padding:6px 0; }
-  .rec { font-size:13px; color:#ccc; margin-top:10px; }
-  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:15px; }
-  td,th { padding:6px 8px; text-align:left; border-bottom:1px solid #222; }
-  th { font-size:11px; letter-spacing:.12em; color:var(--dim); font-weight:600; }
-  tr.me td { color:#fff; font-weight:800; background:rgba(225,6,0,.18); }
+  #onPlayers .pl { display:inline-flex; align-items:center; gap:7px; background:#121317; border:1px solid var(--line2); border-radius:20px; padding:6px 12px 6px 8px; font-weight:700; font-size:14px; }
+  #onPlayers .pl i { width:12px; height:12px; border-radius:50%; display:inline-block; box-shadow:0 0 0 2px #0b0c0e; }
+  #onPlayers small { color:var(--mute); font-weight:600; }
+  #onGuestInfo, #onStatus { font-size:14px; color:#c9ccd2; line-height:1.55; }
+  #onStatus { min-height:18px; margin-top:10px; }
+  #btnOnBack { margin-top:12px; }
+
+  /* rezultate: ca un turn de cronometraj */
+  .card.res { width:min(640px, 94vw); padding-top:0; overflow:auto; }
+  .card.res .flag { height:10px; margin:0 -28px 22px; background:repeating-conic-gradient(#f2f2f2 0 25%, #050506 0 50%) 0 0/10px 10px; border-radius:20px 20px 0 0; opacity:.9; }
+  table { width:100%; border-collapse:separate; border-spacing:0 4px; margin-top:16px; font-size:15px; }
+  th { font-size:12px; color:var(--mute); font-weight:600; text-align:left; padding:0 10px 2px; }
+  td { padding:9px 10px; text-align:left; background:#101114; }
+  td:first-child { border-radius:9px 0 0 9px; width:44px; font-family:var(--disp); font-style:italic; font-weight:900; text-align:center; color:#fff; background:#1b1d22; }
+  td:last-child { border-radius:0 9px 9px 0; }
+  tr.p1 td:first-child { background:var(--red); }
+  tr.me td { background:#1d1f25; color:#fff; font-weight:800; box-shadow:inset 0 1px 0 #3a3d45, inset 0 -1px 0 #3a3d45; }
+  tr.me td:first-child { box-shadow:none; }
+  td.fast { color:var(--fast); font-weight:800; }
+  .laps { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+  .laps .who { width:100%; font-weight:800; color:#fff; font-size:14px; margin-top:4px; }
+  .laps span { background:#101114; border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:13px; color:var(--mute); }
+  .laps span b { color:#e6e8eb; margin-left:4px; }
+  .laps span.pb { border-color:rgba(25,211,91,.5); } .laps span.pb b { color:var(--pb); }
+
+  @media (max-width:860px) {
+    .screen.menu { background:rgba(2,2,3,.6); }
+    .side { width:100%; border-right:0; }
+  }
+  @media (max-width:520px) {
+    .mast { padding:18px 20px 10px; } .logo { font-size:44px; } .logo svg { width:20px; height:34px; }
+    .tabs { padding:0 20px; } .scroll { padding:16px 20px 18px; } .go-bar { padding:10px 20px 16px; }
+    .card { padding:22px 20px; } .card.res .flag { margin:0 -20px 18px; }
+    .seg button { font-size:13px; padding:9px 4px; }
+    table { font-size:13px; } td, th { padding-left:7px; padding-right:7px; }
+  }
+  @media (max-height:560px) and (orientation:landscape) {
+    .side { width:min(440px,62vw); }
+    .mast { padding:12px 20px 8px; } .logo { font-size:34px; } .logo svg { width:16px; height:27px; } .logo small { font-size:13px; } .logo small span { display:none; }
+    .tabs { padding:0 20px; } .tab { padding:8px 0 9px; font-size:14px; }
+    .scroll { padding:12px 20px 14px; } .field { margin-bottom:12px; }
+    button.mode { padding:8px 12px; } button.mode .ic { width:34px; height:34px; } button.mode span { display:none; }
+    .go-bar { padding:8px 20px 10px; } .rec { margin-bottom:6px; } button.go { min-height:48px; font-size:19px; }
+    .card { padding:16px 20px; } .card .sub { margin:6px 0 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button.go:hover .lamps i, button.go:focus-visible .lamps i { animation:none; background:#fff3f0; }
+    button, .seg button { transition:none; }
+  }
   /* ecran impartit (2 jucatori) */
   .ph { position:absolute; left:12px; min-width:250px; background:var(--panel); border-left:4px solid var(--red); border-radius:4px; padding:6px 12px; }
   #ph0 { top:12px; } #ph1 { top:calc(50% + 12px); border-left-color:#1d6fff; }
@@ -140,7 +270,6 @@
   body.touch #speed { font-size:40px; } body.touch #boostWrap { width:200px; }
   @media (max-width:800px), (max-height:500px) {
     #hudTL .big { font-size:28px; } #hudTR { min-width:170px; } #hudTR .row b { font-size:16px; } #hudTR .row { font-size:12px; }
-    h1 { font-size:34px; } .card { padding:18px 20px; } .checker { margin:-18px -20px 14px; } button { padding:8px; }
   }
   @media (orientation: portrait) {
     /* portret: GAZ jos dreapta, FRÂNĂ deasupra lui, BOOST in stanga lor; virarea jos stanga */
@@ -204,93 +333,144 @@
   <button data-t="cam">🎥</button><button data-t="pause">II</button><button data-t="full">⛶</button>
 </div>
 
-<div id="menu" class="screen hide">
-  <div class="card">
-    <div class="checker"></div>
-    <h1 class="brand"><span class="v">VMAX</span> KARTING</h1>
-    <div class="tag">SIMULATOR · PISTĂ INDOOR PE 2 NIVELURI</div>
-    <div class="opt"><div class="t">MOD DE JOC</div><div class="seg" data-k="mode"><button data-v="race">Cursă</button><button data-v="practice">Antrenament (contra cronometru)</button></div></div>
-    <div class="opt"><div class="t">KART</div><div class="seg" data-k="kart"><button data-v="rsx2">Sodi RSX2 · Adult · 58 km/h</button><button data-v="lrx">Sodi LRX · Junior · 45 km/h</button></div></div>
-    <div class="opt"><div class="t">CAMERĂ</div><div class="seg" data-k="cam"><button data-v="0">Din spate</button><button data-v="2">First person (din cockpit)</button></div></div>
-    <div class="opt"><div class="t">JUCĂTORI</div><div class="seg" data-k="players"><button data-v="1">1 jucător</button><button data-v="2">2 jucători (ecran împărțit)</button></div></div>
-    <div class="opt" id="optGhost"><div class="t">FANTOMĂ (CEL MAI BUN TUR AL TĂU)</div><div class="seg" data-k="ghost"><button data-v="1">Pornită</button><button data-v="0">Oprită</button></div></div>
-    <div class="opt" id="optLaps"><div class="t">TURURI</div><div class="seg" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
-    <div class="opt" id="optOpp"><div class="t">ADVERSARI</div><div class="seg" data-k="opp"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button><button data-v="11">11</button></div></div>
-    <div class="opt"><div class="t">BOOST</div><div class="seg" data-k="boostMode"><button data-v="normal">Normal · 6 s pe tur</button><button data-v="vmax">VMAX · boost nelimitat</button></div></div>
-    <div class="opt" id="optDiff"><div class="t">DIFICULTATE</div><div class="seg" data-k="diff"><button data-v="0">Ușor</button><button data-v="1">Normal</button><button data-v="2">Greu</button></div></div>
-    <div class="opt"><div class="t">GRAFICĂ</div><div class="seg" data-k="gfx"><button data-v="0">Scăzută</button><button data-v="1">Medie</button><button data-v="2">Înaltă</button><button data-v="3">Ultra</button></div></div>
-    <button class="go" id="btnStart">START</button>
-    <button id="btnOnline" class="online">🌐 ONLINE · joacă cu prietenii (2–10)</button>
-    <button id="btnFull" style="width:100%;margin-top:8px">⛶ Ecran complet</button>
-    <div class="rec" id="recLine"></div>
-    <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> accelerație &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> frână &nbsp; <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> virare &nbsp; <kbd>SPACE</kbd> boost (6 s pe tur) &nbsp; <kbd>C</kbd> schimbă camera (inclusiv first person) &nbsp; <kbd>R</kbd> repune pe pistă &nbsp; <kbd>ESC</kbd> pauză<br>Merge și cu controller (RT accelerație, LT frână, A boost, Y cameră).<br><span id="keys2" class="hide"><b>2 jucători:</b> J1 = <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>SPACE</kbd>, cameră <kbd>C</kbd>, <kbd>R</kbd> repune · J2 = săgeți, boost <kbd>ENTER</kbd>, cameră <kbd>/</kbd>, <kbd>.</kbd> repune · fiecare controller conectat merge la câte un jucător.</span></div>
-    <div class="foot">Simulator neoficial, făcut de fani. Traseul e o aproximare a pistei reale.</div>
-  </div>
+<div id="menu" class="screen menu hide">
+  <aside class="side">
+    <header class="mast">
+      <h1 class="logo"><span><span class="v">V</span>MAX</span><svg viewBox="0 0 26 44" aria-hidden="true"><path d="M17 0 2 25h9L7 44l17-27h-9z" fill="#e10600"/></svg><small>Karting<span>Simulator indoor</span></small></h1>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="Meniu">
+      <button class="tab on" role="tab" data-tab="play">Joacă</button><button class="tab" role="tab" data-tab="set">Setări</button><button class="tab" role="tab" data-tab="help">Comenzi</button>
+    </nav>
+    <div class="scroll">
+      <section data-pane="play">
+        <div class="field"><div class="lab">Ce joci</div>
+          <div class="modes">
+            <div class="seg" data-k="mode">
+              <button class="mode" data-v="race"><i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></i><b>Cursă</b><span>Tu contra piloților AI, pe tururi</span><i class="dot"></i></button>
+              <button class="mode" data-v="practice"><i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></i><b>Contra cronometru</b><span>Singur pe pistă, cu fantoma celui mai bun tur</span><i class="dot"></i></button>
+            </div>
+            <button class="mode net" id="btnOnline"><i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2.5 20c.6-3.4 2.8-5.5 5.5-5.5s4.9 2.1 5.5 5.5M14 14.3c.9-.6 1.9-.8 3-.8 2.4 0 4.2 1.8 4.6 4.8"/></svg></i><b>Online cu prietenii</b><span>2–10 jucători în aceeași cameră, cu un cod</span><i class="dot">›</i></button>
+          </div>
+        </div>
+        <div class="field"><div class="lab">Kart</div>
+          <div class="seg karts" data-k="kart">
+            <button class="kart" data-v="rsx2"><b>Sodi RSX2</b><span>Adulți, 58 km/h</span>
+              <ul class="stats"><li>Viteză<i style="--v:.94"></i></li><li>Accelerație<i style="--v:.9"></i></li><li>Aderență<i style="--v:.91"></i></li></ul></button>
+            <button class="kart" data-v="lrx"><b>Sodi LRX</b><span>Juniori, 45 km/h</span>
+              <ul class="stats"><li>Viteză<i style="--v:.74"></i></li><li>Accelerație<i style="--v:.8"></i></li><li>Aderență<i style="--v:.84"></i></li></ul></button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field" id="optLaps"><div class="lab">Tururi</div><div class="seg" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
+          <div class="field" id="optOpp"><div class="lab">Adversari</div><div class="seg" data-k="opp"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button><button data-v="11">11</button></div></div>
+          <div class="field" id="optDiff"><div class="lab">Dificultate</div><div class="seg" data-k="diff"><button data-v="0">Ușor</button><button data-v="1">Normal</button><button data-v="2">Greu</button></div></div>
+          <div class="field" id="optBoost"><div class="lab">Boost</div><div class="seg" data-k="boostMode"><button data-v="normal">6 s / tur</button><button data-v="vmax">Nelimitat</button></div></div>
+          <div class="field wide" id="optGhost"><div class="lab">Fantoma celui mai bun tur</div><div class="seg" data-k="ghost"><button data-v="1">Arată-mi-o</button><button data-v="0">Fără fantomă</button></div></div>
+          <div class="field wide"><div class="lab">Jucători pe acest ecran</div><div class="seg" data-k="players"><button data-v="1">Doar eu</button><button data-v="2">Doi, cu ecranul împărțit</button></div></div>
+        </div>
+      </section>
+      <section data-pane="set" hidden>
+        <div class="field"><div class="lab">Grafică</div>
+          <div class="seg" data-k="gfx"><button data-v="0">Scăzută<small>Telefon vechi</small></button><button data-v="1">Medie<small>Telefon</small></button><button data-v="2">Înaltă<small>Calculator</small></button><button data-v="3">Ultra<small>Placă puternică</small></button></div>
+          <p class="note">Înaltă și Ultra adaugă umbre reale, strălucirea luminilor și modelul RSX2 detaliat. Dacă jocul sacadează, coboară un nivel.</p>
+        </div>
+        <div class="field"><div class="lab">Camera la start</div><div class="seg" data-k="cam"><button data-v="0">Din spatele kartului</button><button data-v="2">Din cockpit</button></div>
+          <p class="note">În cursă o schimbi oricând cu <kbd>C</kbd> sau cu butonul de cameră.</p></div>
+        <div class="field"><button id="btnFull" class="ghost">Ecran complet</button></div>
+      </section>
+      <section data-pane="help" hidden>
+        <div class="hgroup">Tastatură</div>
+        <div class="keys2">
+          <span><kbd>W</kbd><kbd>↑</kbd></span><span>Accelerezi</span>
+          <span><kbd>S</kbd><kbd>↓</kbd></span><span>Frânezi</span>
+          <span><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd></span><span>Virezi</span>
+          <span><kbd>Space</kbd></span><span>Boost</span>
+          <span><kbd>C</kbd></span><span>Schimbi camera, inclusiv din cockpit</span>
+          <span><kbd>R</kbd></span><span>Te repune pe pistă</span>
+          <span><kbd>M</kbd></span><span>Pornești sau oprești sunetul</span>
+          <span><kbd>Esc</kbd></span><span>Pauză</span>
+        </div>
+        <div id="keys2" class="hide">
+          <div class="hgroup">Doi jucători</div>
+          <p class="note" style="margin:0">Jucătorul 1: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>Space</kbd>, cameră <kbd>C</kbd>, repunere <kbd>R</kbd>.<br>Jucătorul 2: săgețile, boost <kbd>Enter</kbd>, cameră <kbd>/</kbd>, repunere <kbd>.</kbd><br>Fiecare controller conectat merge la câte un jucător.</p>
+        </div>
+        <div class="hgroup">Controller</div>
+        <p class="note" style="margin:0">RT accelerezi, LT frânezi, stick-ul stâng virează. A dă boost, Y schimbă camera, B te repune pe pistă, Start pune pauză.</p>
+        <div class="hgroup">Telefon</div>
+        <p class="note" style="margin:0">Pune degetul oriunde în jumătatea stângă a ecranului și trage stânga sau dreapta. Gaz, frână și boost sunt în dreapta.</p>
+        <p class="foot">Simulator neoficial, făcut de fani. Traseul e o aproximare a pistei VMAX reale.</p>
+      </section>
+    </div>
+    <footer class="go-bar">
+      <div class="rec" id="recLine"></div>
+      <button class="go" id="btnStart"><span id="goLabel">Pornește cursa</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+    </footer>
+  </aside>
 </div>
 
 <div id="online" class="screen hide">
-  <div class="card" style="width:min(520px,94vw)">
-    <div class="checker"></div>
-    <h1 class="brand" style="font-size:36px">ONLINE <span class="v">2–10</span></h1>
-    <div class="tag">ACEEAȘI PISTĂ · VĂ VEDEȚI ÎN TIMP REAL</div>
-    <div class="opt"><div class="t">NUMELE TĂU</div><input id="onName" maxlength="14" placeholder="Pilot" autocomplete="nickname"></div>
+  <div class="card" style="width:min(500px,94vw)">
+    <h1>Online <span class="v">2–10</span></h1>
+    <p class="sub">Toți pe aceeași pistă, vă vedeți în timp real. Merge pe telefon și pe calculator.</p>
+    <div class="field"><div class="lab">Numele tău</div><input id="onName" maxlength="14" placeholder="Pilot" autocomplete="nickname"></div>
     <div id="onStart">
-      <button class="go" id="btnHost">CREEAZĂ CAMERĂ</button>
-      <div class="opt" style="margin-top:18px"><div class="t">SAU INTRĂ ÎN CAMERA UNUI PRIETEN</div>
-        <div class="row2"><input id="onCode" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="cod din 5 cifre" autocomplete="off"><button id="btnJoin" style="flex:.5">INTRĂ</button></div>
-      </div>
+      <button class="go" id="btnHost"><span>Creează o cameră</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+      <div class="or">sau intră la un prieten</div>
+      <div class="row2"><input id="onCode" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="Codul din 5 cifre" autocomplete="off"><button id="btnJoin" style="flex:.45">Intră</button></div>
     </div>
     <div id="onRoom" class="hide">
-      <div id="onCodeWrap" class="opt"><div class="t">CODUL CAMEREI · SPUNE-L PRIETENILOR</div><div id="onCodeBig" class="brand mono">-----</div></div>
-      <button id="btnShare" style="width:100%">📤 Trimite invitația (link)</button>
-      <div class="opt"><div class="t" id="onPlayersT">JUCĂTORI</div><div id="onPlayers"></div></div>
+      <div id="onCodeWrap" class="field"><div class="lab">Codul camerei <em>spune-l prietenilor</em></div><div id="onCodeBig" class="mono">-----</div></div>
+      <div class="field"><button id="btnShare" class="ghost">Trimite invitația ca link</button></div>
+      <div class="field"><div class="lab" id="onPlayersT">Jucători</div><div id="onPlayers"></div></div>
       <div id="onHostOpts">
-        <div class="opt"><div class="t">TIP CURSĂ</div><div class="seg" data-k="mode"><button data-v="race">Cursă (cine termină primul)</button><button data-v="practice">Cel mai bun tur</button></div></div>
-        <div class="opt"><div class="t">TURURI</div><div class="seg" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
-        <div class="opt"><div class="t">KART (LA FEL PENTRU TOȚI)</div><div class="seg" data-k="kart"><button data-v="rsx2">Sodi RSX2 · Adult</button><button data-v="lrx">Sodi LRX · Junior</button></div></div>
+        <div class="field"><div class="lab">Tip de cursă</div><div class="seg" data-k="mode"><button data-v="race">Cine termină primul</button><button data-v="practice">Cel mai bun tur</button></div></div>
+        <div class="grid2">
+          <div class="field"><div class="lab">Tururi</div><div class="seg" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
+          <div class="field"><div class="lab">Kart, la fel pentru toți</div><div class="seg" data-k="kart"><button data-v="rsx2">RSX2</button><button data-v="lrx">LRX</button></div></div>
+        </div>
       </div>
-      <div id="onGuestInfo" class="rec" style="font-size:15px;line-height:1.6"></div>
-      <button class="go" id="btnOnGo">START CURSĂ</button>
+      <div id="onGuestInfo"></div>
+      <button class="go" id="btnOnGo"><span>Pornește cursa</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
     </div>
-    <div id="onStatus" class="rec" style="min-height:18px"></div>
-    <button id="btnOnBack" style="width:100%;margin-top:12px">Înapoi</button>
-    <div class="foot">Merge pe telefon și pe calculator, oriunde în lume. Cel care creează camera trebuie să țină jocul deschis pe ecran toată cursa.</div>
+    <div id="onStatus"></div>
+    <button id="btnOnBack" class="ghost">Înapoi la meniu</button>
+    <p class="foot">Cel care creează camera trebuie să țină jocul deschis pe ecran toată cursa.</p>
   </div>
 </div>
 
 <div id="iosHelp" class="screen hide">
   <div class="card" style="width:min(460px,94vw)">
-    <div class="checker"></div>
-    <h1 class="brand" style="font-size:28px">PE TOT ECRANUL</h1>
-    <div class="rec" style="font-size:15px;line-height:1.6;margin-top:12px">
+    <h1>Pe tot ecranul</h1>
+    <div class="note" style="font-size:15px;color:#c9ccd2">
       Safari pe iPhone nu lasă paginile web să treacă singure pe tot ecranul (e o regulă Apple, nu a jocului).
-      Dar poți instala jocul ca aplicație și pornește fără bara Safari:
-      <ol style="padding-left:20px;margin:12px 0">
+      Poți instala însă jocul ca aplicație, care pornește fără bara Safari:
+      <ol style="padding-left:20px;margin:12px 0;line-height:1.7">
         <li>Apasă butonul <b>Partajează</b> <span style="font-size:18px">⬆︎</span> (în Safari nou e în meniul <b>⋯</b> de lângă adresă).</li>
         <li>Alege <b>„Adaugă pe ecranul principal”</b>, apoi <b>Adaugă</b>.</li>
         <li>Pornește jocul de pe iconița <b>VMAX Karting</b> de pe ecran.</li>
       </ol>
-      <span style="color:#999;font-size:13px">Varianta rapidă: întoarce telefonul orizontal — Safari micșorează bara de sus.</span>
+      <span style="color:var(--mute);font-size:13px">Varianta rapidă: întoarce telefonul orizontal și Safari micșorează bara de sus.</span>
     </div>
-    <button class="go" id="btnIosOk">AM ÎNȚELES</button>
+    <button class="go" id="btnIosOk" style="margin-top:16px"><span>Am înțeles</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
   </div>
 </div>
 
 <div id="pause" class="screen hide">
   <div class="card" style="width:min(380px,94vw)">
-    <div class="checker"></div>
-    <h1 class="brand" style="font-size:36px">PAUZĂ</h1>
-    <button class="go" id="btnResume">CONTINUĂ</button>
-    <div class="row2" style="margin-top:10px"><button id="btnRestart">Restart</button><button id="btnMenu">Meniu</button></div>
+    <h1>Pauză</h1>
+    <p class="sub">Cursa te așteaptă.</p>
+    <button class="go" id="btnResume"><span>Continuă</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+    <div class="row2" style="margin-top:10px"><button id="btnRestart" class="ghost">Restart</button><button id="btnMenu" class="ghost">Meniu</button></div>
   </div>
 </div>
 
 <div id="results" class="screen hide">
-  <div class="card">
-    <div class="checker"></div>
-    <h1 class="brand" style="font-size:36px" id="resTitle">REZULTATE</h1>
+  <div class="card res">
+    <div class="flag"></div>
+    <h1 id="resTitle">Rezultate</h1>
+    <p class="sub" id="resSub"></p>
     <div id="resBody"></div>
-    <div class="row2" style="margin-top:16px"><button class="go" style="margin:0" id="btnAgain">CURSĂ NOUĂ</button><button id="btnMenu2" style="flex:.5">Meniu</button></div>
+    <div class="row2" style="margin-top:18px"><button class="go" id="btnAgain"><span>Cursă nouă</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button><button id="btnMenu2" class="ghost" style="flex:.45">Meniu</button></div>
   </div>
 </div>
 
