@@ -65,7 +65,8 @@ const KART_SPECS = {
   lrx: { name: 'Sodi LRX', vmax: 12.5, vboost: 15.2, accel: 4.8, grip: 13.5, main: 0xd7e400, accent: 0x111111, num: '96' },
 };
 const BOOST_PER_LAP = 6;
-const vmaxMode = () => G.opts.boostMode === 'vmax';   // mod VMAX: boost nelimitat pentru toti
+// mod VMAX: boost nelimitat pentru toti (doar offline; online toti au 6 s pe tur)
+const vmaxMode = () => G.opts.boostMode === 'vmax' && !G.online;
 
 // ============================================================ randare
 const canvas = $('gl');
@@ -125,17 +126,30 @@ function laneHelpers(SS, closed) {
 }
 const { P, ELEV } = laneHelpers(S, true);
 
-const asphaltTex = canvasTex(256, 512, (g, w, h) => {
-  g.fillStyle = '#2a2a2d'; g.fillRect(0, 0, w, h);
-  for (let k = 0; k < 9000; k++) {
-    const v = 30 + Math.random() * 40; g.fillStyle = `rgb(${v},${v},${v + 3})`;
-    g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+const asphaltTex = canvasTex(512, 1024, (g, w, h) => {
+  // asfalt de hala: agregat fin, pete mari, linia ideala cauciucata, linii albe uzate
+  g.fillStyle = '#2c2c2f'; g.fillRect(0, 0, w, h);
+  const R = Math.random, wrapDot = (x, y, r, col) => { g.fillStyle = col; for (const oy of [-h, 0, h]) { g.beginPath(); g.arc(x, y + oy, r, 0, 7); g.fill(); } };
+  for (let k = 0; k < 40; k++) { const v = R() < 0.5 ? '0,0,0' : '70,70,75'; const r = 30 + R() * 90; wrapDot(R() * w, R() * h, r, `rgba(${v},${0.05 + R() * 0.05})`); }
+  for (let k = 0; k < 70000; k++) {
+    const v = 32 + R() * 30 | 0; g.fillStyle = `rgb(${v},${v},${v + 2})`;
+    g.fillRect(R() * w, R() * h, 1 + R() * 1.4, 1 + R() * 1.4);
   }
-  for (let k = 0; k < 40; k++) { // urme de cauciuc
-    g.fillStyle = 'rgba(10,10,10,0.12)'; const x = w * (0.3 + Math.random() * 0.4);
-    g.fillRect(x, 0, 6 + Math.random() * 10, h);
+  for (let k = 0; k < 1500; k++) { const v = 66 + R() * 30 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},0.8)`; g.fillRect(R() * w, R() * h, 1.6 + R() * 1.6, 1.4 + R() * 1.6); }
+  // linia ideala: dungi de cauciuc, mai dese spre mijloc
+  for (let k = 0; k < 220; k++) {
+    const c = 0.5 + ((R() + R() + R()) / 3 - 0.5) * 0.75, ww = 2 + R() * 14;
+    g.fillStyle = `rgba(8,8,9,${0.025 + R() * 0.05})`; g.fillRect(w * c - ww / 2, 0, ww, h);
   }
-  g.fillStyle = '#e8e8e8'; g.fillRect(w * 0.035, 0, w * 0.014, h); g.fillRect(w * 0.951, 0, w * 0.014, h);
+  // fisuri sigilate
+  g.strokeStyle = 'rgba(10,10,10,0.55)'; g.lineWidth = 1.5;
+  for (let k = 0; k < 5; k++) { let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 14; q++) { x += (R() - 0.5) * 26; y += 6 + R() * 10; g.lineTo(x, y); } g.stroke(); }
+  // linii albe de margine, usor uzate
+  g.fillStyle = '#e6e6e6'; g.fillRect(w * 0.035, 0, w * 0.014, h); g.fillRect(w * 0.951, 0, w * 0.014, h);
+  for (let k = 0; k < 1800; k++) {
+    const x = (R() < 0.5 ? w * 0.035 : w * 0.951) + R() * w * 0.014, v = 40 + R() * 60 | 0;
+    g.fillStyle = `rgba(${v},${v},${v},${0.3 + R() * 0.5})`; g.fillRect(x, R() * h, 1 + R() * 2, 1 + R() * 2);
+  }
 });
 const wallTex = canvasTex(1024, 128, (g, w, h) => {
   g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, w, h);
@@ -153,7 +167,7 @@ const gateTex = canvasTex(256, 64, (g, w, h) => {
   for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#e10600' : '#f2f2f2'; g.beginPath(); g.moveTo(k * 40 - 20, h); g.lineTo(k * 40 + 20, 0); g.lineTo(k * 40 + 60, 0); g.lineTo(k * 40 + 20, h); g.fill(); }
 });
 const MAT = {
-  road: new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.82, metalness: 0.0, side: THREE.DoubleSide }),
+  road: new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.86, metalness: 0.0, side: THREE.DoubleSide }),
   paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
   wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, side: THREE.DoubleSide }),
   wallTop: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.6, side: THREE.DoubleSide }),
@@ -240,13 +254,22 @@ function buildLane(SS, closed) {
     }
     grp.add(qb.mesh(MAT.gate));
   }
-  // arcuri rosii pe parapete + stalpi la balustrada de sus
+  // arcuri rosii IN SPATELE parapetului (ca la pistele reale: parapetul se impinge in ele la impact)
+  // + stalp de prindere in spatele fiecarui arc; + stalpi la balustrada de sus
   {
-    const bumpers = [], posts = [];
+    const bumpers = [], anchors = [], posts = [];
+    // nu punem arcuri acolo unde in spatele parapetului e alta banda de pista (la acelasi nivel)
+    const blocked = (x, y, z) => ROAD_PTS.some(p => Math.abs(p[1] - y) < 1.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 < (HW + 0.3) ** 2);
     for (const side of [-1, 1]) {
       for (let i = 0; i < n; i += Math.round(2.2 / DS)) {
         const s = get(i);
-        if (!ELEV(i)) bumpers.push({ x: s.x + s.rx * side * (HW - 0.12), y: s.y + 0.32, z: s.z + s.rz * side * (HW - 0.12), h: Math.atan2(s.tz, s.tx) });
+        if (ELEV(i)) continue;
+        const at = d => ({ x: s.x + s.rx * side * d, y: s.y, z: s.z + s.rz * side * d });
+        const a = at(HW + 0.9);
+        if (blocked(a.x, s.y, a.z)) continue;
+        const m = at(HW + 0.58);
+        bumpers.push({ x: m.x, y: s.y + 0.36, z: m.z, h: Math.atan2(s.tz, s.tx) });
+        anchors.push({ x: a.x, y: s.y + 0.45, z: a.z, h: Math.atan2(s.tz, s.tx) });
       }
       for (let i = 0; i < n; i += Math.round(2.5 / DS)) {
         if (!ELEV(i)) continue; const s = get(i);
@@ -255,10 +278,14 @@ function buildLane(SS, closed) {
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     if (bumpers.length) {
-      const bGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.36, 12); bGeo.rotateX(Math.PI / 2);
+      const bGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.44, 12); bGeo.rotateX(Math.PI / 2);   // axa perpendiculara pe pista
       const bm = new THREE.InstancedMesh(bGeo, MAT.bumper, bumpers.length);
       bumpers.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); bm.setMatrixAt(k, m4); });
       grp.add(bm);
+      const aGeo = new THREE.BoxGeometry(0.14, 0.9, 0.14);
+      const am = new THREE.InstancedMesh(aGeo, MAT.post, anchors.length);
+      anchors.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); am.setMatrixAt(k, m4); });
+      grp.add(am);
     }
     if (posts.length) {
       const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), MAT.post, posts.length);
@@ -396,7 +423,7 @@ let BOUNDS;
     for (let k = 0; k < 6000; k++) { const v = 18 + Math.random() * 16; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
   floorTex.repeat.set(wx / 10, wz / 10);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75, metalness: 0.05 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.0 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); scene.add(floor);
 
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.9, side: THREE.DoubleSide });
@@ -406,7 +433,7 @@ let BOUNDS;
   ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, HH, cz); scene.add(ceil);
 
   // banda LED rosie pe pereti
-  const led = new THREE.MeshBasicMaterial({ color: 0xff1a1a });
+  const led = new THREE.MeshBasicMaterial({ color: 0xff1a1a, name: 'hdr:3' });
   const addLed = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.18), led); m.position.set(x, 3.2, z); m.rotation.y = ry; scene.add(m); };
   addLed(wx, cx, hz0 + 0.05, 0); addLed(wx, cx, hz1 - 0.05, Math.PI); addLed(wz, hx0 + 0.05, cz, Math.PI / 2); addLed(wz, hx1 - 0.05, cz, -Math.PI / 2);
 
@@ -429,7 +456,7 @@ let BOUNDS;
 
   // grinzi si corpuri de iluminat
   const beamMat = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.6, metalness: 0.4 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'hdr:5' });
   for (let z = hz0 + 8; z < hz1 - 4; z += 14) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(wx, 0.7, 0.5), beamMat); b.position.set(cx, HH - 1.2, z); scene.add(b);
     for (let x = hx0 + 10; x < hx1 - 6; x += 15) {
@@ -460,7 +487,7 @@ let BOUNDS;
 }
 
 // ---------------- lumini
-scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1a1a, 1.15));
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x1a1a1a, 1.15); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(15, 40, 10); scene.add(sun);
 const fill = new THREE.DirectionalLight(0xffe0e0, 0.35); fill.position.set(-30, 20, -40); scene.add(fill);
 
@@ -470,6 +497,43 @@ const shadowTex = canvasTex(128, 128, (g, w, h) => {
   gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
 }, false);
+const BLOB_MAT = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
+const KLED_W = new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'hdr:4' });
+const KLED_R = new THREE.MeshBasicMaterial({ color: 0xff0000, name: 'hdr:1.8' });
+// farurile RSX2: siruri de LED-uri albe (puncte)
+const KLED_DOT = new THREE.MeshBasicMaterial({ name: 'hdr:4', transparent: true, map: canvasTex(256, 32, (g, w, h) => {
+  g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 9; k++) { const x = 18 + k * 27.5; const gr = g.createRadialGradient(x, h / 2, 1, x, h / 2, 11); gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#e8f0ff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, h / 2, 11, 0, 7); g.fill(); }
+}, false) });
+// pneu slick cu umeri rotunjiti (profil rotit in jurul axei)
+const tireGeoCache = {};
+function tireGeo(r, w) {
+  const key = r + '_' + w; if (tireGeoCache[key]) return tireGeoCache[key];
+  const pts = [], rr = Math.min(0.045, w * 0.3), ri = r * 0.6;
+  pts.push(new THREE.Vector2(ri, -w / 2));
+  for (let k = 0; k <= 6; k++) { const a = -Math.PI / 2 + k / 6 * Math.PI / 2; pts.push(new THREE.Vector2(r - rr + Math.cos(a) * rr, -w / 2 + rr + Math.sin(a) * rr)); }
+  for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI / 2; pts.push(new THREE.Vector2(r - rr + Math.cos(a) * rr, w / 2 - rr + Math.sin(a) * rr)); }
+  pts.push(new THREE.Vector2(ri, w / 2));
+  const g = new THREE.LatheGeometry(pts, 28); g.rotateX(Math.PI / 2);
+  return (tireGeoCache[key] = g);
+}
+// cutie cu muchii rotunjite (caroseria de plastic a kartului nu are muchii taioase)
+const rbCache = {};
+function roundBox(w, h, d) {
+  const key = w + '_' + h + '_' + d; if (rbCache[key]) return rbCache[key];
+  const r = Math.min(0.04, Math.min(w, h, d) * 0.3);
+  if (r < 0.012) return (rbCache[key] = new THREE.BoxGeometry(w, h, d));
+  const sh = new THREE.Shape(), x0 = -w / 2 + r, x1 = w / 2 - r, y0 = -h / 2 + r, y1 = h / 2 - r;
+  sh.moveTo(x0, -h / 2); sh.lineTo(x1, -h / 2); sh.quadraticCurveTo(w / 2, -h / 2, w / 2, y0); sh.lineTo(w / 2, y1);
+  sh.quadraticCurveTo(w / 2, h / 2, x1, h / 2); sh.lineTo(x0, h / 2); sh.quadraticCurveTo(-w / 2, h / 2, -w / 2, y1);
+  sh.lineTo(-w / 2, y0); sh.quadraticCurveTo(-w / 2, -h / 2, x0, -h / 2);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.999, bevelSegments: 3, curveSegments: 3 });
+  // bevelSize micsoreaza forma: o marim la loc, apoi centram pe adancime
+  g.translate(0, 0, -(d - 2 * r) / 2);
+  g.computeBoundingBox(); const bb = g.boundingBox; g.scale(w / (bb.max.x - bb.min.x), h / (bb.max.y - bb.min.y), d / (bb.max.z - bb.min.z));
+  g.computeVertexNormals();
+  return (rbCache[key] = g);
+}
 const numTexCache = {};
 function numberTex(num, bg, fg) {
   const key = num + bg + fg;
@@ -481,91 +545,7 @@ function numberTex(num, bg, fg) {
   }, false);
 }
 
-function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
-  const g = new THREE.Group();
-  const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.1, ...o });
-  const black = M(0x0f0f10, { roughness: 0.65 }), mainM = M(main, { roughness: 0.3 }), accM = M(accent, { roughness: 0.3 });
-  const grey = M(0x8a8a8a, { metalness: 0.7, roughness: 0.3 });
-  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
-  const box = (w, h, d, mat, x, y, z, parent) => add(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
-
-  box(1.62, 0.04, 0.82, M(0x2c2c2e), 0, 0.07, 0);           // sasiu
-  box(0.24, 0.2, 1.32, black, 0.93, 0.17, 0);                // bara fata
-  box(0.24, 0.24, 1.42, black, -0.94, 0.18, 0);              // bara spate
-  const nose = box(0.6, 0.1, 0.56, mainM, 0.56, 0.25, 0); nose.rotation.z = -0.22;
-  for (const z of [-0.2, 0.2]) { const st = box(0.6, 0.104, 0.06, accM, 0.56, 0.252, z); st.rotation.z = -0.22; }
-  const plateGeo = new THREE.PlaneGeometry(0.34, 0.3); plateGeo.rotateZ(Math.PI / 2); plateGeo.rotateX(-Math.PI / 2);
-  const plate = add(plateGeo, new THREE.MeshStandardMaterial({ map: numberTex(num, '#' + main.toString(16).padStart(6, '0'), '#fff'), roughness: 0.4 }), 0.56, 0.308, 0);
-  plate.rotation.z = -0.22;
-  // flancuri laterale
-  for (const z of [-0.62, 0.62]) {
-    box(0.74, 0.2, 0.2, mainM, -0.02, 0.17, z);
-    box(0.74, 0.05, 0.205, accM, -0.02, 0.26, z);
-    const sn = add(new THREE.PlaneGeometry(0.28, 0.17), new THREE.MeshStandardMaterial({ map: numberTex(num, '#' + main.toString(16).padStart(6, '0'), '#fff'), roughness: 0.4 }), -0.02, 0.17, z + Math.sign(z) * 0.102);
-    sn.rotation.y = z > 0 ? 0 : Math.PI;
-  }
-  // scaun + rollbar
-  box(0.44, 0.08, 0.44, black, -0.28, 0.2, 0);
-  const back = box(0.08, 0.52, 0.44, black, -0.52, 0.45, 0); back.rotation.z = 0.32;
-  const rb = add(new THREE.TorusGeometry(0.27, 0.028, 8, 20, Math.PI), black, -0.66, 0.62, 0); rb.rotation.y = Math.PI / 2; rb.scale.set(1, 1.25, 1);
-  for (const z of [-0.27, 0.27]) add(new THREE.CylinderGeometry(0.028, 0.028, 0.5, 8), black, -0.66, 0.38, z);
-  // volan
-  const steerG = new THREE.Group(); steerG.position.set(0.16, 0.56, 0); steerG.rotation.z = 0.55; g.add(steerG);
-  const steerSpin = new THREE.Group(); steerG.add(steerSpin);
-  const wheelRing = add(new THREE.TorusGeometry(0.13, 0.02, 8, 24), black, 0, 0, 0, steerSpin); wheelRing.rotation.y = Math.PI / 2;
-  box(0.02, 0.03, 0.24, grey, 0, 0, 0, steerSpin);
-  box(0.03, 0.05, 0.08, M(0x222222, { emissive: 0x00ff66, emissiveIntensity: 0.6 }), 0.01, 0.05, 0, steerSpin); // display
-  const col = add(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 6), grey, 0.33, 0.38, 0); col.rotation.z = 0.9;
-  // pilot
-  const driver = new THREE.Group(); g.add(driver);
-  const suitM = M(suit, { roughness: 0.8 });
-  const torso = add(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 12), suitM, -0.33, 0.58, 0, driver); torso.rotation.z = 0.38;
-  const limb = (a, b, r, mat) => {
-    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), len = va.distanceTo(vb);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
-    m.position.copy(va).add(vb).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
-    driver.add(m); return m;
-  };
-  const glove = M(0x151515, { roughness: 0.9 });
-  for (const z of [-1, 1]) {
-    limb([-0.25, 0.75, z * 0.2], [0.1, 0.6, z * 0.13], 0.05, suitM);
-    add(new THREE.SphereGeometry(0.045, 10, 8), glove, 0.12, 0.6, z * 0.125, driver);
-    limb([-0.15, 0.3, z * 0.11], [0.62, 0.24, z * 0.13], 0.07, suitM);
-  }
-  const head = new THREE.Group(); driver.add(head);
-  add(new THREE.SphereGeometry(0.16, 20, 14), M(helmetColor, { roughness: 0.25, metalness: 0.2 }), -0.4, 1.0, 0, head);
-  const visor = add(new THREE.SphereGeometry(0.163, 20, 10, Math.PI - 0.95, 1.9, 1.15, 0.6), M(0x080810, { roughness: 0.05, metalness: 0.8 }), -0.4, 1.0, 0, head);
-  void visor;
-  // roti
-  const wheel = (r, w) => {
-    const piv = new THREE.Group(); const spin = new THREE.Group(); piv.add(spin);
-    const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 22), M(0x151515, { roughness: 0.9 })); tire.rotation.x = Math.PI / 2; spin.add(tire);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r * 0.62, w + 0.01, 10), grey); rim.rotation.x = Math.PI / 2; spin.add(rim);
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(r * 1.1, 0.03, w + 0.02), M(0x333333)); spin.add(spoke);
-    return { piv, spin };
-  };
-  const wheels = [];
-  for (const [x, z, r, w, front] of [[0.62, 0.6, 0.13, 0.13, 1], [0.62, -0.6, 0.13, 0.13, 1], [-0.6, 0.62, 0.14, 0.2, 0], [-0.6, -0.62, 0.14, 0.2, 0]]) {
-    const wh = wheel(r, w); wh.piv.position.set(x, r, z); g.add(wh.piv); wh.front = front; wheels.push(wh);
-  }
-  // lumini LED
-  const ledW = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  for (const z of [-0.38, 0.38]) box(0.03, 0.045, 0.14, ledW, 1.06, 0.2, z);
-  const ledR = new THREE.MeshBasicMaterial({ color: 0xff2020 });
-  for (const z of [-0.5, 0.5]) box(0.03, 0.04, 0.12, ledR, -1.07, 0.24, z);
-  // umbra
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.7), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.055; g.add(sh);
-  // flacara de boost (albastra, aditiva), ascunsa pana cand kartul da boost
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.9, 12, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x55d8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
-  flame.rotation.z = Math.PI / 2; flame.position.set(-1.45, 0.24, 0); flame.visible = false; g.add(flame);
-  const flameCore = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.55, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  flameCore.rotation.z = Math.PI / 2; flameCore.position.set(-1.28, 0.24, 0); flameCore.visible = false; g.add(flameCore);
-  return { group: g, wheels, steerSpin, driver, head, torso, flame, flameCore };
-}
+// makeKart(...) e in src/kart.js (modelul Sodi RSX2)
 
 // karturi parcate in zona de asteptare
 {
@@ -684,7 +664,7 @@ function stepKart(k, inp, dt) {
     if (vn > 0) {
       k.vx -= t.rx * sg * vn * 1.3; k.vz -= t.rz * sg * vn * 1.3;
       const f = 1 - Math.min(0.45, vn * 0.05); k.vx *= f; k.vz *= f;
-      k.impact = Math.max(k.impact, vn);
+      k.impact = Math.max(k.impact, vn); k._fxImpact = Math.max(k._fxImpact || 0, vn);
       // aliniere usoara cu parapetul
       const th = Math.atan2(t.tz, t.tx), fw = Math.cos(wrapA(k.h - th)) >= 0 ? th : th + Math.PI;
       k.h += wrapA(fw - k.h) * Math.min(1, vn * 0.04);
@@ -758,11 +738,14 @@ function initAudio() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); AUD.ctx = ctx;
     const master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); AUD.master = master;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 3;
+    // motor electric: fluieratul motorului + al invertorului + al transmisiei (cresc cu viteza)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.7;
     const eg = ctx.createGain(); eg.gain.value = 0; lp.connect(eg); eg.connect(master);
-    const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; const o2 = ctx.createOscillator(); o2.type = 'square';
-    const g2 = ctx.createGain(); g2.gain.value = 0.25; o1.connect(lp); o2.connect(g2); g2.connect(lp); o1.start(); o2.start();
-    AUD.eng = { o1, o2, eg, lp };
+    const osc = (type, vol) => { const o = ctx.createOscillator(); o.type = type; const g = ctx.createGain(); g.gain.value = vol; o.connect(g); g.connect(lp); o.start(); return { o, g }; };
+    const m1 = osc('triangle', 0.55), m2 = osc('sine', 0.35), gear = osc('sine', 0.18), inv = osc('sawtooth', 0.05);
+    // usoara modulatie (cogging) ca sa nu sune ca un ton pur
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 23; const lg = ctx.createGain(); lg.gain.value = 6; lfo.connect(lg); lg.connect(m1.o.frequency); lfo.start();
+    AUD.eng = { m1, m2, gear, inv, eg, lp, lfo };
     const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), dat = buf.getChannelData(0);
     for (let i = 0; i < dat.length; i++) dat[i] = Math.random() * 2 - 1;
     AUD.noise = buf;
@@ -774,6 +757,11 @@ function initAudio() {
     const wlp = ctx.createBiquadFilter(); wlp.type = 'lowpass'; wlp.frequency.value = 500;
     const wg = ctx.createGain(); wg.gain.value = 0; ws.connect(wlp); wlp.connect(wg); wg.connect(master); ws.start();
     AUD.wind = wg;
+    // zgomotul de rulare al pneurilor pe asfalt
+    const rs = ctx.createBufferSource(); rs.buffer = buf; rs.loop = true; rs.playbackRate.value = 0.7;
+    const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 200; rf.Q.value = 1.5;
+    const rg = ctx.createGain(); rg.gain.value = 0; rs.connect(rf); rf.connect(rg); rg.connect(master); rs.start();
+    AUD.roll = { f: rf, g: rg };
   } catch (e) { AUD.ctx = null; }
 }
 function beep(freq, dur = 0.18, vol = 0.25) {
@@ -793,17 +781,25 @@ function thump(strength) {
 function updateAudio(k) {
   if (!AUD.ctx) return;
   const t = AUD.ctx.currentTime, on = AUD.on && (G.state === 'race' || G.state === 'countdown' || G.state === 'finished') && !G.paused;
-  const sp = Math.abs(k.vF || 0);
-  const f = 70 + sp * 34 + (k.boosting ? 120 : 0);
-  AUD.eng.o1.frequency.setTargetAtTime(f, t, 0.05); AUD.eng.o2.frequency.setTargetAtTime(f * 2.01, t, 0.05);
-  AUD.eng.lp.frequency.setTargetAtTime(700 + sp * 90 + k.inp.throttle * 600, t, 0.05);
-  AUD.eng.eg.gain.setTargetAtTime(on ? 0.035 + k.inp.throttle * 0.05 + sp * 0.002 : 0, t, 0.08);
+  const sp = Math.abs(k.vF || 0), thr = k.inp.throttle || 0, brk = k.inp.brake || 0, E = AUD.eng;
+  const f = 38 + sp * 21 + (k.boosting ? 14 : 0);                 // frecventa de baza a motorului
+  E.m1.o.frequency.setTargetAtTime(f, t, 0.04); E.m2.o.frequency.setTargetAtTime(f * 2, t, 0.04);
+  E.gear.o.frequency.setTargetAtTime(f * 4.7, t, 0.04); E.inv.o.frequency.setTargetAtTime(1800 + sp * 70, t, 0.06);
+  E.lfo.frequency.setTargetAtTime(8 + sp * 2.2, t, 0.1);
+  const load = clamp(thr + brk * 0.5, 0, 1);                      // sub sarcina (si la franare regenerativa) suna mai tare
+  E.inv.g.gain.setTargetAtTime(0.015 + load * 0.05 * Math.min(1, sp / 3), t, 0.05);
+  E.gear.g.gain.setTargetAtTime(0.05 + Math.min(0.2, sp * 0.012), t, 0.08);
+  E.lp.frequency.setTargetAtTime(900 + sp * 120 + load * 1400, t, 0.05);
+  E.eg.gain.setTargetAtTime(on ? (0.02 + load * 0.05) * Math.min(1, 0.25 + sp / 6) : 0, t, 0.08);
   AUD.sq.gain.setTargetAtTime(on ? clamp((k.slip - 1.6) * 0.05, 0, 0.16) : 0, t, 0.05);
-  AUD.wind.gain.setTargetAtTime(on ? sp * 0.008 : 0, t, 0.1);
+  AUD.wind.gain.setTargetAtTime(on ? sp * 0.009 : 0, t, 0.1);
+  AUD.roll.f.frequency.setTargetAtTime(120 + sp * 22, t, 0.1);
+  AUD.roll.g.gain.setTargetAtTime(on ? Math.min(0.12, sp * 0.007) : 0, t, 0.1);
 }
 
 // ============================================================ stare joc
 const G = {
+  remotes: [],
   opts: { mode: 'race', kart: 'rsx2', laps: 5, opp: 7, diff: 1, players: 1, ghost: 1, cam: 0, boostMode: 'normal' },
   state: 'menu', karts: [], humans: [], player: null, time: 0, raceStart: 0, cd: 0, goAt: 0,
   camModes: [0, 0], paused: false, finishOrder: [], resultsAt: 0, touch: false,
@@ -811,6 +807,8 @@ const G = {
 window.__vmax = G;
 G.camera = camera;
 try { Object.assign(G.opts, JSON.parse(LS.get('vmax.opts') || '{}')); } catch (e) { /* ignore */ }
+if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3)) G.opts.gfx = matchMedia('(pointer: coarse)').matches ? 1 : 2;
+if (QS.has('gfx')) G.opts.gfx = clamp(+QS.get('gfx') || 0, 0, 3);
 try { G.camModes = JSON.parse(LS.get('vmax.cams') || '[0,0]'); } catch (e) { /* ignore */ }
 const recKey = () => 'vmax.rec3.' + G.opts.kart;   // traseu nou -> recorduri noi
 const getRecord = () => parseFloat(LS.get(recKey()) || 'Infinity');
@@ -835,15 +833,15 @@ function loadGhost() {
   ghost.data = null;
   try { const g = JSON.parse(LS.get(ghostKey()) || 'null'); if (g && g.d && g.d.length > 60) ghost.data = g; } catch (e) { /* ignore */ }
 }
-function ghostOn() { return G.opts.mode === 'practice' && !split() && G.opts.ghost === 1; }
+function ghostOn() { return G.opts.mode === 'practice' && !split() && !G.online && G.opts.ghost === 1; }
 {
   const v = makeKart(0x66d9ff, 0xffffff, 'G', 0x66d9ff, 0x66d9ff);
   v.group.traverse(o => {
     if (!o.material) return;
-    o.material = o.material.clone();
-    o.material.transparent = true; o.material.opacity = 0.32; o.material.depthWrite = false;
+    const ghostM = m => { m = m.clone(); m.transparent = true; m.opacity = 0.32; m.depthWrite = false; return m; };
+    o.material = Array.isArray(o.material) ? o.material.map(ghostM) : ghostM(o.material);
   });
-  v.group.visible = false; scene.add(v.group); ghost.vis = v;
+  v.ghost = true; v.group.visible = false; scene.add(v.group); ghost.vis = v;
 }
 function ghostRecord(k) {
   if (!ghostOn() || k.lap < 0) return;
@@ -888,17 +886,18 @@ function updateGhost(dt) {
 }
 
 // ---------------- pornirea cursei
-function clearKarts() { for (const k of G.karts) scene.remove(k.vis.group); G.karts = []; G.humans = []; }
+function clearKarts() { for (const k of G.karts) { scene.remove(k.vis.group); rsx2Forget(k.vis); } G.karts = []; G.humans = []; G.remotes = []; }
 function setupDriver(k, pace, prof, profB) {
   k.pace = pace; k.lineSkill = 0.75 + Math.random() * 0.3; k.laneBias = (Math.random() - 0.5) * 0.8;
   k.useBoost = Math.random() < 0.85; k.prof = prof; k.profB = profB;
 }
 function startRace() {
-  clearKarts();
+  clearKarts(); fxReset();
   const o = G.opts, spec = KART_SPECS[o.kart];
   const isPractice = o.mode === 'practice';
-  const nH = o.players === 2 ? 2 : 1;
-  const nOpp = isPractice ? 0 : o.opp;
+  const net = G.online ? NET : null;          // online: un singur om local + kartul prietenului
+  const nH = net ? 1 : (o.players === 2 ? 2 : 1);
+  const nOpp = (isPractice || net) ? 0 : o.opp;
   const total = nOpp + nH;
   const m = isPractice ? 0 : Math.min(Math.ceil(nOpp / 2), total - nH);
   const humanSlots = [m, m + 1].slice(0, nH);
@@ -907,10 +906,11 @@ function startRace() {
   const prof = speedProfile(spec.vmax, 12.2, 8.0), profB = speedProfile(spec.vboost, 12.2, 8.0);
 
   for (let h = 0; h < nH; h++) {
-    const lk = HUMAN_LOOK[o.kart][h];
-    const k = new Kart({ type: o.kart, isPlayer: true, hIdx: h, name: nH > 1 ? 'J' + (h + 1) : 'Tu', num: lk.num, main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1b1d22 });
+    const lk = net ? { ...netLook(net.myPid), num: String(10 + net.myPid) } : HUMAN_LOOK[o.kart][h];
+    const k = new Kart({ type: o.kart, isPlayer: true, hIdx: h, name: net ? net.myName : (nH > 1 ? 'J' + (h + 1) : 'Tu'), num: lk.num, main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1b1d22 });
     setupDriver(k, 0.95, prof, profB);
-    const gs = gridSlot(humanSlots[h]); k.place(gs.idx, gs.lat);
+    if (net) { const gs = gridSlot(netGrid()); k.place(gs.idx, gs.lat); }   // online: locul primit de la gazda
+    else { const gs = gridSlot(humanSlots[h]); k.place(gs.idx, gs.lat); }
     G.karts.push(k);
     G.humans.push({
       i: h, kart: k, cam: h === 0 ? camera : new THREE.PerspectiveCamera(60, 1, 0.05, 400),
@@ -933,10 +933,12 @@ function startRace() {
     const gs = gridSlot(freeSlots[n]); k.place(gs.idx, gs.lat);
     G.karts.push(k);
   }
+  G.remotes = [];
+  if (net) netMakeRemotes(o.kart);   // karturile celorlalti jucatori
   G.player = G.humans[0].kart;
   if (QS.has('autopilot')) for (const h of G.humans) Object.assign(h.kart, { pace: 1.0, lineSkill: 1, laneBias: 0, useBoost: true });
   loadGhost(); ghost.cur = []; ghost.nextT = 0;
-  G.state = 'countdown'; G.cd = 0; G.goAt = 5.4 + Math.random() * 0.9; G.lightsShown = 0;
+  G.state = 'countdown'; G.cd = 0; G.goAt = net ? net.goAt : 5.4 + Math.random() * 0.9; G.lightsShown = 0;
   G.finishOrder = []; G.resultsAt = 0; G.paused = false; G.time = 0;
   $('lights').classList.remove('hide'); [...$('lights').children].forEach(l => l.classList.remove('on'));
   showMsg(''); setSub('');
@@ -962,22 +964,29 @@ function onCross(k) {
     if (lt < rec) { LS.set(recKey(), String(lt)); flash(who + 'RECORD PISTĂ!', fmt(lt)); beep(1200, 0.15); setTimeout(() => beep(1500, 0.25), 160); }
     else if (pb && k.lapTimes.length > 1) flash(who + 'TUR PERSONAL RECORD', fmt(lt));
     else setSub(who + 'Tur ' + k.lap + ': ' + fmt(lt), 2.5);
-    if (G.opts.mode === 'race' && k.lap === G.opts.laps - 1) flash(who + 'ULTIMUL TUR!', '', 2);
+    if ((G.opts.mode === 'race' || G.online) && k.lap === G.opts.laps - 1) flash(who + 'ULTIMUL TUR!', '', 2);
+    if (G.online) netLap(k);
   }
-  if (G.opts.mode === 'race' && k.lap >= G.opts.laps) {
+  if ((G.opts.mode === 'race' || G.online) && k.lap >= G.opts.laps) {
     k.finished = true; k.finishTime = now - G.raceStart; G.finishOrder.push(k);
     if (k.isPlayer) {
       const pos = G.finishOrder.length;
       const who = split() ? k.name + ' — ' : '';
-      flash(who + (pos === 1 ? 'AI CÂȘTIGAT! 🏆' : 'LOCUL ' + pos), 'Timp total ' + fmt(k.finishTime), 5);
-      if (G.humans.every(h => h.kart.finished)) { G.state = 'finished'; G.resultsAt = now + 6; }
+      if (G.online && G.opts.mode === 'practice') flash('SESIUNE TERMINATĂ', 'Cel mai bun tur ' + fmt(k.best), 5);
+      else flash(who + (pos === 1 ? 'AI CÂȘTIGAT! 🏆' : 'LOCUL ' + pos), 'Timp total ' + fmt(k.finishTime), 5);
+      if (G.online) netFinish(k);
+      if (G.humans.every(h => h.kart.finished)) {
+        G.state = 'finished';
+        // online: asteptam si prietenul (cel mult 45 s), apoi rezultatele
+        G.resultsAt = now + (!G.online ? 6 : (G.remotes.every(r => r.finished || r.gone) ? 4 : 60));
+      }
     }
   }
 }
 
 // ============================================================ intrari
 const keys = {};
-const TOUCH = { left: false, right: false, gas: false, brake: false, boost: false };
+const TOUCH = { gas: false, brake: false, boost: false, steer: 0, joy: false };   // steer: -1..1 de la joystick
 const KEYMAP = {
   solo: { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], boost: ['Space', 'ShiftLeft', 'ShiftRight'] },
   p1: { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], boost: ['Space', 'ShiftLeft'] },
@@ -996,7 +1005,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = typeof TOUCH[k] === 'number' ? 0 : false; });
 function cycleCam(h) {
   h.camMode = (h.camMode + 1) % 3; G.camModes[h.i] = h.camMode; LS.set('vmax.cams', JSON.stringify(G.camModes));
   snapCamera(h);
@@ -1004,6 +1013,9 @@ function cycleCam(h) {
 }
 function togglePause() {
   if (!(G.state === 'race' || G.state === 'countdown' || G.state === 'finished')) return;
+  // online cursa nu se poate opri (prietenul merge mai departe): doar aratam meniul
+  if (G.online) { const show = $('pause').classList.contains('hide'); $('pause').classList.toggle('hide', !show); $('btnRestart').classList.add('hide'); return; }
+  $('btnRestart').classList.remove('hide');
   G.paused = !G.paused; $('pause').classList.toggle('hide', !G.paused);
 }
 function respawn(k) {
@@ -1028,7 +1040,7 @@ function humanInput(h, dt) {
   if (any(map.down)) brk = 1;
   if (any(map.boost)) boost = true;
   if (h.i === 0) {
-    if (TOUCH.left) steer -= 1; if (TOUCH.right) steer += 1;
+    if (TOUCH.joy) { steer = TOUCH.steer; analog = true; }
     if (TOUCH.gas) thr = 1; if (TOUCH.brake) brk = 1; if (TOUCH.boost) boost = true;
   }
   const pads = readPads();
@@ -1111,6 +1123,37 @@ syncFullButtons();
     b.addEventListener('contextmenu', e => e.preventDefault());
     b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   }
+  // joystick plutitor: degetul pus oriunde in stanga devine centrul; distanta pe orizontala = cat virezi
+  const zone = $('joyZone'), joy = $('joy'), knob = $('joyKnob');
+  let jid = null, jx = 0, jy = 0;
+  const jr = () => joy.offsetWidth * 0.5;                  // raza cercului
+  const jmove = e => {
+    if (e.pointerId !== jid) return; e.preventDefault();
+    const R = jr(); let dx = e.clientX - jx, dy = e.clientY - jy;
+    // daca degetul fuge prea departe, cercul il urmeaza (nu trebuie sa ridici degetul)
+    const d = Math.hypot(dx, dy);
+    if (d > R) { jx += dx * (1 - R / d); jy += dy * (1 - R / d); dx = e.clientX - jx; dy = e.clientY - jy; joy.style.left = jx + 'px'; joy.style.top = (jy - zone.getBoundingClientRect().top) + 'px'; }
+    const v = clamp(dx / (R * 0.85), -1, 1), dz = 0.08;     // zona moarta mica in centru
+    TOUCH.steer = Math.sign(v) * Math.max(0, Math.abs(v) - dz) / (1 - dz);
+    TOUCH.steer = Math.sign(TOUCH.steer) * Math.pow(Math.abs(TOUCH.steer), 1.35);   // fin la mijloc, complet la margine
+    knob.style.transform = `translate(${dx}px, ${dy * 0.35}px)`;
+  };
+  const jend = e => {
+    if (e.pointerId !== jid) return; jid = null;
+    TOUCH.joy = false; TOUCH.steer = 0; joy.classList.remove('on'); knob.style.transform = ''; joy.style.left = joy.style.top = '';
+  };
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (jid !== null) return;
+    jid = e.pointerId; try { zone.setPointerCapture(jid); } catch (err) { /* ignore */ }
+    const zr = zone.getBoundingClientRect(), R = jr();
+    jx = clamp(e.clientX, zr.left + R * 0.6, zr.right - R * 0.6); jy = e.clientY;
+    joy.style.left = jx + 'px'; joy.style.top = (jy - zr.top) + 'px'; joy.classList.add('on');
+    TOUCH.joy = true; $('joyHint').classList.add('gone'); jmove(e);
+  });
+  zone.addEventListener('pointermove', jmove);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(ev, jend);
+  zone.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  zone.addEventListener('contextmenu', e => e.preventDefault());
   const enableTouch = () => { if (G.touch) return; G.touch = true; document.body.classList.add('touch'); syncTouch(); resize(); };
   if (matchMedia('(pointer: coarse)').matches || QS.has('touch')) enableTouch();
   addEventListener('touchstart', enableTouch, { passive: true, once: true });
@@ -1157,10 +1200,11 @@ function updateCamera(h, dt) {
   if (cock) {
     k.vis.group.updateMatrixWorld();
     const g = k.vis.group;
-    const p = new THREE.Vector3(-0.47, 1.03, 0).applyMatrix4(g.matrixWorld);   // ochii pilotului
-    const l = new THREE.Vector3(7, 0.25, 0).applyMatrix4(g.matrixWorld);
+    const p = new THREE.Vector3(-0.37, 1.0, 0).applyMatrix4(g.matrixWorld);   // ochii pilotului
+    const l = new THREE.Vector3(7, -0.75, 0).applyMatrix4(g.matrixWorld);      // privire usor in jos: se vede volanul
     cam.position.copy(p); cam.position.y += sy * 0.3; cam.lookAt(l.x + sx, l.y, l.z);
     cs.h = k.h; cs.pos.copy(p); cs.look.copy(l);
+    fxCamera(k, cam, true, dt);
     return;
   }
   let tgtH = k.h;
@@ -1171,6 +1215,7 @@ function updateCamera(h, dt) {
   cs.look.lerp(t.look, 1 - Math.exp(-dt * 14));
   cam.position.copy(cs.pos); cam.position.x += sx; cam.position.y += sy;
   cam.lookAt(cs.look);
+  fxCamera(k, cam, false, dt);
 }
 
 // ============================================================ HUD
@@ -1215,21 +1260,30 @@ function drawMinimap() {
     mctx.fillStyle = 'rgba(102,217,255,.8)'; mctx.beginPath(); mctx.arc(x, y, 3.5, 0, 7); mctx.fill();
   }
   for (const k of G.karts) {
-    if (k.isPlayer) continue;
+    if (k.isPlayer || k.remote) continue;
     const [x, y] = MM.f(k.x, k.z); mctx.fillStyle = hexCol(k.helmet ?? 0xffffff);
     mctx.beginPath(); mctx.arc(x, y, 3.2, 0, 7); mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke();
   }
-  for (const h of G.humans) {
-    const p = h.kart, [x, y] = MM.f(p.x, p.z);
+  const arrows = G.humans.map(h => [h.kart, h.i === 0 ? '#ff2020' : '#3b82ff']);
+  for (const r of G.remotes) arrows.unshift([r, hexCol(r.helmet ?? 0x3b82ff)]);
+  for (const [p, col] of arrows) {
+    const [x, y] = MM.f(p.x, p.z);
     mctx.save(); mctx.translate(x, y); mctx.rotate(p.h);
-    mctx.fillStyle = h.i === 0 ? '#ff2020' : '#3b82ff'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
+    mctx.fillStyle = col; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.moveTo(7, 0); mctx.lineTo(-5, 4.5); mctx.lineTo(-3, 0); mctx.lineTo(-5, -4.5); mctx.closePath(); mctx.fill(); mctx.stroke();
     mctx.restore();
   }
 }
 
 function standings() {
+  if (G.online && G.opts.mode === 'practice') {
+    // egalitate la cel mai bun tur: castiga cine a terminat primul; ordinea e aceeasi pe ambele telefoane
+    // la milisecunda, ca pe toate telefoanele (timpii celorlalti vin rotunjiti)
+    const ms = t => Math.round(t * 1000), ft = k => (k.finished ? ms(k.finishTime) : Infinity);
+    return G.karts.slice().sort((a, b) => (ms(a.best) - ms(b.best)) || (ft(a) - ft(b)) || (b.progress - a.progress) || (a.num < b.num ? -1 : 1));
+  }
   const fin = G.finishOrder.slice();
+  if (G.online) fin.sort((a, b) => (Math.round(a.finishTime * 1000) - Math.round(b.finishTime * 1000)) || (a.num < b.num ? -1 : 1));   // timpii se masoara pe fiecare telefon, de la START
   const rest = G.karts.filter(k => !k.finished).sort((a, b) => b.progress - a.progress);
   return fin.concat(rest);
 }
@@ -1242,7 +1296,8 @@ let hudT = 0;
 function updateHUD(dt) {
   const p = G.player; if (!p) return;
   const st = standings();
-  const practice = G.opts.mode === 'practice';
+  const practice = G.opts.mode === 'practice' && !G.online;   // online are mereu un numar fix de tururi
+  const bestDuel = G.online && G.opts.mode === 'practice';
   const lapTxt = k => { const n = Math.max(1, k.lap + 1); return practice ? String(n) : Math.min(n, G.opts.laps) + '/' + G.opts.laps; };
   if (split()) {
     hudT -= dt; if (hudT > 0) return; hudT = 0.06;
@@ -1285,7 +1340,8 @@ function updateHUD(dt) {
     const lead = st[0];
     board.innerHTML = st.map((k, i) => {
       let gap = '';
-      if (i > 0) {
+      if (bestDuel) gap = fmt(k.best);
+      else if (i > 0) {
         if (k.finished) gap = fmt(k.finishTime).replace(/^0:/, '');
         else { const dl = (lead.progress - k.progress) / LEN; gap = dl >= 1 ? '+' + Math.floor(dl) + ' tur' : '+' + ((lead.progress - k.progress) / Math.max(8, Math.abs(k.vF || 8))).toFixed(1); }
       }
@@ -1301,7 +1357,7 @@ function showResults() {
   const st = standings();
   const practice = G.opts.mode === 'practice';
   const rows = st.map((k, i) => {
-    const t = practice ? k.lapTimes.length + ' tururi' : k.finished ? fmt(k.finishTime) : (k.progress > 0 ? '+' + Math.max(1, Math.ceil((G.opts.laps * LEN - k.progress) / LEN)) + ' tur' : 'DNF');
+    const t = practice ? k.lapTimes.length + ' tururi' + (k.gone ? ' (ieșit)' : '') : k.gone && !k.finished ? 'IEȘIT' : k.finished ? fmt(k.finishTime) : (k.progress > 0 ? '+' + Math.max(1, Math.ceil((G.opts.laps * LEN - k.progress) / LEN)) + ' tur' : 'DNF');
     return `<tr class="${k.isPlayer ? 'me' : ''}"><td>${i + 1}</td><td>#${k.num} ${k.name}</td><td class="mono">${t}</td><td class="mono">${fmt(k.best)}</td></tr>`;
   }).join('');
   const laps = G.humans.map(h => {
@@ -1311,6 +1367,7 @@ function showResults() {
   $('resTitle').textContent = 'REZULTATE · ' + G.humans.map(h => (split() ? h.kart.name + ' ' : '') + 'LOCUL ' + (st.indexOf(h.kart) + 1)).join(' · ');
   $('resBody').innerHTML = `<table><tr><th>POZ</th><th>PILOT</th><th>TIMP</th><th>CEL MAI BUN TUR</th></tr>${rows}</table><div class="rec" style="margin-top:12px">${laps}</div>`;
   $('results').classList.remove('hide'); $('hud').classList.add('hide');
+  netResults();
 }
 
 // ============================================================ meniu
@@ -1329,8 +1386,10 @@ document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e
   const b = e.target.closest('button'); if (!b) return;
   const k = seg.dataset.k, v = b.dataset.v;
   G.opts[k] = isNaN(+v) ? v : +v; LS.set('vmax.opts', JSON.stringify(G.opts)); syncMenu();
+  if (k === 'gfx') { fxApply(); resize(); }
 }));
 function toMenu() {
+  if (G.online || NET.peer || NET.mq || NET.conn) netLeave();
   clearKarts(); G.player = null; G.state = 'menu'; G.paused = false; ghost.vis.group.visible = false;
   ['hud', 'pause', 'results'].forEach(id => $(id).classList.add('hide'));
   $('menu').classList.remove('hide'); syncMenu(); syncTouch(); resize();
@@ -1339,10 +1398,10 @@ function toMenu() {
 function endPractice() { if (G.opts.mode === 'practice') { G.paused = false; $('pause').classList.add('hide'); showResults(); } }
 $('btnStart').onclick = () => { if (G.touch) goFullscreen(true); initAudio(); AUD.ctx?.resume(); startRace(); };
 $('btnResume').onclick = () => togglePause();
-$('btnRestart').onclick = () => startRace();
-$('btnMenu').onclick = () => { if (G.opts.mode === 'practice' && G.player && G.player.lapTimes.length) endPractice(); else toMenu(); };
+$('btnRestart').onclick = () => { if (!G.online) startRace(); };
+$('btnMenu').onclick = () => { if (G.online) toMenu(); else if (G.opts.mode === 'practice' && G.player && G.player.lapTimes.length) endPractice(); else toMenu(); };
 $('btnMenu2').onclick = toMenu;
-$('btnAgain').onclick = () => startRace();
+$('btnAgain').onclick = () => { if (G.online) netRematch(); else startRace(); };
 
 // ============================================================ bucla principala
 function updateKartVisual(k, dt) {
@@ -1355,6 +1414,8 @@ function updateKartVisual(k, dt) {
   k.wheelRot += (k.vF || 0) * dt / 0.135;
   for (const w of k.vis.wheels) { w.spin.rotation.z = -k.wheelRot; if (w.front) w.piv.rotation.y = -k.steerVis * 0.45; }
   k.vis.steerSpin.rotation.x = k.steerVis * 1.6;
+  kartArms(k.vis);
+  // flacara albastra de boost
   const on = !!k.boosting;
   k.vis.flame.visible = k.vis.flameCore.visible = on;
   if (on) { const f = 0.8 + Math.random() * 0.45; k.vis.flame.scale.set(1, f, 1); k.vis.flameCore.scale.set(1, f, 1); }
@@ -1385,6 +1446,7 @@ function simStep(hInps) {
   }
   const racing = G.state === 'race' || G.state === 'finished';
   for (const k of G.karts) {
+    if (k.remote) continue;   // kartul prietenului vine prin retea (netTick)
     const hin = k.isPlayer && hInps ? hInps[k.hIdx] : null;
     let inp = (hin && !k.finished) ? { ...hin } : aiInput(k);
     if (!racing) inp = { throttle: 0, brake: 0, steer: inp.steer, boost: false };
@@ -1399,7 +1461,7 @@ function simStep(hInps) {
   collideKarts(G.karts);
   for (const k of G.karts) locate(k);
   if (G.player && racing) ghostRecord(G.player);
-  if (G.state === 'finished' && (G.karts.every(k => k.finished) || G.time > G.resultsAt)) showResults();
+  if (G.state === 'finished' && ((!G.online && G.karts.every(k => k.finished)) || G.time > G.resultsAt)) showResults();
 }
 G.start = startRace;
 G.sim = (sec) => { for (let t = 0; t < sec && G.state !== 'results'; t += FIXED) simStep(null); return G.state; };
@@ -1411,7 +1473,7 @@ function render() {
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
     const cock = G.humans[0] && G.humans[0].camMode === 2 && G.state !== 'debug';
     if (G.humans[0]) { const v = G.humans[0].kart.vis; v.head.visible = v.torso.visible = !cock; }
-    renderer.render(scene, camera); return;
+    fxRender(camera); return;
   }
   renderer.setScissorTest(true);
   for (const hm of G.humans) {
@@ -1419,7 +1481,7 @@ function render() {
     renderer.setViewport(0, y, w, hh); renderer.setScissor(0, y, w, hh);
     hm.cam.aspect = w / hh; hm.cam.updateProjectionMatrix();
     for (const o of G.humans) { const v = o.kart.vis; v.head.visible = v.torso.visible = !(o === hm && o.camMode === 2); }
-    renderer.render(scene, hm.cam);
+    fxPoints(hm.cam, hh); renderer.render(scene, hm.cam);
   }
 }
 
@@ -1435,7 +1497,7 @@ function frameBody(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (QS.has('fast')) dt = 0.05; // doar pentru teste automate
   if (G.state === 'debug') { render(); return; }
-  if (G.state === 'menu') { menuCamera(dt); render(); return; }
+  if (G.state === 'menu') { menuCamera(dt); fxUpdate(dt); render(); return; }
   if (G.paused || G.state === 'results') { render(); return; }
 
   if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) showMsg(''); }
@@ -1444,7 +1506,9 @@ function frameBody(now) {
   acc += dt;
   const hInps = QS.has('autopilot') ? null : G.humans.map(h => humanInput(h, dt));
   while (acc >= FIXED) { acc -= FIXED; simStep(hInps); }
+  if (G.online) netTick(dt);
   for (const k of G.karts) updateKartVisual(k, dt);
+  fxUpdate(dt);
   updateGhost(dt);
   for (const h of G.humans) updateCamera(h, dt);
   if (G.humans.length) updateAudio(G.humans.reduce((a, b) => Math.abs(b.kart.vF) > Math.abs(a.kart.vF) ? b : a).kart);
@@ -1454,12 +1518,9 @@ function frameBody(now) {
 }
 
 function resize() {
+  if (!G.booted) return;   // inainte de boot.js (ex. ecran tactil detectat la incarcare)
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, G.touch || split() ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, fxPixelRatio()));
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  fxResize(w, h);
 }
-addEventListener('resize', resize); resize();
-$('loading').classList.add('hide'); window.__vmaxStarted = true;
-syncMenu();
-if (QS.has('autostart') || QS.has('autopilot')) { startRace(); } else $('menu').classList.remove('hide');
-requestAnimationFrame(frame);

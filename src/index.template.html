@@ -62,6 +62,7 @@
   .tag { color:var(--dim); letter-spacing:.3em; font-size:12px; margin:6px 0 20px; }
   .opt { margin:10px 0; }
   .opt .t { font-size:12px; letter-spacing:.15em; color:var(--dim); margin-bottom:6px; }
+  #vig { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button { flex:1; min-width:90px; }
   button { font:inherit; font-weight:700; color:#ddd; background:#1c1c1f; border:1px solid #333; padding:10px 12px; border-radius:6px; cursor:pointer; }
@@ -74,6 +75,15 @@
   .keys { margin-top:16px; font-size:13px; color:#aaa; line-height:1.7; }
   .keys kbd { background:#26262a; border:1px solid #3a3a3e; border-bottom-width:2px; border-radius:4px; padding:1px 6px; font-size:12px; color:#eee; }
   .foot { margin-top:14px; font-size:11px; color:#666; }
+  button.online { width:100%; margin-top:8px; padding:12px; font-size:16px; border-color:#1d6fff; color:#fff; background:#0f1a33; letter-spacing:.04em; }
+  button.online:hover { background:#16264a; border-color:#5b9bff; }
+  input { font:inherit; font-size:18px; font-weight:700; color:#fff; background:#111114; border:1px solid #3a3a3e; border-radius:6px; padding:10px 12px; width:100%; user-select:text; -webkit-user-select:text; }
+  input:focus { outline:none; border-color:var(--red); }
+  #onPlayers { display:flex; flex-wrap:wrap; gap:6px; }
+  #onPlayers .pl { display:inline-flex; align-items:center; gap:6px; background:#17171a; border:1px solid #2e2e33; border-radius:16px; padding:5px 11px; font-weight:700; }
+  #onPlayers .pl i { width:11px; height:11px; border-radius:50%; display:inline-block; border:1px solid #000; }
+  #onPlayers small { color:#999; font-weight:600; }
+  #onCodeBig { font-size:52px; letter-spacing:.18em; color:#fff; text-align:center; background:#111114; border:1px dashed #444; border-radius:8px; padding:6px 0; }
   .rec { font-size:13px; color:#ccc; margin-top:10px; }
   table { width:100%; border-collapse:collapse; margin-top:10px; font-size:15px; }
   td,th { padding:6px 8px; text-align:left; border-bottom:1px solid #222; }
@@ -104,8 +114,18 @@
   #touch button { pointer-events:auto; position:absolute; border-radius:50%; background:rgba(20,20,22,.45); border:2px solid rgba(255,255,255,.35); color:#fff; font-weight:900; font-size:18px; padding:0; touch-action:none; -webkit-user-select:none; }
   #touch button.down { background:rgba(225,6,0,.6); border-color:#fff; }
   #touch { --s:min(17vmin,104px); --g:2.4vmin; --m:max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); --b:max(14px, env(safe-area-inset-bottom)); }
-  #touch [data-t=left]  { left:var(--m); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
-  #touch [data-t=right] { left:calc(var(--m) + var(--s) + var(--g)); bottom:var(--b); width:var(--s); height:var(--s); font-size:calc(var(--s)*.36); }
+  /* joystick plutitor: apare unde pui degetul, oriunde in jumatatea stanga */
+  #joyZone { position:absolute; left:0; top:70px; bottom:0; width:50%; pointer-events:auto; touch-action:none; }
+  #joy { position:absolute; width:var(--j); height:var(--j); margin:calc(var(--j)/-2) 0 0 calc(var(--j)/-2); border-radius:50%;
+    border:2px solid rgba(255,255,255,.35); background:radial-gradient(circle, rgba(20,20,22,.25), rgba(20,20,22,.5)); left:calc(var(--m) + var(--j)/2 + 10px); top:calc(100% - var(--b) - var(--j)/2 - 10px); opacity:.45; transition:opacity .15s; }
+  #joy.on { opacity:1; transition:none; }
+  #joy::before { content:''; position:absolute; left:8%; right:8%; top:50%; height:2px; margin-top:-1px; background:rgba(255,255,255,.18); }
+  #joyKnob { position:absolute; left:50%; top:50%; width:calc(var(--j)*.44); height:calc(var(--j)*.44); margin:calc(var(--j)*-.22) 0 0 calc(var(--j)*-.22); border-radius:50%;
+    background:rgba(255,255,255,.75); box-shadow:0 2px 10px rgba(0,0,0,.5); }
+  #joy.on #joyKnob { background:#e10600; border:2px solid #fff; }
+  #joyHint { position:absolute; left:calc(var(--m) + var(--j) + 26px); bottom:calc(var(--b) + var(--j)/2 - 14px); color:rgba(255,255,255,.55); font-size:11px; font-weight:700; letter-spacing:.5px; line-height:1.4; transition:opacity .5s; }
+  #joyHint.gone { opacity:0; }
+  #touch { --j:min(30vmin,170px); }
   #touch [data-t=gas]   { right:var(--m); bottom:var(--b); width:calc(var(--s)*1.15); height:calc(var(--s)*1.15); font-size:calc(var(--s)*.2); }
   #touch [data-t=brake] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:var(--b); width:calc(var(--s)*.9); height:calc(var(--s)*.9); font-size:calc(var(--s)*.15); }
   #touch [data-t=boost] { right:calc(var(--m) + var(--s)*.2); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); width:calc(var(--s)*.75); height:calc(var(--s)*.75); font-size:calc(var(--s)*.14); }
@@ -125,6 +145,7 @@
   @media (orientation: portrait) {
     /* portret: GAZ jos dreapta, FRÂNĂ deasupra lui, BOOST in stanga lor; virarea jos stanga */
     #touch { --s:min(20vw,110px); --g:2.5vw; }
+    #joyHint { left:var(--m); bottom:calc(var(--b) + var(--j) + 30px); white-space:nowrap; }
     #touch [data-t=brake] { right:calc(var(--m) + var(--s)*.125); bottom:calc(var(--b) + var(--s)*1.15 + var(--g)); }
     #touch [data-t=boost] { right:calc(var(--m) + var(--s)*1.15 + var(--g)); bottom:calc(var(--b) + var(--s)*.2); }
     #touch [data-t=cam], #touch [data-t=pause], #touch [data-t=full] { top:auto; left:auto; right:var(--m); }
@@ -147,6 +168,7 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="vig" class="hide"></div>
 <div id="loading"><div style="text-align:center;line-height:1.6">Se încarcă pista…<br><span style="font-size:14px;color:#777">Dacă mesajul nu dispare în câteva secunde, deschide fișierul în Chrome, Edge sau Firefox<br>(pe calculator: dublu-clic pe fișier). Previzualizările din telefon, email sau chat nu rulează jocuri.</span></div></div>
 
 <div id="hud" class="hide">
@@ -177,7 +199,7 @@
 </div>
 
 <div id="touch" class="hide">
-  <button data-t="left">◀</button><button data-t="right">▶</button>
+  <div id="joyZone"><div id="joy"><div id="joyKnob"></div></div><div id="joyHint">ATINGE ORIUNDE AICI<br>ȘI TRAGE STÂNGA / DREAPTA</div></div>
   <button data-t="boost">BOOST</button><button data-t="brake">FRÂNĂ</button><button data-t="gas">GAZ</button>
   <button data-t="cam">🎥</button><button data-t="pause">II</button><button data-t="full">⛶</button>
 </div>
@@ -196,11 +218,43 @@
     <div class="opt" id="optOpp"><div class="t">ADVERSARI</div><div class="seg" data-k="opp"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button><button data-v="11">11</button></div></div>
     <div class="opt"><div class="t">BOOST</div><div class="seg" data-k="boostMode"><button data-v="normal">Normal · 6 s pe tur</button><button data-v="vmax">VMAX · boost nelimitat</button></div></div>
     <div class="opt" id="optDiff"><div class="t">DIFICULTATE</div><div class="seg" data-k="diff"><button data-v="0">Ușor</button><button data-v="1">Normal</button><button data-v="2">Greu</button></div></div>
+    <div class="opt"><div class="t">GRAFICĂ</div><div class="seg" data-k="gfx"><button data-v="0">Scăzută</button><button data-v="1">Medie</button><button data-v="2">Înaltă</button><button data-v="3">Ultra</button></div></div>
     <button class="go" id="btnStart">START</button>
+    <button id="btnOnline" class="online">🌐 ONLINE · joacă cu prietenii (2–10)</button>
     <button id="btnFull" style="width:100%;margin-top:8px">⛶ Ecran complet</button>
     <div class="rec" id="recLine"></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> accelerație &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> frână &nbsp; <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> virare &nbsp; <kbd>SPACE</kbd> boost (6 s pe tur) &nbsp; <kbd>C</kbd> schimbă camera (inclusiv first person) &nbsp; <kbd>R</kbd> repune pe pistă &nbsp; <kbd>ESC</kbd> pauză<br>Merge și cu controller (RT accelerație, LT frână, A boost, Y cameră).<br><span id="keys2" class="hide"><b>2 jucători:</b> J1 = <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>SPACE</kbd>, cameră <kbd>C</kbd>, <kbd>R</kbd> repune · J2 = săgeți, boost <kbd>ENTER</kbd>, cameră <kbd>/</kbd>, <kbd>.</kbd> repune · fiecare controller conectat merge la câte un jucător.</span></div>
     <div class="foot">Simulator neoficial, făcut de fani. Traseul e o aproximare a pistei reale.</div>
+  </div>
+</div>
+
+<div id="online" class="screen hide">
+  <div class="card" style="width:min(520px,94vw)">
+    <div class="checker"></div>
+    <h1 class="brand" style="font-size:36px">ONLINE <span class="v">2–10</span></h1>
+    <div class="tag">ACEEAȘI PISTĂ · VĂ VEDEȚI ÎN TIMP REAL</div>
+    <div class="opt"><div class="t">NUMELE TĂU</div><input id="onName" maxlength="14" placeholder="Pilot" autocomplete="nickname"></div>
+    <div id="onStart">
+      <button class="go" id="btnHost">CREEAZĂ CAMERĂ</button>
+      <div class="opt" style="margin-top:18px"><div class="t">SAU INTRĂ ÎN CAMERA UNUI PRIETEN</div>
+        <div class="row2"><input id="onCode" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="cod din 5 cifre" autocomplete="off"><button id="btnJoin" style="flex:.5">INTRĂ</button></div>
+      </div>
+    </div>
+    <div id="onRoom" class="hide">
+      <div id="onCodeWrap" class="opt"><div class="t">CODUL CAMEREI · SPUNE-L PRIETENILOR</div><div id="onCodeBig" class="brand mono">-----</div></div>
+      <button id="btnShare" style="width:100%">📤 Trimite invitația (link)</button>
+      <div class="opt"><div class="t" id="onPlayersT">JUCĂTORI</div><div id="onPlayers"></div></div>
+      <div id="onHostOpts">
+        <div class="opt"><div class="t">TIP CURSĂ</div><div class="seg" data-k="mode"><button data-v="race">Cursă (cine termină primul)</button><button data-v="practice">Cel mai bun tur</button></div></div>
+        <div class="opt"><div class="t">TURURI</div><div class="seg" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
+        <div class="opt"><div class="t">KART (LA FEL PENTRU TOȚI)</div><div class="seg" data-k="kart"><button data-v="rsx2">Sodi RSX2 · Adult</button><button data-v="lrx">Sodi LRX · Junior</button></div></div>
+      </div>
+      <div id="onGuestInfo" class="rec" style="font-size:15px;line-height:1.6"></div>
+      <button class="go" id="btnOnGo">START CURSĂ</button>
+    </div>
+    <div id="onStatus" class="rec" style="min-height:18px"></div>
+    <button id="btnOnBack" style="width:100%;margin-top:12px">Înapoi</button>
+    <div class="foot">Merge pe telefon și pe calculator, oriunde în lume. Cel care creează camera trebuie să țină jocul deschis pe ecran toată cursa.</div>
   </div>
 </div>
 

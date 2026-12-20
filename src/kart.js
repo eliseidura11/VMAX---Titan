@@ -283,10 +283,17 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   // umbra de contact (moale, sub kart)
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.6), BLOB_MAT);
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.055; kg.add(sh);
-  const vis = { group: kg, wheels, steerSpin, driver, head, torso, arms, proc: g, look: { main, num },
+  // flacara de boost (albastra, aditiva), ascunsa pana cand kartul da boost
+  const flame = new THREE.Mesh(KART_GEO.flame ||= new THREE.ConeGeometry(0.16, 0.9, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x55d8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+  flame.rotation.z = Math.PI / 2; flame.position.set(-1.4, 0.26, 0); flame.visible = false; kg.add(flame);
+  const flameCore = new THREE.Mesh(KART_GEO.flameCore ||= new THREE.ConeGeometry(0.08, 0.55, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  flameCore.rotation.z = Math.PI / 2; flameCore.position.set(-1.22, 0.26, 0); flameCore.visible = false; kg.add(flameCore);
+  const vis = { group: kg, wheels, steerSpin, driver, head, torso, arms, flame, flameCore, proc: g, look: { main, num },
     procParts: { wheels, steerSpin, steerG, grips: [new THREE.Vector3(0, 0, -0.147), new THREE.Vector3(0, 0, 0.147)] } };
   kartUseSteer(vis, vis.procParts);
-  kg.traverse(o => { if (o.isMesh && o !== sh) o.castShadow = true; });
+  kg.traverse(o => { if (o.isMesh && o !== sh && o !== flame && o !== flameCore) o.castShadow = true; });
   RSX2.list.add(vis);
   if (RSX2.parts) rsx2Attach(vis);
   return vis;
