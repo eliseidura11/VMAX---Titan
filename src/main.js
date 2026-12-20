@@ -1083,7 +1083,8 @@ function goFullscreen(on = true) {
 const canFullscreen = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
-document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.card')) e.preventDefault(); }, { passive: false });
+// meniul (.scroll) si ferestrele (.card) se pot derula cu degetul; restul ecranului nu
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.card, .scroll')) e.preventDefault(); }, { passive: false });
 {
   let lastEnd = 0;
   document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastEnd < 350) e.preventDefault(); lastEnd = now; }, { passive: false });
