@@ -243,7 +243,12 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   // pilotul
   const driver = new THREE.Group(); kg.add(driver);
   const suitM = M(suit, { roughness: 0.8 });
-  const torso = add(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 12), suitM, -0.33, 0.56, 0, driver); torso.rotation.z = 0.38;
+  // trunchi rotunjit + umeri + guler (in loc de un cilindru)
+  const torso = new THREE.Group(); driver.add(torso);
+  const chest = add(KART_GEO.chest ||= new THREE.CapsuleGeometry(0.165, 0.3, 6, 14), suitM, -0.33, 0.57, 0, torso); chest.rotation.z = 0.38; chest.scale.set(1, 1, 1.12);
+  const shd = add(KART_GEO.shoulders ||= new THREE.CapsuleGeometry(0.075, 0.3, 6, 12), suitM, -0.31, 0.77, 0, torso); shd.rotation.x = Math.PI / 2;
+  add(KART_GEO.neck ||= new THREE.CylinderGeometry(0.06, 0.07, 0.12, 12), M(0x111113, { roughness: 0.9 }), -0.37, 0.86, 0, torso);
+  const collar = add(KART_GEO.collar ||= new THREE.TorusGeometry(0.085, 0.03, 8, 20), M(0x1a1a1c, { roughness: 0.7 }), -0.36, 0.84, 0, torso); collar.rotation.x = Math.PI / 2; collar.rotation.y = 0.3;
   const limb = (a, b, r, mat) => {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), len = va.distanceTo(vb);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
@@ -265,8 +270,12 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
     box(0.13, 0.07, 0.08, shoe, 0.56, 0.24, z * 0.095, driver);
   }
   const head = new THREE.Group(); driver.add(head);
-  add(new THREE.SphereGeometry(0.16, 20, 14), M(helmetColor, { roughness: 0.25, metalness: 0.2 }), -0.4, 0.99, 0, head);
-  add(new THREE.SphereGeometry(0.163, 20, 10, Math.PI - 0.95, 1.9, 1.15, 0.6), M(0x080810, { roughness: 0.05, metalness: 0.8 }), -0.4, 0.99, 0, head);
+  // casca: calota usor alungita, cu dungi si margine neagra; vizor fumuriu lucios; barbie
+  const shell = add(KART_GEO.helmet ||= new THREE.SphereGeometry(0.155, 32, 22), new THREE.MeshPhysicalMaterial({ map: kartHelmetTex(helmetColor), roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), -0.4, 0.995, 0, head);
+  shell.scale.set(1.08, 1.0, 0.95);
+  const visorM = new THREE.MeshPhysicalMaterial({ color: 0x0a0b10, roughness: 0.04, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
+  const vz = add(KART_GEO.visor ||= new THREE.SphereGeometry(0.161, 28, 12, Math.PI - 0.85, 1.7, 1.2, 0.5), visorM, -0.4, 0.995, 0, head); vz.scale.set(1.08, 1.0, 0.95);
+  const chin = add(KART_GEO.chin ||= new THREE.SphereGeometry(0.15, 24, 10, Math.PI - 0.75, 1.5, 1.72, 0.6), shell.material, -0.4, 0.995, 0, head); chin.scale.set(1.1, 1.0, 0.95);
   // roti: fata Ø262 x 130, spate Ø291 x 200 (ascunse in mare parte de bara)
   const rubber = M(0x161617, { roughness: 0.78 }), alloy = M(0x8d9096, { metalness: 0.85, roughness: 0.3 });
   const wheel = (r, w) => {
@@ -299,6 +308,20 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   return vis;
 }
 
+// decorul castii: culoarea pilotului, dunga alba-neagra, margine neagra jos
+function kartHelmetTex(c) {
+  const key = 'helm' + c; if (KART_TEX[key]) return KART_TEX[key];
+  const hex = '#' + c.toString(16).padStart(6, '0');
+  return (KART_TEX[key] = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = hex; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0.18)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.25)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f2f2f2'; g.fillRect(0, h * 0.3, w, h * 0.06);
+    g.fillStyle = '#111'; g.fillRect(0, h * 0.36, w, h * 0.025);
+    for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#111' : '#f2f2f2'; g.beginPath(); const x = w * (0.1 + k * 0.035); g.moveTo(x, h * 0.42); g.lineTo(x + w * 0.03, h * 0.42); g.lineTo(x + w * 0.012, h * 0.58); g.lineTo(x - w * 0.018, h * 0.58); g.fill(); }
+    g.fillStyle = '#0d0d0e'; g.fillRect(0, h * 0.7, w, h * 0.3);
+  }));
+}
 // manusa: un pumn usor alungit, care strange manerul
 function kartGloveGeo() { const g = new THREE.SphereGeometry(0.045, 12, 10); g.scale(1.15, 1.25, 0.95); return g; }
 

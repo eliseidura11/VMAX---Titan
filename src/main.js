@@ -411,6 +411,7 @@ function gridSlot(k) {
 
 // ---------------- hala
 let BOUNDS;
+const LAMPS = [];   // pozitiile lampilor din tavan (pentru lumina coapta in fx.js)
 {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
@@ -423,7 +424,8 @@ let BOUNDS;
     for (let k = 0; k < 6000; k++) { const v = 18 + Math.random() * 16; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
   floorTex.repeat.set(wx / 10, wz / 10);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.0 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz, Math.ceil(wx / 1.5), Math.ceil(wz / 1.5)), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.0 }));
+  floor.userData.bake = true;
   floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); scene.add(floor);
 
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.9, side: THREE.DoubleSide });
@@ -460,7 +462,7 @@ let BOUNDS;
   for (let z = hz0 + 8; z < hz1 - 4; z += 14) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(wx, 0.7, 0.5), beamMat); b.position.set(cx, HH - 1.2, z); scene.add(b);
     for (let x = hx0 + 10; x < hx1 - 6; x += 15) {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 0.35), lampMat); l.position.set(x, HH - 1.65, z + 2.5); scene.add(l);
+      const l = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 0.35), lampMat); l.position.set(x, HH - 1.65, z + 2.5); scene.add(l); LAMPS.push([x, HH - 1.65, z + 2.5]);
     }
   }
   // stalpii halei (doar unde nu e pista)

@@ -12,6 +12,10 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
   - lămpi și LED-uri care strălucesc (bloom), plus antialiasing;
   - urme de cauciuc care rămân pe pistă la derapaje și frânări, fum fin de cauciuc și scântei când freci parapetul;
   - kartul se înclină în viraje și la frânare, iar pilotul se apleacă;
+  - lumina halei calculată o dată la pornire: pete de lumină sub lămpi, umbră pe pista de jos, sub pod (pe toate nivelurile);
+  - ocluzie ambientală (GTAO), cu umbre de contact sub karturi și la baza parapetelor (Ultra);
+  - efect de lentilă (Înaltă/Ultra): neclaritate la marginile imaginii la viteză mare, aberație cromatică, nuanță de culoare, vignetă, granulație fină;
+  - pilot cu cască lăcuită, vizor fumuriu, dungi, umeri și guler;
   - sunet de motor electric (ca la karturile VMAX) și zgomot de rulare al pneurilor.
 - `assets/rsx2_lod*.glb` – modelul 3D Sodi RSX2 (convertit din FBX-ul pentru Unreal: șasiu, 4 roți, volan, cu texturi), în 3 niveluri de detaliu, ales după calitatea grafică: Medie = 16k triunghiuri, Înaltă = 41k, Ultra = 96k. Culoarea roșie se înlocuiește cu culoarea fiecărui kart, iar „10” de pe bot cu numărul lui. Volanul e cel Tekneex, construit separat. Modelul se încarcă doar de pe site; dacă deschizi `index.html` ca fișier local sau alegi grafica Scăzută, jocul folosește kartul desenat din cod.
 - `src/` – codul sursă. Pentru rebuild: `node build.mjs <cale>/node_modules/three/build/three.module.min.js <cale>/node_modules/peerjs/dist/peerjs.min.js`. Folosește three.js 0.170 și PeerJS 1.5; în același `node_modules` trebuie să fie și `esbuild`, care împachetează post-procesarea din `three/examples`.

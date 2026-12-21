@@ -152,6 +152,87 @@ class Particles {
 }
 
 // ---------------- initializare si aplicarea calitatii
+// ---------------- lumina "coapta" a halei: pete de lumina sub lampi + umbra sub podurile pistei de sus
+// (se calculeaza o singura data, in culorile varfurilor; nu costa nimic in timpul jocului)
+function fxBakeLight() {
+  // grila cu punctele pistei, ca sa gasim repede ce e deasupra unui punct
+  const C = 4, grid = new Map(), key = (x, z) => Math.floor(x / C) + ',' + Math.floor(z / C);
+  for (const p of ROAD_PTS) { const k = key(p[0], p[2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
+  const R = HW + 2.2;
+  const cover = (x, y, z) => {           // 0 = liber, 1 = complet sub pod
+    let best = 1e9;
+    const gx = Math.floor(x / C), gz = Math.floor(z / C), n = Math.ceil(R / C);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+      const arr = grid.get((gx + i) + ',' + (gz + j)); if (!arr) continue;
+      for (const p of arr) { if (p[1] < y + 1.6) continue; const d = Math.hypot(p[0] - x, p[2] - z); if (d < best) best = d; }
+    }
+    return 1 - clamp((best - (HW - 1.2)) / (R - (HW - 1.2)), 0, 1);
+  };
+  const lampAt = (x, y, z) => {          // lumina directa de la lampi (cos/d^2, adica h/d^3)
+    let L = 0;
+    for (const l of LAMPS) { const dx = l[0] - x, dy = l[1] - y, dz = l[2] - z, d2 = dx * dx + dy * dy + dz * dz; L += dy / (d2 * Math.sqrt(d2)); }
+    return L;
+  };
+  // media pe pista, ca sa normalizam
+  let avg = 0; for (let i = 0; i < ROAD_PTS.length; i += 7) avg += lampAt(ROAD_PTS[i][0], ROAD_PTS[i][1], ROAD_PTS[i][2]); avg /= Math.ceil(ROAD_PTS.length / 7);
+  const targets = new Set([MAT.road, MAT.paint, MAT.wall, MAT.wallTop]);
+  const meshes = []; const bad = new Set();
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (targets.has(m) || o.userData.bake) { if (o.isInstancedMesh || !o.geometry.attributes.position) bad.add(m); else meshes.push(o); }
+  });
+  const v = new THREE.Vector3();
+  for (const o of meshes) {
+    if (bad.has(o.material)) continue;
+    o.updateMatrixWorld(true);
+    const pos = o.geometry.attributes.position, n = pos.count;
+    let col = o.geometry.attributes.color;
+    const had = !!col;
+    if (!had) { col = new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3); o.geometry.setAttribute('color', col); }
+    const cache = new Map();
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      const ck = (v.x * 4 | 0) + ',' + (v.y * 4 | 0) + ',' + (v.z * 4 | 0);
+      let f = cache.get(ck);
+      if (f === undefined) {
+        const pool = clamp(0.8 + 0.28 * (lampAt(v.x, v.y, v.z) / avg - 1) * 2.2, 0.7, 1.12);
+        f = pool * (1 - 0.6 * cover(v.x, v.y, v.z));
+        cache.set(ck, f);
+      }
+      col.setXYZ(i, col.getX(i) * f, col.getY(i) * f, col.getZ(i) * f);
+    }
+    col.needsUpdate = true;
+    o.material.vertexColors = true; o.material.needsUpdate = true;
+  }
+}
+
+// ---------------- efect de lentila: neclaritate de viteza la margini, aberatie cromatica, nuanta, vigneta, granulatie
+const FX_LENS = {
+  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSpeed, uTime; uniform vec2 uRes; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec2 c = vUv - 0.5; float r = length(c * vec2(uRes.x / uRes.y, 1.0));
+      float bl = uSpeed * smoothstep(0.22, 0.85, r) * 0.05;          // blur radial doar spre margini
+      float ca = 0.0035 * r * r;                                       // aberatie cromatica a lentilei
+      vec3 col = vec3(0.0);
+      for (int i = 0; i < 8; i++) {
+        float t = float(i) / 7.0, s = 1.0 - bl * t;
+        col.r += texture2D(tDiffuse, 0.5 + c * s * (1.0 + ca)).r;
+        col.g += texture2D(tDiffuse, 0.5 + c * s).g;
+        col.b += texture2D(tDiffuse, 0.5 + c * s * (1.0 - ca)).b;
+      }
+      col /= 8.0;
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col *= mix(vec3(0.95, 0.99, 1.05), vec3(1.05, 1.0, 0.95), smoothstep(0.02, 0.5, lum));   // umbre reci, lumini calde
+      col *= mix(1.0, 0.7, smoothstep(0.42, 1.0, r));                                           // vigneta
+      col += (hash(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.02 * (col + 0.015);           // granulatie fina
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
+
 function fxInit() {
   scene.add(sun.target); G.fx = FX;
   G.fxStep = dt => { for (const k of G.karts) updateKartVisual(k, dt); fxUpdate(dt); };   // pentru teste automate
@@ -167,6 +248,7 @@ function fxInit() {
     if (o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true;
   });
   for (const m of [KLED_W, KLED_R, KLED_DOT]) if (!FX.hdr.some(h => h.m === m)) FX.hdr.push({ m, c: m.color.clone(), k: +m.name.slice(4) });
+  try { fxBakeLight(); } catch (e) { console.warn('lumina coapta', e); }
   fxApply();
 }
 
@@ -204,11 +286,23 @@ function fxApply() {
     FX.composer = new A.EffectComposer(renderer, rt);
     FX.rp = new A.RenderPass(scene, camera); FX.composer.addPass(FX.rp);
     FX.bloom = new A.UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.55, 1.0); FX.composer.addPass(FX.bloom);
+    FX.lens = new A.ShaderPass(FX_LENS); FX.composer.addPass(FX.lens);
     FX.composer.addPass(new A.OutputPass());
-  } else if (!post && FX.composer) { FX.composer.dispose(); FX.composer = null; }
+  } else if (!post && FX.composer) { FX.composer.dispose(); FX.composer = null; FX.gtao = null; }
+  // ocluzie ambientala (umbre de contact in colturi, sub karturi, la baza parapetelor): doar pe Ultra
+  if (FX.composer) {
+    const wantAO = q >= 3 && !!window.THREE_ADDONS.GTAOPass;
+    if (wantAO && !FX.gtao) {
+      FX.gtao = new window.THREE_ADDONS.GTAOPass(scene, camera, innerWidth, innerHeight);
+      FX.gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 16, distanceFallOff: 1 });
+      FX.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+      FX.gtao.blendIntensity = 1;
+      FX.composer.insertPass(FX.gtao, 1);
+    } else if (!wantAO && FX.gtao) { FX.composer.removePass(FX.gtao); FX.gtao.dispose(); FX.gtao = null; }
+  }
   for (const h of FX.hdr) h.m.color.copy(h.c).multiplyScalar(FX.composer ? h.k : 1);
   if (prev >= 0) scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
-  $('vig').classList.toggle('hide', q < 1);
+  $('vig').classList.toggle('hide', q < 1 || !!FX.composer);   // cu post-procesare, vigneta e in efectul de lentila
 }
 
 function fxResize(w, h) {
@@ -223,7 +317,15 @@ function fxPoints(cam, hCss) {
 
 function fxRender(cam) {
   fxPoints(cam, innerHeight);
-  if (FX.composer) { FX.rp.camera = cam; FX.composer.render(); } else renderer.render(scene, cam);
+  if (FX.composer) {
+    FX.rp.camera = cam; if (FX.gtao) FX.gtao.camera = cam;
+    // neclaritatea de viteza creste cu viteza jucatorului (si la boost)
+    const k = G.humans[0] && G.humans[0].kart, racing = G.state === 'race' || G.state === 'finished';
+    const sp = k && racing && !G.paused ? clamp((Math.hypot(k.vx, k.vz) - 9) / 10, 0, 1) * (k.boosting ? 1 : 0.65) : 0;
+    const u = FX.lens.uniforms; u.uSpeed.value += (sp - u.uSpeed.value) * 0.08; u.uTime.value = performance.now() / 1000;
+    renderer.getDrawingBufferSize(u.uRes.value);
+    FX.composer.render();
+  } else renderer.render(scene, cam);
 }
 
 // ---------------- pe fiecare cadru: umbra urmareste jucatorul, kartul se inclina, urme, fum, scantei
