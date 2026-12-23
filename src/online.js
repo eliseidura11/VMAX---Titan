@@ -587,7 +587,7 @@ function netTick(dt) {
     r.x = x; r.z = z; r.y = y; r.h = h;
     r.vx = c.vx; r.vz = c.vz; r.vF = c.vF; r.boosting = !!c.b;
     r.inp = { throttle: 0, brake: 0, steer: c.st || 0, boost: !!c.b };
-    locate(r);
+    physLocate(PW, r);
     r.lap = c.lap; r.sPos = c.sp; r.prevS = c.sp; r.progress = c.lap * LEN + c.sp;
   }
 }

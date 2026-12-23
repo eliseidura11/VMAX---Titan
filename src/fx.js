@@ -263,7 +263,7 @@ function fxApply() {
   MAT.road.normalMap = q >= 1 ? FX.maps.normal : null; MAT.road.normalScale.set(0.4, 0.4);
   MAT.road.roughnessMap = q >= 1 ? FX.maps.rough : null; MAT.road.roughness = q >= 1 ? 1 : 0.86;
   MAT.road.envMapIntensity = 0.9;
-  hemi.intensity = q >= 1 ? 0.7 : 1.15;
+  hemi.intensity = q >= 1 ? 1.05 : 1.5;
   // umbre reale (lampile din tavan: lumina vine aproape de sus)
   const sh = q >= 2;
   renderer.shadowMap.enabled = sh; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -276,7 +276,7 @@ function fxApply() {
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.shadow.radius = q >= 3 ? 4 : 3;
   }
-  sun.intensity = sh ? 1.6 : 1.3;
+  sun.intensity = sh ? 2.1 : 1.6;
   BLOB_MAT.opacity = sh ? 0.55 : 1;
   // post-procesare: bloom pe lampi/LED-uri, culori HDR, MSAA
   const post = q >= 2 && !!window.THREE_ADDONS && renderer.capabilities.isWebGL2;
@@ -387,7 +387,9 @@ function fxKart(k, dt) {
     const [lx, lz, hw] = w < 2 ? REAR[w] : FRONT[w - 2];
     let inten = 0;
     if (live) {
-      if (w < 2) inten = Math.max(clamp((slip - 1.4) / 3, 0, 1) * 0.55, brake ? 0.3 : 0, k.boosting && fwd < 6 ? 0.25 : 0);
+      const sl = k.sl && !k.remote ? k.sl[[3, 2, 1, 0][w]] : -1;      // alunecarea reala a fiecarei roti
+      if (sl >= 0) inten = clamp((sl - 0.9) / 3.2, 0, 1) * (w < 2 ? 0.6 : 0.4);
+      else if (w < 2) inten = Math.max(clamp((slip - 1.4) / 3, 0, 1) * 0.55, brake ? 0.3 : 0, k.boosting && fwd < 6 ? 0.25 : 0);
       else inten = clamp((slip - 3.2) / 3, 0, 1) * 0.35;
     }
     if (inten > 0.02 && FX.q >= 0) {
@@ -401,7 +403,7 @@ function fxKart(k, dt) {
   }
   if (FX.q < 1) return;
   // fum fin de cauciuc cand derapeaza tare
-  const smokeI = clamp((slip - 2.5) / 3, 0, 1);
+  const smokeI = clamp(((k.sq !== undefined && !k.remote ? k.sq : slip) - 2.4) / 3.5, 0, 1);
   st.smoke += dt * smokeI * (FX.q >= 2 ? 26 : 14);
   while (st.smoke >= 1) {
     st.smoke -= 1;
@@ -411,7 +413,7 @@ function fxKart(k, dt) {
       1.2 + Math.random() * 0.8, 0.35, 1.6 + Math.random(), 0.55, 0.55, 0.57, 0.22 * smokeI + 0.06, -0.15, 1.6);
   }
   // scantei la frecarea de parapet
-  const atWall = Math.abs(k.d) >= HW - 0.75 && sp > 4.5;
+  const atWall = k.remote ? Math.abs(k.d) >= HW - 0.75 && sp > 4.5 : k.wallT > 0 && sp > 3;
   const hit = k._fxImpact || 0; k._fxImpact = 0;
   if (atWall || hit > 2) {
     st.spark += dt * (atWall ? sp * 3 : 0) + (hit > 2 ? hit * 3 : 0);

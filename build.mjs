@@ -25,7 +25,7 @@ const addons = (await esbuild.build({
   } }],
 })).outputFiles[0].text;
 const strip = f => readFileSync(join(here, 'src', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('kart.js') + strip('main.js') + strip('fx.js') + strip('online.js') + strip('boot.js') + '\n})();';
+const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('linedata.js') + strip('physics.js') + strip('reflaps.js') + strip('kart.js') + strip('main.js') + strip('ta.js') + strip('look.js') + strip('hud.js') + strip('fx.js') + strip('online.js') + strip('boot.js') + '\n})();';
 if (/<\/script/i.test(three + addons + peer + app)) throw new Error('</script in source');
 const guard = `<script>
 window.__vmaxErr = function (msg) {
@@ -36,7 +36,11 @@ window.__vmaxErr = function (msg) {
 window.addEventListener('error', function (e) { if (!window.__vmaxStarted) window.__vmaxErr('Eroare: ' + (e.message || e)); });
 setTimeout(function () { var l = document.getElementById('loading'); if (l && !l.classList.contains('hide') && !window.__vmaxStarted) window.__vmaxErr('Browserul nu a rulat scriptul jocului.'); }, 6000);
 </script>`;
+// fonturile (OFL) intra in fisier, ca jocul sa arate la fel si offline
+const face = (fam, pkg, w) => ['latin-ext', 'latin'].map(sub => `@font-face{font-family:"${fam}";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${readFileSync(join(nm, '@fontsource', pkg, 'files', `${pkg}-${sub}-${w}-normal.woff2`)).toString('base64')}) format("woff2");${sub === 'latin' ? 'unicode-range:U+0000-00FF,U+0131,U+2010-2027,U+2032-203A,U+2212;' : 'unicode-range:U+0100-02BA,U+1E00-1EFF;'}}`).join('');
+const fonts = face('Saira Condensed', 'saira-condensed', 600) + face('Saira Condensed', 'saira-condensed', 800) + face('Saira', 'saira', 400) + face('Saira', 'saira', 600);
 const html = readFileSync(join(here, 'src', 'index.template.html'), 'utf8')
+  .replace('/*FONTS*/', () => fonts)
   .replace('<!--THREE-->', () => `${guard}\n<script>${three}</script>\n<script>${addons}</script>\n<script>${peer}</script>`)
   .replace('<!--APP-->', () => `<script>\n${app}\n</script>`);
 writeFileSync(join(here, 'index.html'), html);

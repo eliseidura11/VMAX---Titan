@@ -3,7 +3,10 @@
 Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial).
 
 - `index.html` – jocul complet într-un singur fișier. Se deschide în Chrome, Edge sau Firefox și merge offline.
-- Moduri: cursă cu adversari, antrenament cu fantomă, 2 jucători pe ecran împărțit, comenzi tactile (pe telefon: joystick care apare unde pui degetul în jumătatea stângă a ecranului), first person.
+- Moduri: contra cronometru (start lansat, reluare instant cu R, 6 puncte de control, medalii, top 10 local, fantome, provocare prin link), cursă cu adversari, 2 jucători pe ecran împărțit, online. Merge cu tastatură, controller, telefon și volan cu pedale (calibrare în Setări).
+- Clase, ca la pistă: Junior 40 km/h, Adult 60 km/h cu 6 s de boost, VMAX 70 km/h cu boost permanent. VMAX se deblochează cu un tur sub 51,00 s la Adult, pragul de pe vmaxtitan.ro.
+- Fizică (`src/physics.js`): 4 roți, 480 de pași pe secundă, punte spate rigidă, frână doar pe spate, transfer de greutate, aderență mai mare pe linia cauciucată. Timpul se ia exact la trecerea liniei. Masele, puterile și aderența sunt estimări, reglate după pragul de 51 s; se schimbă în `KART_SPECS`.
+- Turul de referință: `node tools/reflap.mjs <cale>/three.module.js adult 600 1 adult.json` (la fel `vmax`, `junior`), apoi `node tools/pack.mjs adult.json vmax.json junior.json`. Refă-l după orice schimbare de fizică: din el ies medaliile, fantoma și ritmul AI-ului.
 - Online 2–10 jucători: unul creează o cameră și primește un cod din 5 cifre, ceilalți intră cu codul (sau cu link-ul de invitație). Doar oameni, fără AI. Gazda e centrul: primește pozițiile tuturor și le trimite mai departe. Legătură directă (WebRTC prin PeerJS) sau, dacă rețeaua o blochează, printr-un releu public MQTT; modul online cere internet, restul jocului merge și offline.
 - Grafică realistă, cu setarea „Grafică” din meniu (Scăzută / Medie / Înaltă / Ultra; pe telefon pornește pe Medie, pe calculator pe Înaltă):
   - reflexii ale halei (lămpile din tavan, banda LED) pe asfalt, pe karturi și pe căști;
@@ -18,5 +21,5 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
   - pilot cu cască lăcuită, vizor fumuriu, dungi, umeri și guler;
   - sunet de motor electric (ca la karturile VMAX) și zgomot de rulare al pneurilor.
 - `assets/rsx2_lod*.glb` – modelul 3D Sodi RSX2 (convertit din FBX-ul pentru Unreal: șasiu, 4 roți, volan, cu texturi), în 3 niveluri de detaliu, ales după calitatea grafică: Medie = 16k triunghiuri, Înaltă = 41k, Ultra = 96k. Culoarea roșie se înlocuiește cu culoarea fiecărui kart, iar „10” de pe bot cu numărul lui. Volanul e cel Tekneex, construit separat. Modelul se încarcă doar de pe site; dacă deschizi `index.html` ca fișier local sau alegi grafica Scăzută, jocul folosește kartul desenat din cod.
-- `src/` – codul sursă. Pentru rebuild: `node build.mjs <cale>/node_modules/three/build/three.module.min.js <cale>/node_modules/peerjs/dist/peerjs.min.js`. Folosește three.js 0.170 și PeerJS 1.5; în același `node_modules` trebuie să fie și `esbuild`, care împachetează post-procesarea din `three/examples`.
+- `src/` – codul sursă. Pentru rebuild: `node build.mjs <cale>/node_modules/three/build/three.module.min.js <cale>/node_modules/peerjs/dist/peerjs.min.js`. Folosește three.js 0.170 și PeerJS 1.5; în același `node_modules` trebuie să fie și `esbuild`, `@fontsource/saira`, `@fontsource/saira-condensed`, care împachetează post-procesarea din `three/examples`.
 - `unreal/` – pista exportată pentru Unreal Engine 5 (`VMAX_Pista.glb`, linia de centru) și pașii de import în `unreal/CITESTE-MA.md`.
