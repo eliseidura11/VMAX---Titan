@@ -6,6 +6,8 @@
 	"Plugins": [
 		{ "Name": "PythonScriptPlugin", "Enabled": true },
 		{ "Name": "EditorScriptingUtilities", "Enabled": true },
+		{ "Name": "Fab", "Enabled": false, "Optional": true },
+		{ "Name": "FabToolset", "Enabled": false, "Optional": true },
 		{ "Name": "VMAXKart", "Enabled": false }
 	]
 }

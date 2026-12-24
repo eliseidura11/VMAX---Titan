@@ -37,7 +37,7 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 
 ## 4. Ce urmează pentru super-realism
 
-1. **Asfaltul:** din *Fab* ia un asfalt Megascans și pune-l în locul lui `M_Asfalt`. E schimbarea care se vede cel mai mult.
+1. **Asfaltul:** pornește pluginul *Fab* (Edit > Plugins; în proiect e oprit, vezi mai jos), apoi ia un asfalt Megascans și pune-l în locul lui `M_Asfalt`. E schimbarea care se vede cel mai mult.
 2. **Lumina:** în Outliner, `VMAX/Lumina`, reglezi „Imagine (expunere, bloom)” și intensitatea lămpilor.
 3. **Decalcomanii:** urme de cauciuc, zgârieturi pe parapeți, praf la margine.
 4. **Pilotul:** materiale de țesătură cu *Cloth shading* pe combinezon.
@@ -53,6 +53,7 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 
 - **VMAX > Verifica proiectul** spune ce lipsește și dacă axele sunt corecte.
 - Trimite-i lui Claude rândurile roșii din *Window > Output Log* sau din fereastra neagră a compilării.
+- **„Missing Modules: Fab, FabToolset”:** instalarea Unreal are pluginul Fab incomplet. Proiectul îl ține oprit, ca să se poată deschide. Ca să-l repari: Epic Games Launcher > Library > cele trei puncte de lângă Launch la 5.9 > *Manage modules and plugins* (sau *Verify*), apoi pornește-l din Edit > Plugins.
 - Imagine prea lentă: *Settings > Engine Scalability > High*. Prea întunecată sau albă: așteaptă shaderele, apoi reglează expunerea.
 - În *Project Settings > Rendering* trebuie să fie pornite **Support Hardware Ray Tracing** și **MegaLights**.
 
