@@ -28,6 +28,7 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
 ### Pilotul 3D și volanul
 - `assets/pilot/`: pilotul VMAX (schelet de 15 oase) și volanul RSX2 cu placă de carbon, în trei niveluri de detaliu, pregătite din modelele Blender cu `tools/pilot/export.py`.
 - `src/pilot.js` le încarcă, le îmbracă și ține mâinile pe mânere când se rotește volanul. Deschis ca fișier local, jocul folosește pilotul sculptat, mai simplu.
+- Vederea din cockpit se reglează din `COCK` (`src/main.js`): poziția ochilor, înclinarea privirii, unghiul camerei și locul umerilor. În cockpit trunchiul e ascuns, iar brațele se întind natural spre volan.
 - Asfaltul e mat, fără oglindire (`ground` din `src/surfaces.js`).
 
 ### Interfața și ghidajul

@@ -137,7 +137,7 @@ function makeDriver(suit, helmetColor) {
 function drvLod(d, l) { if (d.lod === l || !d.pil) return; d.lod = l; for (const k of [0, 1, 2]) for (const o of d.pil.lods[k]) o.visible = k === l; }
 // mainile urmeaza volanul (steerG = coloana, th = unghiul); coatele se rezolva din lungimile bratului
 function drvArms(d, steerG, th) {
-  if (d.pil) { pilotArms(d.pil, steerG, th); return; }
+  if (d.pil) { pilotArms(d.pil, steerG, th, d.fp); return; }
   const [T, dir, pole, E, a, b] = _dv;
   for (const m of d.arms) {
     T.set(0, 0, 0.152 * m.s).applyAxisAngle(_kX, th).applyQuaternion(steerG.quaternion).add(steerG.position);

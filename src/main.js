@@ -953,13 +953,16 @@ function snapCamera(h) {
   const k = h.kart;
   h.cs.h = k.h; const t = camTarget(h); h.cs.pos.copy(t.pos); h.cs.look.copy(t.look);
 }
+// vederea din cockpit: ochii pilotului (metri, fata de kart), cat de jos priveste, unghiul camerei si unde stau umerii cand nu ne vedem trunchiul
+const COCK = G.cock = { x: -0.44, y: 0.872, dip: 0.18, fov: 58, S: [-0.40, 0.60, 0.2], fill: 1.0 };
 function updateCamera(h, dt) {
   const k = h.kart, cs = h.cs, cam = h.cam;
   const cock = h.camMode === 2;
+  if (h.i === 0) { const on = cock && !split(); P_FILL.value = on ? COCK.fill : 0.6; P_AO.value = on ? 0.7 : 0; }           // bratele intinse nu mai ating trunchiul: umbra coapta nu se mai potriveste
   const sp = Math.hypot(k.vx, k.vz);
-  let base = split() ? (cock ? 62 : 44) : (cock ? 82 : 64);
+  let base = split() ? (cock ? 54 : 44) : (cock ? COCK.fov : 64);
   base = portraitFov(base, cam.aspect);
-  cam.fov += (base + (k.boosting ? 6 : 0) + sp * (split() ? 0.15 : 0.25) - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix();
+  cam.fov += (base + (k.boosting ? (cock ? 3 : 6) : 0) + sp * (split() || cock ? 0.1 : 0.25) - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix();
   cs.shake = Math.max(cs.shake * Math.exp(-dt * 6), Math.min(0.35, k.impact * 0.05));
   if (k.impact > 2 && h.i === 0) thump(k.impact);
   k.impact = 0;
@@ -967,8 +970,8 @@ function updateCamera(h, dt) {
   if (cock) {
     k.vis.group.updateMatrixWorld();
     const g = k.vis.group;
-    const p = new THREE.Vector3(-0.42, 0.99, 0).applyMatrix4(g.matrixWorld);   // ochii pilotului
-    const l = new THREE.Vector3(7, -1.45, 0).applyMatrix4(g.matrixWorld);      // privire usor in jos: se vede volanul
+    const p = new THREE.Vector3(COCK.x, COCK.y, 0).applyMatrix4(g.matrixWorld);   // ochii pilotului
+    const l = new THREE.Vector3(COCK.x + 7, COCK.y - 7 * COCK.dip, 0).applyMatrix4(g.matrixWorld);      // privire usor in jos: se vede volanul
     cam.position.copy(p); cam.position.y += sy * 0.3; cam.lookAt(l.x + sx, l.y, l.z);
     cs.h = k.h; cs.pos.copy(p); cs.look.copy(l);
     fxCamera(k, cam, true, dt);
@@ -1153,6 +1156,7 @@ function updateKartVisual(k, dt) {
   for (const w of k.vis.wheels) { w.spin.rotation.z = -k.wheelRot; if (w.front) w.piv.rotation.y = -clamp(k.steerVis, -1.3, 1.3) * 0.36; }
   k.steerW = (k.steerW || 0) + (clamp(k.steerVis, -1.3, 1.3) * 0.64 - (k.steerW || 0)) * (1 - Math.exp(-dt * 15));       // volanul de kart e direct: maini linistite, umeri ficsi
   k.vis.steerSpin.rotation.x = k.steerW;
+  k.vis.drv.fp = k.isPlayer && !split() && G.humans[0] && G.humans[0].kart === k && G.humans[0].camMode === 2 ? COCK : null;
   kartArms(k.vis); { const d2 = camera.position.distanceToSquared(g.position), hi = FX.q >= 2; drvLod(k.vis.drv, hi && d2 < (k.isPlayer ? 120 : 16) ? 0 : d2 < (hi ? 200 : k.isPlayer ? 90 : 0) ? 1 : 2); }
   // flacara albastra de boost
   const on = !!k.boosting;

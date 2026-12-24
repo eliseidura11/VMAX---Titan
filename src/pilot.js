@@ -2,6 +2,7 @@
 // ============================================================ PILOTUL 3D (assets/pilot): modelul lui Elis, cu schelet de 15 oase, plus volanul RSX2
 // Un singur fisier binar cu trei niveluri de detaliu, pregatit de tools/pilot/export.py. Culoarea, rugozitatea si felul materialului
 // stau in varfuri, deci tot pilotul se deseneaza din trei bucati. Pana se incarca (sau din fisier local) ramane pilotul sculptat.
+const P_FILL = { value: 0.5 }, P_AO = { value: 0 };                                           // lumina de umplere pe pilot si volan; mai tare in cockpit
 const PILOT = { data: null, busy: false, mats: {}, tex: null };
 function pilotLoad() {
   if (PILOT.data || PILOT.busy || (location.protocol === 'file:' && !window.__PILOT)) return; PILOT.busy = true;
@@ -15,11 +16,24 @@ function pilotLoad() {
       for (let i = 0; i < c; i++) { C[i * 4] = col[i * 3]; C[i * 4 + 1] = col[i * 3 + 1]; C[i * 4 + 2] = col[i * 3 + 2]; C[i * 4 + 3] = r[i]; K[i * 4] = me[i]; K[i * 4 + 1] = kd[i] * 16; K[i * 4 + 2] = ao[i]; }
       const at = (n, a, s, z = true) => g.setAttribute(n, new THREE.BufferAttribute(a, s, z));
       at('position', p, 3, false); at('normal', A(Int8Array, 'n', 3), 3); at('uv', u, 2, false); at('aC', C, 4); at('aK', K, 4);
-      if (m.o.j !== undefined) { at('skinIndex', A(Uint8Array, 'j', 4), 4, false); at('skinWeight', A(Uint8Array, 'w', 4), 4); }
+      if (m.o.j !== undefined) { const j = A(Uint8Array, 'j', 4), w = A(Uint8Array, 'w', 4); if (m.n === 'limbs') pilotElbows(J.bones, p, j, w); at('skinIndex', j, 4, false); at('skinWeight', w, 4); }
       g.setIndex(new THREE.BufferAttribute(m.w32 ? new Uint32Array(b, o0 + m.i, m.t) : new Uint16Array(b, o0 + m.i, m.t), 1)); g.computeBoundingSphere(); (D.geo[m.n] ||= [])[m.l] = g;
     }
     return pilotTextures().then(() => { PILOT.data = D; for (const vis of RSX2.list) pilotAttach(vis); });
   }).catch(e => { console.warn('Pilotul 3D nu s-a incarcat', e); PILOT.busy = false; });
+}
+// la cot, trecerea dintre brat si antebrat se face treptat, dupa planul care imparte unghiul; altfel, cu bratul intins, maneca face un prag
+function pilotElbows(bones, p, j, w) {
+  const V = a => new THREE.Vector3(...a);
+  for (const q of ['L', 'R']) {
+    const ia = bones.findIndex(b => b.n === 'Arm.' + q), jf = bones.findIndex(b => b.n === 'Forearm.' + q), E = V(bones[jf].h), n = V(bones[jf].h).sub(V(bones[ia].h)).normalize().add(V(bones[jf].t).sub(E).normalize()).normalize();
+    for (let i = 0; i < p.length / 3; i++) {
+      const x = p[i * 3] - E.x, y = p[i * 3 + 1] - E.y, z = p[i * 3 + 2] - E.z, d = Math.hypot(x, y, z); if (d > 0.13) continue;
+      let arm = 0; for (let k = 0; k < 4; k++) if (j[i * 4 + k] === ia || j[i * 4 + k] === jf) arm += w[i * 4 + k]; if (arm < 200) continue;
+      const t = x * n.x + y * n.y + z * n.z, s = lim(t / 0.105 + 0.5, 0, 1), f = Math.round(s * s * (3 - 2 * s) * 255);
+      j[i * 4] = ia; j[i * 4 + 1] = jf; w[i * 4] = 255 - f; w[i * 4 + 1] = f; w[i * 4 + 2] = w[i * 4 + 3] = 0;
+    }
+  }
 }
 function pilotTextures() {
   const T = PILOT.tex = {}, one = (k, f, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load(window.__PILOT_TEX ? window.__PILOT_TEX[f] : 'assets/pilot/' + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAX_ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; T[k] = { value: t }; ok(); }, undefined, no));
@@ -32,9 +46,9 @@ function pilotMat(kind, color, ghost) {
   if (ghost) { m.transparent = true; m.opacity = 0.32; m.depthWrite = false; m.side = THREE.FrontSide; }
   const hc = { value: new THREE.Color(color ?? 0xffffff) };
   return (PILOT.mats[key] = patchMat(m, 'pilot' + kind, sh => {
-    Object.assign(sh.uniforms, PILOT.tex, { uHel: hc, uGrime: PHOTO.grime });
+    Object.assign(sh.uniforms, PILOT.tex, { uHel: hc, uGrime: PHOTO.grime, uFill: P_FILL, uAo: P_AO });
     sh.vertexShader = 'attribute vec4 aC, aK; varying vec4 vC; varying vec3 vK; varying vec2 vU; varying vec3 vObjP, vObjN; varying mat3 vN3;\n' + sh.vertexShader.replace('#include <begin_vertex>', GL_OBJ_V[1] + '\nvC = vec4(pow(aC.rgb, vec3(2.2)), aC.a); vK = vec3(aK.x, aK.y * 15.9375, aK.z); vU = uv;');
-    sh.fragmentShader = `uniform sampler2D uTw, uTwN, uTwR, uWv, uMk, uMkN, uGrime; uniform vec3 uHel; varying vec4 vC; varying vec3 vK; varying vec2 vU; varying vec3 vObjP, vObjN; varying mat3 vN3;
+    sh.fragmentShader = `uniform sampler2D uTw, uTwN, uTwR, uWv, uMk, uMkN, uGrime; uniform float uFill, uAo; uniform vec3 uHel; varying vec4 vC; varying vec3 vK; varying vec2 vU; varying vec3 vObjP, vObjN; varying mat3 vN3;
       vec3 gT; float gRo, gMe, gCoat, gCloth;
       ` + sh.fragmentShader
       .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + GL_PHOTO + `
@@ -49,15 +63,18 @@ function pilotMat(kind, color, ghost) {
         else if (k == 3) { c = textureGrad(uMk, vU, gx, gy).rgb; gCoat = ${coat ? '1.0' : '0.0'}; ${coat ? 'if (c.r > 0.5 && c.g > 0.5) c = uHel;' : ''} }
         else if (k == 4) { c = uHel; gCoat = 1.0; }
         else if (k == 6) { gCoat = 1.0; }
-        else if (k == 7) { c = textureGrad(uMk, vU, gx, gy).rgb; gT = textureGrad(uMkN, vU, gx, gy).xyz * 2.0 - 1.0; c *= 1.5; gRo = 0.46; gCoat = 0.55; }
-        c = max(c, vec3(0.013, 0.013, 0.014));                               // nici cauciucul negru nu inghite toata lumina
+        else if (k == 7) { c = textureGrad(uMk, vU, gx, gy).rgb; gT = textureGrad(uMkN, vU, gx, gy).xyz * 2.0 - 1.0; c *= 1.6; gRo = 0.42; gCoat = 0.55; }
+        c = max(c, vec3(0.0135, 0.0135, 0.0145)); if (k == 1 || k == 2) gT.xy *= 1.7;                               // nici cauciucul negru nu inghite toata lumina
         vec4 D = P4(uGrime, vObjP * 2.2, normalize(vObjN + vec3(0.0, 1e-4, 0.0))); float dirt = clamp(1.0 - D.x, 0.0, 1.0);
         c *= mix(1.0, clamp(D.x, 0.5, 1.05), gCloth > 0.0 ? 0.35 : 0.22); gRo = clamp(gRo + dirt * 0.25, 0.06, 1.0); gCoat *= 1.0 - dirt * 0.6; diffuseColor.rgb = c * ${coat ? '0.80' : '0.92'}; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRo;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMe;')
-      .replace('#include <normal_fragment_maps>', 'if (gT.z < 0.9999) normal = tang(normal, normalize(gT)) ;')
+      .replace('#include <normal_fragment_maps>', `${kind === 'suit' ? 'if (uAo > 0.0) { float el = 1.0 - smoothstep(0.045, 0.11, distance(vec3(vObjP.xy, abs(vObjP.z)), vec3(-0.111, 0.51, 0.317))); if (el > 0.0) normal = normalize(mix(normal, normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition))), el * 0.85)); }' : ''} if (gT.z < 0.9999) normal = tang(normal, normalize(gT));`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= gCoat;\n#endif')
-      .replace('#include <aomap_fragment>', `{ float a = sqrt(clamp(vK.z, 0.0, 1.0)), ai = mix(${kind === 'wheel' ? '0.5' : '0.28'}, 1.0, a), ad = mix(${kind === 'wheel' ? '0.65' : '0.45'}, 1.0, smoothstep(0.05, 0.6, a)), nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      .replace('#include <aomap_fragment>', `{ float a = sqrt(clamp(vK.z, 0.0, 1.0)), ai = mix(${kind === 'wheel' ? '0.5' : '0.28'}, 1.0, a), ad = mix(${kind === 'wheel' ? '0.65' : '0.45'}, 1.0, smoothstep(0.05, 0.6, a)), nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); ad = mix(ad, 1.0, uAo); ai = mix(ai, 1.0, uAo);
         reflectedLight.directDiffuse *= ad * (1.0 + gCloth * 0.55 * pow(1.0 - nv, 3.0)); reflectedLight.indirectDiffuse *= ai * (1.0 + gCloth * 0.8 * pow(1.0 - nv, 3.0)); reflectedLight.directSpecular *= ad; reflectedLight.indirectSpecular *= ai * ai;
+        // o lumina moale, de sus si din fata camerei: formele se citesc si pe negru
+        if (vK.y < 3.5 || vK.y > 6.5) { vec3 L1 = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz + vec3(-0.35, 0.25, 0.55)), V1 = normalize(vViewPosition); float nl = max(dot(normal, L1), 0.0), sp = pow(max(dot(normal, normalize(L1 + V1)), 0.0), mix(60.0, 8.0, gRo));
+          reflectedLight.directDiffuse += diffuseColor.rgb * uFill * ad * (0.10 + 1.05 * nl * nl); reflectedLight.directSpecular += vec3(0.075) * uFill * ad * sp * (1.15 - gRo); }
         #ifdef USE_CLEARCOAT
           clearcoatSpecularDirect *= gCoat * ad; clearcoatSpecularIndirect *= gCoat * ai;
         #endif
@@ -89,17 +106,24 @@ function pilotWheel(vis, c) {
   for (const l of [0, 1, 2]) { const o = new THREE.Mesh(D.geo.wheel[l], m); o.quaternion.copy(c.steerG.quaternion).invert(); o.castShadow = !vis.ghost; c.steerSpin.add(o); d.pil.lods[l].push(o); o.visible = l === d.lod; }
 }
 const _pq = new THREE.Quaternion(), _pv = Array.from({ length: 7 }, () => new THREE.Vector3());
+// orientarea unui os de la p la q, cu normala planului (umar S, palma H, cot E)
+const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3();
+function pilotBasis(p, q, S, H, E) { _bx.subVectors(q, p).normalize(); _by.subVectors(E, S); _bz.subVectors(H, S); _by.cross(_bz).normalize(); _bz.crossVectors(_bx, _by).normalize(); _by.crossVectors(_bz, _bx); return _bq.setFromRotationMatrix(_bm.makeBasis(_bx, _by, _bz)); }
 // palmele raman prinse de manere si se rotesc cu volanul; coatele ies in afara, umerii stau pe loc
-function pilotArms(P, steerG, th) {
-  const [T, dir, pole, E, a, b] = _pv; _pq.setFromAxisAngle(_pA, th);
+// fp = vederea din cockpit: umerii stau in spatele camerei, bratele vin intinse de jos, coatele cad in jos, nu in lateral
+function pilotArms(P, steerG, th, fp) {
+  const [T, dir, pole, E, a, b, Sh] = _pv; _pq.setFromAxisAngle(_pA, th);
   for (const m of P.arms) {
+    const sg = Math.sign(m.S.z); if (fp) Sh.set(fp.S[0], fp.S[1], fp.S[2] * sg); else Sh.copy(m.S);
     T.subVectors(m.H, steerG.position).applyQuaternion(_pq).add(steerG.position);
-    const Lu = m.S.distanceTo(m.E), Lf = m.E.distanceTo(m.H); dir.subVectors(T, m.S); const D = dir.length(); dir.multiplyScalar(1 / D); const Dc = Math.min(D, (Lu + Lf) * 0.995);
-    pole.subVectors(m.E, m.S); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
-    const x = (Lu * Lu - Lf * Lf + Dc * Dc) / (2 * Dc), h = Math.sqrt(Math.max(0, Lu * Lu - x * x)); E.copy(m.S).addScaledVector(dir, x).addScaledVector(pole, h);
+    const Lu = m.S.distanceTo(m.E), Lf = m.E.distanceTo(m.H); dir.subVectors(T, Sh); const D = dir.length(); dir.multiplyScalar(1 / D); const Dc = Math.min(D, (Lu + Lf) * 0.995);
+    if (fp) pole.set(0, -0.75, 0.65 * sg); else pole.subVectors(m.E, m.S); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    const x = (Lu * Lu - Lf * Lf + Dc * Dc) / (2 * Dc), h = Math.sqrt(Math.max(0, Lu * Lu - x * x)); E.copy(Sh).addScaledVector(dir, x).addScaledVector(pole, h);
     const B = P.bones, [u, f, w] = m.b;
-    B[u].quaternion.setFromUnitVectors(a.subVectors(m.E, m.S).normalize(), b.subVectors(E, m.S).normalize());
-    B[f].position.copy(E); B[f].quaternion.setFromUnitVectors(a.subVectors(m.H, m.E).normalize(), b.subVectors(T, E).normalize());
+    // bratul si antebratul se rotesc impreuna cu planul in care se indoaie cotul, ca maneca sa nu se rasuceasca
+    m.r ||= [pilotBasis(m.S, m.E, m.S, m.H, m.E).clone().invert(), pilotBasis(m.E, m.H, m.S, m.H, m.E).clone().invert()];
+    B[u].position.copy(Sh); B[u].quaternion.copy(pilotBasis(Sh, E, Sh, T, E)).multiply(m.r[0]);
+    B[f].position.copy(E); B[f].quaternion.copy(pilotBasis(E, T, Sh, T, E)).multiply(m.r[1]);
     B[w].position.copy(T); B[w].quaternion.copy(_pq);
   }
 }
