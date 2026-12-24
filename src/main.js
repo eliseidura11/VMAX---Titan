@@ -148,7 +148,7 @@ const MAT = {
   wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, side: THREE.DoubleSide }),
   wallTop: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.6, side: THREE.DoubleSide }),
   glass: new THREE.MeshStandardMaterial({ color: 0xaac4dd, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }),
-  bumper: new THREE.MeshStandardMaterial({ color: 0xd00a0a, roughness: 0.4, emissive: 0x220000 }),
+  bumper: new THREE.MeshStandardMaterial({ color: 0xe01410, roughness: 0.32, metalness: 0.25, emissive: 0x300302, side: THREE.DoubleSide }),
   post: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.5, roughness: 0.4 }),
   deck: new THREE.MeshStandardMaterial({ color: 0x1d1d22, roughness: 0.8, side: THREE.DoubleSide }),
   underLight: new THREE.MeshBasicMaterial({ color: 0xf4f6ff }),
@@ -165,6 +165,24 @@ function nearLowerRoad(x, z, r, maxY = 1.0) {
 function nearAnyRoad(x, z, r) {
   for (const p of ROAD_PTS) if ((p[0] - x) ** 2 + (p[2] - z) ** 2 < r * r) return true;
   return false;
+}
+
+// arc elicoidal real (sarma rasucita), prins intre doua talere, ca arcurile din spatele parapetilor de la pista
+function springGeo() {
+  const low = matchMedia('(pointer: coarse)').matches, turns = 5.5, R = 0.115, L = 0.46, seg = low ? 44 : 72, rad = low ? 4 : 6, r = 0.019;
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg, e = Math.min(1, t / 0.09, (1 - t) / 0.09), a = t * turns * 2 * Math.PI, z = -L / 2 + r + (L - 2 * r) * (e < 1 ? (t < 0.5 ? t * t / 0.18 : 1 - (1 - t) ** 2 / 0.18) : t);
+    const cx = Math.cos(a), cy = Math.sin(a);
+    for (let j = 0; j <= rad; j++) {
+      const b = j / rad * 2 * Math.PI, n = Math.cos(b), m = Math.sin(b);
+      pos.push(cx * (R + r * n), cy * (R + r * n), z + r * m); nor.push(cx * n, cy * n, m); uv.push(0, 0);
+      if (i < seg && j < rad) { const q = i * (rad + 1) + j; idx.push(q, q + 1, q + rad + 1, q + 1, q + rad + 2, q + rad + 1); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
 }
 
 function buildLane(SS, closed) {
@@ -254,10 +272,14 @@ function buildLane(SS, closed) {
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     if (bumpers.length) {
-      const bGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.44, 12); bGeo.rotateX(Math.PI / 2);   // axa perpendiculara pe pista
+      const bGeo = springGeo();                                      // arc spiral, cu axa perpendiculara pe pista
       const bm = new THREE.InstancedMesh(bGeo, MAT.bumper, bumpers.length);
       bumpers.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); bm.setMatrixAt(k, m4); });
       grp.add(bm);
+      for (const e of [-1, 1]) {                                     // talerele de la capete
+        const pGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.022, 14); pGeo.rotateX(Math.PI / 2); pGeo.translate(0, 0, e * 0.228);
+        const pl = new THREE.InstancedMesh(pGeo, MAT.post, bumpers.length); pl.instanceMatrix = bm.instanceMatrix; grp.add(pl);
+      }
       const aGeo = new THREE.BoxGeometry(0.14, 0.9, 0.14);
       const am = new THREE.InstancedMesh(aGeo, MAT.post, anchors.length);
       anchors.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); am.setMatrixAt(k, m4); });
@@ -702,7 +724,7 @@ function updateAudio(k) {
 // ============================================================ stare joc
 const G = {
   remotes: [],
-  opts: { mode: 'practice', cls: 'adult', kart: 'rsx2', laps: 5, opp: 7, diff: 1, players: 1, ghost: 1, cam: 0, boostMode: 'normal', assist: 1, line: 0 },
+  opts: { mode: 'practice', cls: 'adult', kart: 'rsx2', laps: 5, opp: 7, diff: 1, players: 1, ghost: 1, cam: 0, boostMode: 'normal', assist: 1, line: 1 },
   state: 'menu', karts: [], humans: [], player: null, time: 0, raceStart: 0, cd: 0, goAt: 0,
   camModes: [0, 0], paused: false, finishOrder: [], resultsAt: 0, touch: false,
 };
@@ -744,7 +766,7 @@ function startRace() {
   const humanSlots = [m, m + 1].slice(0, nH);
   const freeSlots = [...Array(total).keys()].filter(sl => !humanSlots.includes(sl));
   // AI-ul conduce cu linia si ritmul turului de referinta, doar mai incet: 1 = perfect
-  const pace = [[0.74, 0.8], [0.84, 0.89], [0.905, 0.935]][o.diff], ref = REF_LAPS[clsNow()];
+  const pace = [[0.61, 0.67], [0.715, 0.775], [0.82, 0.89]][o.diff], ref = REF_LAPS[clsNow()];
   const line = physSpread(N, ref.e, -(HW - 0.95), HW - 0.95), pm = physSpread(N, ref.p, 0.5, 1.6);
   const mkProf = b => physProfile(PW, spec, line, b, 1).map((v, i) => Math.min(b ? spec.vboost + 1 : spec.vmax + 1, v * pm[i]));
   const prof = mkProf(false), profB = mkProf(true);
@@ -909,8 +931,8 @@ function humanInput(h, dt) {
   }
   if (boost && brk < 0.5) thr = 1;   // boost-ul accelereaza singur
   // tastatura: volanul se misca cu viteza constanta, deci o apasare scurta inseamna o corectie mica
-  if (analog) h.steerSm += (steer - h.steerSm) * Math.min(1, dt * 16);
-  else { const back = steer === 0 || steer * h.steerSm < 0, rate = (back ? 8 : 4.4) * dt; h.steerSm += clamp(steer - h.steerSm, -rate, rate); }
+  if (analog) h.steerSm += (steer - h.steerSm) * Math.min(1, dt * 22);
+  else { const back = steer === 0 || steer * h.steerSm < 0, rate = (back ? 11 : 6.5) * dt; h.steerSm += clamp(steer - h.steerSm, -rate, rate); }
   h.brkSm = brk > (h.brkSm || 0) ? Math.min(brk, (h.brkSm || 0) + dt * 9) : brk;
   return { throttle: thr, brake: h.brkSm, steer: h.steerSm, boost, assist: G.opts.assist === 1 };
 }

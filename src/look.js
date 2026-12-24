@@ -72,22 +72,43 @@ function screenDraw() {
   LOOK.screen.needsUpdate = true;
 }
 
-// ---------------- linia ajutatoare: verde = accelerezi, galben = ridici piciorul, rosu = franezi
+// ---------------- linia ajutatoare: sageti pe asfalt, calculate pentru viteza TA de acum, plus un cuvant pe ecran
+// verde = accelerezi, galben = ridici piciorul de pe gaz, rosu = franezi
+const AID = { step: 3, n: 26, cue: '', cueT: 0 };
 function lineAid() {
-  const on = !!G.opts.line && G.player && !split(), key = clsNow();
-  if (LOOK.line && LOOK.lineKey !== key) { scene.remove(LOOK.line); LOOK.line.geometry.dispose(); LOOK.line = null; }
+  const on = !!G.opts.line && G.player && !split();
   if (on && !LOOK.line) {
-    const prof = physProfile(PW, G.player.spec, PW.line, vmaxMode(), 0.95), qb = new QB(), tmp = new Float32Array(N);
-    for (let i = 0; i < N; i++) tmp[i] = (prof[(i + 6) % N] ** 2 - prof[i] ** 2) / (12 * DS);
-    for (let i = 0; i < N; i++) {
-      if (Math.floor(i * DS / 0.5) % 2) continue;
-      const a = PW.line[i], b = PW.line[(i + 1) % N], q = tmp[i], c = q < -2 ? [1, 0.12, 0.08] : q < -0.35 ? [1, 0.72, 0.1] : [0.15, 0.85, 0.42];
-      qb.quad(P(i, a - 0.09, 0.052), P(i, a + 0.09, 0.052), P(i + 1, b + 0.09, 0.052), P(i + 1, b - 0.09, 0.052), undefined, c);
-    }
-    LOOK.line = qb.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, side: THREE.DoubleSide }));
-    LOOK.line.renderOrder = 2; LOOK.lineKey = key; scene.add(LOOK.line);
+    const g = new THREE.BufferGeometry(), v = AID.n * 12;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(v * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    LOOK.line = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, side: THREE.DoubleSide }));
+    LOOK.line.frustumCulled = false; LOOK.line.renderOrder = 2; scene.add(LOOK.line);
   }
+  if (on && LOOK.lineKey !== clsNow()) { LOOK.lineKey = clsNow(); AID.prof = physProfile(PW, G.player.spec, PW.line, vmaxMode(), 0.84); }
   if (LOOK.line) LOOK.line.visible = !!on;
+  if (!on) $('cue').className = 'hide';
+}
+function aidUpdate(dt) {
+  if (!LOOK.line || !LOOK.line.visible) return;
+  const k = G.player, live = G.state === 'race' && k && !k.finished && !G.paused; LOOK.line.visible = true;
+  if (!live) { $('cue').className = 'hide'; return; }
+  const pa = LOOK.line.geometry.attributes.position, ca = LOOK.line.geometry.attributes.color, prof = AID.prof, BR = 5.2;
+  // cat de tare ar trebui sa incetinesti din punctul i, la viteza v, ca sa prinzi toate virajele din fata
+  const need = (i, v) => { let m = 0; for (let o = 2; o < 72; o += 3) { const p = prof[(i + o) % N]; const q = v - 0.7; if (p < q) m = Math.max(m, (q * q - p * p) / (2 * Math.max(3, o * DS))); } return m; };
+  let v = Math.max(3, k.vF || 0); const i0 = Math.ceil((k.idx + Math.round((1.6 + v * 0.1) / DS)) / AID.step) * AID.step; let now = need(k.idx + Math.round(v * 0.12 / DS), v);
+  for (let q = 0; q < AID.n; q++) {
+    const i = (i0 + q * AID.step) % N, a = need(i, v), c = a > 3.4 ? [1, 0.1, 0.06] : a > 1.1 ? [1, 0.7, 0.05] : [0.1, 0.9, 0.42];
+    v = Math.sqrt(Math.max(9, v * v + 2 * (a > 3.4 ? -BR : a > 1.1 ? -1.4 : v < k.spec.vmax ? 2.6 : 0) * AID.step * DS));
+    const d = PW.line[i], w = 0.3, f = 1.1, al = 0.85 * Math.min(1, (AID.n - q) / 7);
+    // sageata: doua brate care se unesc in fata
+    const A = P(i, d - w, 0.055), B = P((i + 1) % N, d, 0.055), C = P(i, d + w, 0.055), s = S[i], bk = p => [p[0] - s.tx * f * 0.35, p[1] - s.slope * f * 0.35, p[2] - s.tz * f * 0.35];
+    const tri = [A, B, bk(B), A, bk(B), bk(A), C, bk(B), B, C, bk(C), bk(B)];
+    tri.forEach((p, j) => { pa.setXYZ(q * 12 + j, p[0], p[1], p[2]); ca.setXYZW(q * 12 + j, c[0], c[1], c[2], al); });
+  }
+  pa.needsUpdate = ca.needsUpdate = true;
+  const cue = now > 3.4 ? 'brk' : now > 1.1 ? 'lift' : 'go';
+  if (cue !== AID.cue) { AID.cueT += dt; if (AID.cueT > (cue === 'brk' ? 0.03 : 0.12)) { AID.cue = cue; AID.cueT = 0; } } else AID.cueT = 0;
+  $('cue').className = AID.cue; setT($('cue'), { brk: 'Frânează', lift: 'Ia piciorul de pe gaz', go: 'Accelerează' }[AID.cue] || '');
 }
 
 // ---------------- conuri de lumina sub lampi (aerul din hala), foarte discrete
@@ -104,6 +125,7 @@ const HAZE = (() => {
 })();
 
 function lookUpdate(dt) {
+  aidUpdate(dt);
   LOOK.sT -= dt; if (LOOK.sT <= 0) { LOOK.sT = 0.08; screenDraw(); }
   HAZE.visible = FX.q >= 2;
 }

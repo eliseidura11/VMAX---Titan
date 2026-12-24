@@ -14,15 +14,16 @@ const PG = 9.81;
 // Masele si puterile sunt estimari pentru karturi electrice de inchiriat, reglate dupa pragul real de 51 s.
 export const KART_SPECS = {
   rsx2: { name: 'Sodi RSX2', vmax: 60 / 3.6, vboost: 70 / 3.6, boost: 6, main: 0xd40d12, accent: 0xffffff, num: '10',
-    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1180, P: 10500, FmaxB: 1500, PB: 17500, brake: 2200, mu: 1.53 },
+    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1180, P: 10500, FmaxB: 1500, PB: 17500, brake: 2200, mu: 1.95 },
   lrx: { name: 'Sodi LRX', vmax: 40 / 3.6, vboost: 40 / 3.6, boost: 0, main: 0xd7e400, accent: 0x111111, num: '96',
-    m: 178, h: 0.25, L: 0.98, wf: 0.42, tf: 0.95, tr: 1.05, Iz: 18, Fmax: 640, P: 4800, FmaxB: 640, PB: 4800, brake: 1500, mu: 1.46 },
+    m: 178, h: 0.25, L: 0.98, wf: 0.42, tf: 0.95, tr: 1.05, Iz: 18, Fmax: 640, P: 4800, FmaxB: 640, PB: 4800, brake: 1500, mu: 1.86 },
 };
 const WHEEL_R = 0.137, AXLE_I = 0.62;
-const TYRE_C = 1.45, TYRE_PEAK = 0.105, TYRE_B = Math.tan(Math.PI / 2 / TYRE_C) / TYRE_PEAK;
+const AST_G = 0.88, AST_K = 14, BRK_CAP = 0.66;
+const TYRE_C = 1.4, TYRE_PEAK = 0.105, TYRE_B = Math.tan(Math.PI / 2 / TYRE_C) / TYRE_PEAK;
 const LOAD_SENS = 0.16;                // cat scade aderenta cand o roata e supraincarcata
 const ROLL_FRONT = 0.56;               // cat din transferul lateral il duce puntea din fata
-const JACK = 520;                      // N mutati de caster pe diagonala la 1 rad de volan
+const JACK = 290;                      // N mutati de caster pe diagonala la 1 rad de volan
 export const STEER_MAX = 0.5;
 
 // curba pneului: urca pana la 6 grade de alunecare, apoi pierde treptat din aderenta
@@ -75,7 +76,7 @@ function surfMu(W, i, d) {
 
 // cat volan are sens la viteza asta (pentru tastatura, telefon si controller; volanul adevarat merge direct)
 export function steerLimit(spec, v) {
-  return Math.min(STEER_MAX, spec.L * spec.mu * PG / Math.max(9, v * v) + TYRE_PEAK * 1.35);
+  return Math.min(STEER_MAX, spec.L * spec.mu * PG / Math.max(9, v * v) + TYRE_PEAK * 1.12);
 }
 
 // inp: { throttle, brake, steer (-1..1), boost, raw (volan adevarat), assist }
@@ -87,8 +88,7 @@ export function physStep(W, k, inp, dt, unlimited) {
     const s = W.S[k.idx], spd = Math.hypot(u, v), brk = inp.brake > 0.02 ? inp.brake : 0;
     // ---- volan
     let dt0 = inp.steer * (inp.raw ? STEER_MAX : steerLimit(sp, spd));
-    if (inp.assist && u > 3) dt0 += Math.max(-0.12, Math.min(0.12, -Math.atan2(v - r * sp.L * sp.wf, u) * -0.35 * Math.min(1, Math.abs(v - r * sp.L * sp.wf) / 1.2)));
-    k.delta += Math.max(-7 * h, Math.min(7 * h, dt0 - k.delta));    // mainile nu se misca instantaneu
+    k.delta += Math.max(-11 * h, Math.min(11 * h, dt0 - k.delta));    // mainile nu se misca instantaneu
     const dl = k.delta, cd = Math.cos(dl), sd = Math.sin(dl);
     // ---- sarcina pe roti: 0 fata-stanga, 1 fata-dreapta, 2 spate-stanga, 3 spate-dreapta (dreapta = +lateral)
     const gz = Math.max(2.5, PG + W.vcurv[k.idx] * u * u), Wt = sp.m * gz;
@@ -132,13 +132,18 @@ export function physStep(W, k, inp, dt, unlimited) {
     if (brk && u < 0.6) drive = -brk * 330 * Math.max(0, 1 + wv / 2.6);   // marsarier incet
     k.w += (axleT + drive * WHEEL_R) / AXLE_I * h;
     if (brk && u >= 0.6) {
-      let bf = brk * sp.brake; if (inp.assist) bf = Math.min(bf, rearCap * 0.93);
+      let bf = brk * Math.min(sp.brake, sp.mu * R * BRK_CAP); if (inp.assist) bf = Math.min(bf, rearCap * 0.93);
       const dw = bf * WHEEL_R / AXLE_I * h; k.w = Math.abs(k.w) <= dw ? 0 : k.w - Math.sign(k.w) * dw;
     }
     // ---- sasiu
     Fx -= 0.42 * u * Math.abs(u) + sp.m * PG * 0.009 * Math.sign(u) * Math.min(1, Math.abs(u) * 2);
     const gs = -PG * s.slope, gu = gs * (ch * s.tx + sh * s.tz), gv = gs * (-sh * s.tx + ch * s.tz);
-    if (inp.assist && spd > 4) Mz -= sp.Iz * 1.5 * Math.max(-3, Math.min(3, r - u * Math.tan(dl) / sp.L * 0.9)) * (Math.abs(r) > Math.abs(u * Math.tan(dl) / sp.L) ? 1 : 0);
+    if (inp.assist && u > 1.5) {                                    // rotirea urmeaza volanul, in limita aderentei
+      const lim = sp.mu * AST_G * PG / Math.max(3, u), want = Math.max(-lim, Math.min(lim, u * Math.tan(inp.steer * (inp.raw ? STEER_MAX : steerLimit(sp, spd))) / sp.L));
+      Mz += sp.Iz * Math.max(-34, Math.min(34, (want - r) * AST_K));
+      Fy -= sp.m * Math.max(-4, Math.min(4, (v - r * Lr) * 3));     // spatele nu fuge de tot
+      if (brk && u > 1) Fx -= brk * sp.m * 2.6;                     // si putina frana pe fata
+    }
     const ax = Fx / sp.m, ay = Fy / sp.m, f = Math.min(1, h * 26);  // transferul de greutate are nevoie de ~40 ms
     k.ax += (ax - k.ax) * f; k.ay += (ay - k.ay) * f;
     const au = ax + gu, av = ay + gv;

@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #boostWrap div:first-child{display:flex;justify-content:space-between}#boostBar{height:8px;background:rgba(255,255,255,.18);margin-top:3px;overflow:hidden}
 #boostFill{height:100%;background:var(--titan);transform-origin:right}#boostWrap.on #boostBar{box-shadow:0 0 14px var(--titan)}
 #mapWrap{position:absolute;left:calc(14px + var(--sl));bottom:calc(12px + var(--sb));opacity:.92}#minimap{display:block}
+#cue{position:absolute;left:50%;bottom:calc(52px + var(--sb));transform:translateX(-50%);font-weight:800;font-size:30px;line-height:1;padding:7px 16px 8px;border-radius:3px;color:#0a0c0d;text-shadow:none;white-space:nowrap}#cue.go{background:var(--pb)}#cue.lift{background:var(--slow)}#cue.brk{background:var(--red2);color:#fff}body.touch #cue{bottom:calc(96px + var(--sb));font-size:20px;padding:5px 11px 6px}#hud.split #cue{display:none}
 #lights{position:absolute;top:19%;left:50%;transform:translateX(-50%);display:flex;gap:12px;background:#0b0c0d;padding:13px 16px;border-radius:6px}
 #lights i{width:44px;height:44px;border-radius:50%;background:#2a0400;display:block}#lights i.on{background:#ff2a12;box-shadow:0 0 26px #ff2a12}
 #msg{position:absolute;top:33%;width:100%;text-align:center;font-weight:800;font-size:66px;line-height:1;text-wrap:balance}#msg.warn{color:var(--slow);font-size:48px}
@@ -143,7 +144,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
 @media(max-width:860px) and (orientation:portrait){.side{inset:auto 0 0;width:100%;height:66%}.mast{position:fixed;top:0;left:0}.mast{padding:calc(16px + var(--st)) 20px}.tabs,.scroll{padding-left:20px;padding-right:20px}.go-bar{padding:8px 20px calc(16px + var(--sb))}button.mode{font-size:38px}}
 @media(max-width:900px),(max-height:520px){#hCur{font-size:50px}#clock{width:250px;top:calc(6px + var(--st))}#cps{width:190px;margin:4px auto}#hDelta{font-size:25px;padding:2px 9px 3px}#hSplit{font-size:16px;height:18px;margin-top:1px}#tower{width:176px;top:calc(10px + var(--st));left:calc(12px + var(--sl))}#hPos{font-size:46px}#hOf{font-size:21px}#hLap{font-size:17px;margin:2px 0 5px}#board{font-size:15px}#board .lp{grid-template-columns:16px repeat(3,32px) 1fr;padding:3px 5px}#board .lp span{font-size:13px}#board .r{padding:3px 6px}#board>:nth-child(n+5){display:none}#times{font-size:15px;top:calc(10px + var(--st));right:calc(12px + var(--sr))}#times div{grid-template-columns:1fr 56px;gap:8px}#goal{font-size:16px;margin-top:3px}#hGhost{font-size:13px;margin-top:2px}#msg{font-size:42px}#sub{font-size:20px;top:calc(33% + 48px)}#hSpd{font-size:60px}}
 @media(max-height:560px) and (orientation:landscape){.side{width:min(400px,56vw)}.mast{padding:10px 20px 4px}.logo{font-size:22px}.tabs,.scroll{padding-left:20px;padding-right:20px}.tab{padding:7px 0 9px}.scroll{padding-top:10px}button.mode{font-size:32px}.go-bar{padding:6px 20px 10px}button.go{min-height:46px;font-size:24px}.rec{margin-bottom:4px}.card{padding:16px 20px}}
-@media(orientation:portrait){#touch{--s:min(20vw,110px);--g:2.5vw}#joyHint{left:var(--m);bottom:calc(var(--b) + var(--j) + 26px);white-space:nowrap}#touch [data-t=brake]{right:calc(var(--m) + var(--s)*.1);bottom:calc(var(--b) + var(--s)*1.15 + var(--g))}#touch [data-t=boost]{right:calc(var(--m) + var(--s)*1.15 + var(--g));bottom:calc(var(--b) + var(--s)*.2)}
+@media(orientation:portrait){body.touch #cue{bottom:44%}#touch{--s:min(20vw,110px);--g:2.5vw}#joyHint{left:var(--m);bottom:calc(var(--b) + var(--j) + 26px);white-space:nowrap}#touch [data-t=brake]{right:calc(var(--m) + var(--s)*.1);bottom:calc(var(--b) + var(--s)*1.15 + var(--g))}#touch [data-t=boost]{right:calc(var(--m) + var(--s)*1.15 + var(--g));bottom:calc(var(--b) + var(--s)*.2)}
  #touch .sm{top:calc(max(10px,var(--st)) + 232px)}body.touch #clock{top:calc(74px + var(--st))}body.touch #tower,body.touch #times{top:calc(8px + var(--st))}body.touch #board{display:none}body.touch #hGhost,body.touch #times div:nth-child(2){display:none}body.touch #dash{bottom:auto;top:calc(196px + var(--st));left:12px;transform:none}body.touch #boostWrap{left:64px;bottom:12px;transform:none;width:110px}#msg{font-size:36px}#sub{font-size:18px}#lights{transform:translateX(-50%) scale(.7)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -170,6 +171,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
   </div>
   <div id="mapWrap"><canvas id="minimap" width="240" height="170"></canvas></div>
   <div id="lights" class="hide"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="cue" class="hide"></div>
   <div id="msg"></div><div id="sub"></div>
   <div id="help"><span class="ta"><b>R</b> reia turul &nbsp; <b>Backspace</b> înapoi pe pistă &nbsp; </span><span class="rc"><b>R</b> înapoi pe pistă &nbsp; </span><b>Space</b> boost &nbsp; <b>C</b> cameră &nbsp; <b>Esc</b> pauză</div>
 </div>
@@ -219,9 +221,9 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
       </section>
       <section data-pane="set" hidden>
         <div class="field"><div class="lab">Pilotaj</div><div class="seg" data-k="assist"><button data-v="1">Asistat</button><button data-v="0">Pur</button></div>
-          <p class="note">Asistat dozează frâna și gazul la limita aderenței. La Pur, dacă frânezi în viraj, pleacă spatele.</p></div>
+          <p class="note">La Asistat kartul se rotește exact cât virezi și nu îți fuge spatele. La Pur simți puntea rigidă: dacă frânezi tare în viraj, spatele alunecă puțin.</p></div>
         <div class="field"><div class="lab">Linie ajutătoare</div><div class="seg" data-k="line"><button data-v="0">Ascunsă</button><button data-v="1">Pe asfalt</button></div>
-          <p class="note">Verde: accelerezi. Galben: ridici piciorul. Roșu: frânezi.</p></div>
+          <p class="note">Săgețile de pe asfalt se colorează după viteza ta. Verde: accelerează. Galben: ia piciorul de pe gaz. Roșu: apasă frâna. Zonele roșii late de la marginea virajelor sunt doar vopsea.</p></div>
         <div class="field"><div class="lab">Grafică</div>
           <div class="seg" data-k="gfx"><button data-v="0">Scăzută</button><button data-v="1">Medie</button><button data-v="2">Înaltă</button><button data-v="3">Ultra</button></div>
           <p class="note">Dacă jocul sacadează, coboară un nivel.</p></div>
@@ -239,7 +241,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
         </div>
         <div id="keys2" class="hide"><div class="hgroup">Doi jucători</div><p class="note">Primul: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>Space</kbd>, cameră <kbd>C</kbd>. Al doilea: săgețile, boost <kbd>Enter</kbd>, cameră <kbd>/</kbd>, revenire <kbd>.</kbd></p></div>
         <div class="hgroup">Controller</div><p class="note">RT accelerezi, LT frânezi, stick-ul stâng virează. A dă boost, B reia turul, Y schimbă camera, Start pune pauză.</p>
-        <div class="hgroup">Cum scazi sutimi</div><p class="note">Frânează drept, înainte de viraj: kartul are frână doar pe spate. Rămâi pe banda închisă de cauciuc, acolo ai cea mai multă aderență. Nu forța volanul: dacă scârțâie, pierzi timp. Păstrează boost-ul pentru ieșirile din viraj.</p>
+        <div class="hgroup">Cum scazi sutimi</div><p class="note">Frânează înainte de viraj, cât kartul e drept. Rămâi pe banda închisă de cauciuc, acolo ai cea mai multă aderență. Nu forța volanul: dacă scârțâie, pierzi timp. Păstrează boost-ul pentru ieșirile din viraj.</p>
         <p class="foot">Simulator neoficial, făcut de fani. Traseul e o aproximare a pistei reale.</p>
       </section>
     </div>
