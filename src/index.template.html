@@ -173,7 +173,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
   <div id="lights" class="hide"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="cue" class="hide"></div>
   <div id="msg"></div><div id="sub"></div>
-  <div id="help"><span class="ta"><b>R</b> reia turul &nbsp; <b>Backspace</b> înapoi pe pistă &nbsp; </span><span class="rc"><b>R</b> înapoi pe pistă &nbsp; </span><b>Space</b> boost &nbsp; <b>C</b> cameră &nbsp; <b>Esc</b> pauză</div>
+  <div id="help"><span class="ta"><b>R</b> reia turul &nbsp; <b>Backspace</b> înapoi pe pistă &nbsp; </span><span class="rc"><b>R</b> înapoi pe pistă &nbsp; </span><b>Space</b> boost &nbsp; <b>1 2 3</b> control &nbsp; <b>C</b> cameră &nbsp; <b>Esc</b> pauză</div>
 </div>
 
 <div id="touch" class="hide">
@@ -220,7 +220,9 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
         <div class="field" style="margin-top:16px"><button id="btnChallenge" class="ghost">Trimite recordul ca provocare</button><p class="note" id="chalTxt">Prietenul primește un link și concurează cu fantoma ta.</p></div>
       </section>
       <section data-pane="set" hidden>
-        <div class="field"><div class="lab">Pilotaj</div><div class="seg" data-k="assist"><button data-v="1">Asistat</button><button data-v="0">Pur</button></div>
+        <div class="field"><div class="lab">Controlul kartului</div><div class="seg" data-k="feel"><button data-v="agil">Agil</button><button data-v="greu">Greu</button><button data-v="clasic">Clasic</button></div>
+          <p class="note">Agil: răspunde imediat, frânează și accelerează tare. Greu: mai multă inerție. Clasic: controlul din prima versiune. În joc le schimbi cu 1, 2 și 3. Fiecare are recordurile lui.</p></div>
+        <div class="field"><div class="lab">Pilotaj, la Agil și Greu</div><div class="seg" data-k="assist"><button data-v="1">Asistat</button><button data-v="0">Pur</button></div>
           <p class="note">La Asistat kartul se rotește exact cât virezi și nu îți fuge spatele. La Pur simți puntea rigidă: dacă frânezi tare în viraj, spatele alunecă puțin.</p></div>
         <div class="field"><div class="lab">Linie ajutătoare</div><div class="seg" data-k="line"><button data-v="0">Ascunsă</button><button data-v="1">Pe asfalt</button></div>
           <p class="note">Săgețile de pe asfalt se colorează după viteza ta. Verde: accelerează. Galben: ia piciorul de pe gaz. Roșu: apasă frâna. Zonele roșii late de la marginea virajelor sunt doar vopsea.</p></div>
@@ -237,7 +239,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
           <span><kbd>W</kbd><kbd>↑</kbd></span><span>Accelerezi</span><span><kbd>S</kbd><kbd>↓</kbd></span><span>Frânezi, apoi marșarier</span>
           <span><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd></span><span>Virezi. Apăsări scurte, corecții mici.</span><span><kbd>Space</kbd></span><span>Boost</span>
           <span><kbd>R</kbd></span><span>Reiei turul la contra cronometru, altfel revii pe pistă</span><span><kbd>Backspace</kbd></span><span>Revii pe pistă fără să reiei turul</span>
-          <span><kbd>C</kbd></span><span>Schimbi camera</span><span><kbd>M</kbd></span><span>Sunet</span><span><kbd>Esc</kbd></span><span>Pauză</span>
+          <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span>Control Agil, Greu sau Clasic</span><span><kbd>C</kbd></span><span>Schimbi camera</span><span><kbd>M</kbd></span><span>Sunet</span><span><kbd>Esc</kbd></span><span>Pauză</span>
         </div>
         <div id="keys2" class="hide"><div class="hgroup">Doi jucători</div><p class="note">Primul: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>Space</kbd>, cameră <kbd>C</kbd>. Al doilea: săgețile, boost <kbd>Enter</kbd>, cameră <kbd>/</kbd>, revenire <kbd>.</kbd></p></div>
         <div class="hgroup">Controller</div><p class="note">RT accelerezi, LT frânezi, stick-ul stâng virează. A dă boost, B reia turul, Y schimbă camera, Start pune pauză.</p>
@@ -303,6 +305,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
     <p class="sub">Timpul e oprit.</p>
     <button class="go" id="btnResume"><span>Continuă</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
     <div class="row2" style="margin-top:10px"><button id="btnRestart" class="ghost">Restart</button><button id="btnMenu" class="ghost">Meniu</button></div>
+    <div class="field" style="margin:18px 0 0"><div class="lab">Controlul kartului</div><div class="seg" data-k="feel"><button data-v="agil">Agil</button><button data-v="greu">Greu</button><button data-v="clasic">Clasic</button></div></div>
   </div>
 </div>
 

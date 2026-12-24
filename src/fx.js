@@ -3,7 +3,16 @@
 // · 3 Ultra (+ umbre fine, rezolutie maxima). Totul e procedural: nu se descarca nimic.
 const FX = { q: -1, composer: null, rp: null, bloom: null, env: null, maps: null, karts: new WeakMap(), focus: new THREE.Vector3(), hdr: [] };
 
-function fxPixelRatio() {
+// daca jocul nu tine ~50 de cadre pe secunda, coboram rezolutia treptat (controlul fluid conteaza mai mult decat claritatea)
+const PERF = { s: 1, t: 0, n: 0, slow: 0 };
+function fxPerf(ms) {
+  if (document.hidden || ms > 400) { PERF.t = PERF.n = 0; return; }
+  PERF.t += ms; PERF.n++; if (PERF.t < 1500) return;
+  const avg = PERF.t / PERF.n; PERF.t = PERF.n = 0;
+  if (avg > 21 && PERF.s > 0.5) { if (++PERF.slow >= 2) { PERF.s = Math.max(0.5, PERF.s * 0.85); PERF.slow = 0; resize(); } } else PERF.slow = 0;
+}
+function fxPixelRatio() { return fxBaseRatio() * PERF.s; }
+function fxBaseRatio() {
   const q = G.opts.gfx, big = split();
   if (q <= 0) return 1;
   if (q === 1) return big ? 1 : 1.5;

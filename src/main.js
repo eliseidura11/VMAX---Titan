@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildTrackSamples } from './trackgeom.js';
 import { DECOR_LANES } from './trackdata.js';
-import { KART_SPECS, physSpread, physWorld, physReset, physStep, physLocate, physProfile, physDrive, steerLimit, flyingStart } from './physics.js';
+import { KART_SPECS, FEELS, physSpread, physWorld, physReset, physStep, physLocate, physProfile, physDrive, steerLimit, flyingStart } from './physics.js';
 
 // ============================================================ utilitare
 const $ = id => document.getElementById(id);
@@ -597,6 +597,7 @@ class Kart {
 // punctele de cronometrare: 6 pe tur; la fiecare al doilea se inchide un sector (S1, S2, S3 = linia)
 const CPS = [1, 2, 3, 4, 5].map(n => n * LEN / 6);
 function stepKart(k, inp, dt) {
+  if (k.isPlayer) k.feel = FEELS[G.opts.feel] || FEELS.agil;
   const racing = G.state === 'race' || G.state === 'finished';
   k.boosting = !!(inp.boost && k.spec.boost && (k.boost > 0 || vmaxMode()) && racing && !k.finished && inp.throttle > 0.2 && !(inp.brake > 0.02));
   physStep(PW, k, inp, dt, vmaxMode());
@@ -724,7 +725,7 @@ function updateAudio(k) {
 // ============================================================ stare joc
 const G = {
   remotes: [],
-  opts: { mode: 'practice', cls: 'adult', kart: 'rsx2', laps: 5, opp: 7, diff: 1, players: 1, ghost: 1, cam: 0, boostMode: 'normal', assist: 1, line: 1 },
+  opts: { mode: 'practice', cls: 'adult', kart: 'rsx2', laps: 5, opp: 7, diff: 1, players: 1, ghost: 1, cam: 0, boostMode: 'normal', assist: 1, line: 1, feel: 'agil' },
   state: 'menu', karts: [], humans: [], player: null, time: 0, raceStart: 0, cd: 0, goAt: 0,
   camModes: [0, 0], paused: false, finishOrder: [], resultsAt: 0, touch: false,
 };
@@ -766,7 +767,7 @@ function startRace() {
   const humanSlots = [m, m + 1].slice(0, nH);
   const freeSlots = [...Array(total).keys()].filter(sl => !humanSlots.includes(sl));
   // AI-ul conduce cu linia si ritmul turului de referinta, doar mai incet: 1 = perfect
-  const pace = [[0.61, 0.67], [0.715, 0.775], [0.82, 0.89]][o.diff], ref = REF_LAPS[clsNow()];
+  const pace = [[0.59, 0.64], [0.655, 0.705], [0.74, 0.8]][o.diff], ref = REF_LAPS[clsNow()];
   const line = physSpread(N, ref.e, -(HW - 0.95), HW - 0.95), pm = physSpread(N, ref.p, 0.5, 1.6);
   const mkProf = b => physProfile(PW, spec, line, b, 1).map((v, i) => Math.min(b ? spec.vboost + 1 : spec.vmax + 1, v * pm[i]));
   const prof = mkProf(false), profB = mkProf(true);
@@ -864,6 +865,8 @@ addEventListener('keydown', e => {
   const h0 = G.humans[0], h1 = G.humans[1];
   if (e.code === 'KeyC' && h0) cycleCam(h0);
   if (e.code === 'Slash' && h1) cycleCam(h1);
+  const fk = { Digit1: 'agil', Digit2: 'greu', Digit3: 'clasic' }[e.code];
+  if (fk && h0 && !split() && G.state !== 'menu') setFeel(fk);
   if (e.code === 'KeyM') { AUD.on = !AUD.on; setSub(AUD.on ? 'Sunet pornit' : 'Sunet oprit', 1.2); }
   if (e.code === 'KeyR' && h0 && inGame()) { if (taMode()) retry(); else respawn(h0.kart); }
   if ((e.code === 'Backspace' || e.code === 'KeyT') && h0 && inGame() && taMode()) respawn(h0.kart);
@@ -872,6 +875,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = typeof TOUCH[k] === 'number' ? 0 : false; });
+const FEEL_NAMES = { agil: 'Agil', greu: 'Greu', clasic: 'Clasic' };
+function setFeel(f) {
+  if (G.opts.feel === f) return;
+  G.opts.feel = f; saveOpts(); syncMenu(); flash('Control: ' + FEEL_NAMES[f], '', 1.2);
+  if (taMode() && G.state === 'race') taStart(0.5);
+}
 function cycleCam(h) {
   h.camMode = (h.camMode + 1) % 3; G.camModes[h.i] = h.camMode; LS.set('vmax.cams', JSON.stringify(G.camModes));
   snapCamera(h);
@@ -931,9 +940,9 @@ function humanInput(h, dt) {
   }
   if (boost && brk < 0.5) thr = 1;   // boost-ul accelereaza singur
   // tastatura: volanul se misca cu viteza constanta, deci o apasare scurta inseamna o corectie mica
-  if (analog) h.steerSm += (steer - h.steerSm) * Math.min(1, dt * 22);
-  else { const back = steer === 0 || steer * h.steerSm < 0, rate = (back ? 11 : 6.5) * dt; h.steerSm += clamp(steer - h.steerSm, -rate, rate); }
-  h.brkSm = brk > (h.brkSm || 0) ? Math.min(brk, (h.brkSm || 0) + dt * 9) : brk;
+  if (analog) h.steerSm += (steer - h.steerSm) * Math.min(1, dt * 30);
+  else { const back = steer === 0 || steer * h.steerSm < 0, rate = (back ? 15 : 9) * dt; h.steerSm += clamp(steer - h.steerSm, -rate, rate); }
+  h.brkSm = brk > (h.brkSm || 0) ? Math.min(brk, (h.brkSm || 0) + dt * 14) : brk;
   return { throttle: thr, brake: h.brkSm, steer: h.steerSm, boost, assist: G.opts.assist === 1 };
 }
 
@@ -1081,11 +1090,12 @@ function updateCamera(h, dt) {
     return;
   }
   let tgtH = k.h;
-  if (sp > 3) { const vh = Math.atan2(k.vz, k.vx); tgtH = k.h + wrapA(vh - k.h) * 0.5; }
-  cs.h += wrapA(tgtH - cs.h) * Math.min(1, dt * 5);
+  if (sp > 3) { const vh = Math.atan2(k.vz, k.vx); tgtH = k.h + wrapA(vh - k.h) * 0.3; }
+  tgtH += clamp((k.yawVel || 0) * 0.07, -0.16, 0.16);               // priveste putin in viraj, inaintea kartului
+  cs.h += wrapA(tgtH - cs.h) * (1 - Math.exp(-dt * 11));
   const t = camTarget(h);
-  cs.pos.lerp(t.pos, 1 - Math.exp(-dt * 10));
-  cs.look.lerp(t.look, 1 - Math.exp(-dt * 14));
+  cs.pos.lerp(t.pos, 1 - Math.exp(-dt * 24));
+  cs.look.lerp(t.look, 1 - Math.exp(-dt * 30));
   cam.position.copy(cs.pos); cam.position.x += sx; cam.position.y += sy;
   cam.lookAt(cs.look);
   fxCamera(k, cam, false, dt);
@@ -1221,6 +1231,7 @@ document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e
   if (k === 'cls' && v === 'vmax' && !vmaxOpen()) { $('clsNote').textContent = 'VMAX se deblochează cu un tur sub 51 de secunde la Adult, ca la pista reală.'; return; }
   G.opts[k] = isNaN(+v) ? v : +v; if (k === 'cls') applyCls(true); saveOpts(); syncMenu();
   if (k === 'gfx') { fxApply(); resize(); }
+  if (k === 'feel' && taMode() && G.player && G.state === 'race') taStart(0.5);
 }));
 function toMenu() {
   if (G.online || NET.peer || NET.mq || NET.conn) netLeave();
@@ -1319,7 +1330,8 @@ function frame(now) {
   }
 }
 function frameBody(now) {
-  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G.state === 'race' && !G.paused) fxPerf(now - last);
+  let dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (QS.has('fast')) dt = 0.05; // doar pentru teste automate
   if (G.state === 'debug') { render(); return; }
   if (G.state === 'menu') { menuCamera(dt); fxUpdate(dt); lookUpdate(dt); render(); return; }
@@ -1345,7 +1357,7 @@ function frameBody(now) {
 function resize() {
   if (!G.booted) return;   // inainte de boot.js (ex. ecran tactil detectat la incarcare)
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, fxPixelRatio()));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, fxBaseRatio()) * PERF.s);
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   fxResize(w, h);
 }

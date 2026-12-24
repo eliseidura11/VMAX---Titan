@@ -173,7 +173,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
   <div id="lights" class="hide"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="cue" class="hide"></div>
   <div id="msg"></div><div id="sub"></div>
-  <div id="help"><span class="ta"><b>R</b> reia turul &nbsp; <b>Backspace</b> înapoi pe pistă &nbsp; </span><span class="rc"><b>R</b> înapoi pe pistă &nbsp; </span><b>Space</b> boost &nbsp; <b>C</b> cameră &nbsp; <b>Esc</b> pauză</div>
+  <div id="help"><span class="ta"><b>R</b> reia turul &nbsp; <b>Backspace</b> înapoi pe pistă &nbsp; </span><span class="rc"><b>R</b> înapoi pe pistă &nbsp; </span><b>Space</b> boost &nbsp; <b>1 2 3</b> control &nbsp; <b>C</b> cameră &nbsp; <b>Esc</b> pauză</div>
 </div>
 
 <div id="touch" class="hide">
@@ -220,7 +220,9 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
         <div class="field" style="margin-top:16px"><button id="btnChallenge" class="ghost">Trimite recordul ca provocare</button><p class="note" id="chalTxt">Prietenul primește un link și concurează cu fantoma ta.</p></div>
       </section>
       <section data-pane="set" hidden>
-        <div class="field"><div class="lab">Pilotaj</div><div class="seg" data-k="assist"><button data-v="1">Asistat</button><button data-v="0">Pur</button></div>
+        <div class="field"><div class="lab">Controlul kartului</div><div class="seg" data-k="feel"><button data-v="agil">Agil</button><button data-v="greu">Greu</button><button data-v="clasic">Clasic</button></div>
+          <p class="note">Agil: răspunde imediat, frânează și accelerează tare. Greu: mai multă inerție. Clasic: controlul din prima versiune. În joc le schimbi cu 1, 2 și 3. Fiecare are recordurile lui.</p></div>
+        <div class="field"><div class="lab">Pilotaj, la Agil și Greu</div><div class="seg" data-k="assist"><button data-v="1">Asistat</button><button data-v="0">Pur</button></div>
           <p class="note">La Asistat kartul se rotește exact cât virezi și nu îți fuge spatele. La Pur simți puntea rigidă: dacă frânezi tare în viraj, spatele alunecă puțin.</p></div>
         <div class="field"><div class="lab">Linie ajutătoare</div><div class="seg" data-k="line"><button data-v="0">Ascunsă</button><button data-v="1">Pe asfalt</button></div>
           <p class="note">Săgețile de pe asfalt se colorează după viteza ta. Verde: accelerează. Galben: ia piciorul de pe gaz. Roșu: apasă frâna. Zonele roșii late de la marginea virajelor sunt doar vopsea.</p></div>
@@ -237,7 +239,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
           <span><kbd>W</kbd><kbd>↑</kbd></span><span>Accelerezi</span><span><kbd>S</kbd><kbd>↓</kbd></span><span>Frânezi, apoi marșarier</span>
           <span><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd></span><span>Virezi. Apăsări scurte, corecții mici.</span><span><kbd>Space</kbd></span><span>Boost</span>
           <span><kbd>R</kbd></span><span>Reiei turul la contra cronometru, altfel revii pe pistă</span><span><kbd>Backspace</kbd></span><span>Revii pe pistă fără să reiei turul</span>
-          <span><kbd>C</kbd></span><span>Schimbi camera</span><span><kbd>M</kbd></span><span>Sunet</span><span><kbd>Esc</kbd></span><span>Pauză</span>
+          <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span>Control Agil, Greu sau Clasic</span><span><kbd>C</kbd></span><span>Schimbi camera</span><span><kbd>M</kbd></span><span>Sunet</span><span><kbd>Esc</kbd></span><span>Pauză</span>
         </div>
         <div id="keys2" class="hide"><div class="hgroup">Doi jucători</div><p class="note">Primul: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, boost <kbd>Space</kbd>, cameră <kbd>C</kbd>. Al doilea: săgețile, boost <kbd>Enter</kbd>, cameră <kbd>/</kbd>, revenire <kbd>.</kbd></p></div>
         <div class="hgroup">Controller</div><p class="note">RT accelerezi, LT frânezi, stick-ul stâng virează. A dă boost, B reia turul, Y schimbă camera, Start pune pauză.</p>
@@ -303,6 +305,7 @@ body.touch #dash{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px 
     <p class="sub">Timpul e oprit.</p>
     <button class="go" id="btnResume"><span>Continuă</span><span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
     <div class="row2" style="margin-top:10px"><button id="btnRestart" class="ghost">Restart</button><button id="btnMenu" class="ghost">Meniu</button></div>
+    <div class="field" style="margin:18px 0 0"><div class="lab">Controlul kartului</div><div class="seg" data-k="feel"><button data-v="agil">Agil</button><button data-v="greu">Greu</button><button data-v="clasic">Clasic</button></div></div>
   </div>
 </div>
 
@@ -956,17 +959,23 @@ const PG = 9.81;
 // Masele si puterile sunt estimari pentru karturi electrice de inchiriat, reglate dupa pragul real de 51 s.
 const KART_SPECS = {
   rsx2: { name: 'Sodi RSX2', vmax: 60 / 3.6, vboost: 70 / 3.6, boost: 6, main: 0xd40d12, accent: 0xffffff, num: '10',
-    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1180, P: 10500, FmaxB: 1500, PB: 17500, brake: 2200, mu: 1.95 },
+    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1750, P: 16500, FmaxB: 2150, PB: 24000, brake: 2600, mu: 2.3 },
   lrx: { name: 'Sodi LRX', vmax: 40 / 3.6, vboost: 40 / 3.6, boost: 0, main: 0xd7e400, accent: 0x111111, num: '96',
-    m: 178, h: 0.25, L: 0.98, wf: 0.42, tf: 0.95, tr: 1.05, Iz: 18, Fmax: 640, P: 4800, FmaxB: 640, PB: 4800, brake: 1500, mu: 1.86 },
+    m: 178, h: 0.25, L: 0.98, wf: 0.42, tf: 0.95, tr: 1.05, Iz: 18, Fmax: 980, P: 7600, FmaxB: 980, PB: 7600, brake: 1900, mu: 2.15 },
 };
 const WHEEL_R = 0.137, AXLE_I = 0.62;
-const AST_G = 0.88, AST_K = 14, BRK_CAP = 0.66;
+const AST_G = 0.97, AST_K = 20, AST_BRK = 8.5, BRK_CAP = 0.64;
 const TYRE_C = 1.4, TYRE_PEAK = 0.105, TYRE_B = Math.tan(Math.PI / 2 / TYRE_C) / TYRE_PEAK;
 const LOAD_SENS = 0.16;                // cat scade aderenta cand o roata e supraincarcata
 const ROLL_FRONT = 0.56;               // cat din transferul lateral il duce puntea din fata
-const JACK = 290;                      // N mutati de caster pe diagonala la 1 rad de volan
+const JACK = 280;                      // N mutati de caster pe diagonala la 1 rad de volan
 const STEER_MAX = 0.5;
+// caracterul kartului, ales de jucator: inmultitori fata de reglajul de baza (viraj, aderenta, acceleratie, frana)
+const FEELS = {
+  agil: { t: 1, g: 1, a: 1, b: 1 },
+  greu: { t: 0.9, g: 0.85, a: 0.68, b: 0.7 },
+  clasic: { t: 1, g: 1, a: 1, b: 1, old: true },
+};
 
 // curba pneului: urca pana la 6 grade de alunecare, apoi pierde treptat din aderenta
 const tyreMu = s => Math.sin(TYRE_C * Math.atan(TYRE_B * s));
@@ -1017,20 +1026,22 @@ function surfMu(W, i, d) {
 }
 
 // cat volan are sens la viteza asta (pentru tastatura, telefon si controller; volanul adevarat merge direct)
-function steerLimit(spec, v) {
-  return Math.min(STEER_MAX, spec.L * spec.mu * PG / Math.max(9, v * v) + TYRE_PEAK * 1.12);
+function steerLimit(spec, v, g = 1) {
+  return Math.min(STEER_MAX, spec.L * spec.mu * g * PG / Math.max(9, v * v) + TYRE_PEAK * 1.12);
 }
 
 // inp: { throttle, brake, steer (-1..1), boost, raw (volan adevarat), assist }
 function physStep(W, k, inp, dt, unlimited) {
-  const sp = k.spec, h = dt / PHYS_SUB, grip = sp.mu * (k.grip || 1);
+  const fe = k.feel || FEELS.agil;
+  if (fe.old) { physClassic(W, k, inp, dt, unlimited); return; }
+  const sp = k.spec, h = dt / PHYS_SUB, grip = sp.mu * fe.g * (k.grip || 1);
   for (let n = 0; n < PHYS_SUB; n++) {
     const ch = Math.cos(k.h), sh = Math.sin(k.h);
     const u = k.vx * ch + k.vz * sh, v = -k.vx * sh + k.vz * ch, r = k.yawVel;
     const s = W.S[k.idx], spd = Math.hypot(u, v), brk = inp.brake > 0.02 ? inp.brake : 0;
     // ---- volan
-    let dt0 = inp.steer * (inp.raw ? STEER_MAX : steerLimit(sp, spd));
-    k.delta += Math.max(-11 * h, Math.min(11 * h, dt0 - k.delta));    // mainile nu se misca instantaneu
+    let dt0 = inp.steer * (inp.raw ? STEER_MAX : steerLimit(sp, spd, fe.g * fe.t));
+    k.delta += Math.max(-16 * h, Math.min(16 * h, dt0 - k.delta));    // mainile nu se misca instantaneu
     const dl = k.delta, cd = Math.cos(dl), sd = Math.sin(dl);
     // ---- sarcina pe roti: 0 fata-stanga, 1 fata-dreapta, 2 spate-stanga, 3 spate-dreapta (dreapta = +lateral)
     const gz = Math.max(2.5, PG + W.vcurv[k.idx] * u * u), Wt = sp.m * gz;
@@ -1068,23 +1079,27 @@ function physStep(W, k, inp, dt, unlimited) {
     // ---- motor electric: cuplu constant jos, putere constanta sus, limitator de viteza, recuperare cand ridici piciorul
     const bo = k.boosting, vlim = (bo ? sp.vboost : sp.vmax) * (k.power || 1), wv = k.w * WHEEL_R;
     let drive = 0;
-    if (!brk && inp.throttle > 0) drive = inp.throttle * Math.min(bo ? sp.FmaxB : sp.Fmax, (bo ? sp.PB : sp.P) / Math.max(1, wv)) * Math.max(0, Math.min(1, (vlim - wv) / 0.5));
+    if (!brk && inp.throttle > 0) drive = fe.a * inp.throttle * Math.min(bo ? sp.FmaxB : sp.Fmax, (bo ? sp.PB : sp.P) / Math.max(1, wv)) * Math.max(0, Math.min(1, (vlim - wv) / 0.5));
     if (wv > 0.5 && !brk && (inp.throttle < 0.05 || wv > vlim + 0.1)) drive -= sp.m * Math.min(1.1, wv * 0.5);
     if (inp.assist && drive > 0) drive = Math.min(drive, rearCap * 0.97 + 60);
     if (brk && u < 0.6) drive = -brk * 330 * Math.max(0, 1 + wv / 2.6);   // marsarier incet
     k.w += (axleT + drive * WHEEL_R) / AXLE_I * h;
     if (brk && u >= 0.6) {
-      let bf = brk * Math.min(sp.brake, sp.mu * R * BRK_CAP); if (inp.assist) bf = Math.min(bf, rearCap * 0.93);
+      let bf = brk * Math.min(sp.brake, sp.mu * fe.g * R * BRK_CAP); if (inp.assist) bf = Math.min(bf, rearCap * 0.93);
       const dw = bf * WHEEL_R / AXLE_I * h; k.w = Math.abs(k.w) <= dw ? 0 : k.w - Math.sign(k.w) * dw;
     }
     // ---- sasiu
     Fx -= 0.42 * u * Math.abs(u) + sp.m * PG * 0.009 * Math.sign(u) * Math.min(1, Math.abs(u) * 2);
     const gs = -PG * s.slope, gu = gs * (ch * s.tx + sh * s.tz), gv = gs * (-sh * s.tx + ch * s.tz);
     if (inp.assist && u > 1.5) {                                    // rotirea urmeaza volanul, in limita aderentei
-      const lim = sp.mu * AST_G * PG / Math.max(3, u), want = Math.max(-lim, Math.min(lim, u * Math.tan(inp.steer * (inp.raw ? STEER_MAX : steerLimit(sp, spd))) / sp.L));
-      Mz += sp.Iz * Math.max(-34, Math.min(34, (want - r) * AST_K));
+      const lim = sp.mu * fe.g * fe.t * AST_G * PG / Math.max(3, u), want = Math.max(-lim, Math.min(lim, u * Math.tan(inp.steer * (inp.raw ? STEER_MAX : steerLimit(sp, spd, fe.g * fe.t))) / sp.L));
+      Mz += sp.Iz * Math.max(-60, Math.min(60, (want - r) * AST_K));
       Fy -= sp.m * Math.max(-4, Math.min(4, (v - r * Lr) * 3));     // spatele nu fuge de tot
-      if (brk && u > 1) Fx -= brk * sp.m * 2.6;                     // si putina frana pe fata
+      if (brk && u > 1) Fx -= brk * sp.m * AST_BRK * fe.b;                     // si putina frana pe fata
+    }
+    if (!inp.assist && u > 2) {                                     // sasiul amortizeaza rasucirea: spatele aluneca, dar nu te intoarce brusc
+      const kin = Math.min(sp.mu * fe.g * PG / u, Math.abs(u * Math.tan(dl) / sp.L)), ex = Math.abs(r) - kin * 1.05;
+      if (ex > 0) Mz -= sp.Iz * Math.sign(r) * Math.min(26, ex * 9);
     }
     const ax = Fx / sp.m, ay = Fy / sp.m, f = Math.min(1, h * 26);  // transferul de greutate are nevoie de ~40 ms
     k.ax += (ax - k.ax) * f; k.ay += (ay - k.ay) * f;
@@ -1100,6 +1115,31 @@ function physStep(W, k, inp, dt, unlimited) {
   }
   const ch = Math.cos(k.h), sh = Math.sin(k.h);
   k.vF = k.vx * ch + k.vz * sh; k.slip = Math.abs(-k.vx * sh + k.vz * ch - k.yawVel * sp.L * sp.wf);
+  if (k.boosting && !unlimited) k.boost = Math.max(0, k.boost - dt);
+}
+
+// controlul din prima versiune a jocului, pastrat ca optiune: un model simplu, foarte direct
+function physClassic(W, k, inp, dt, unlimited) {
+  const sp = k.spec, ch = Math.cos(k.h), sh = Math.sin(k.h), jr = sp.boost ? 1 : 0.9, G = 14.5 * jr;
+  let vF = k.vx * ch + k.vz * sh; const vL = -k.vx * sh + k.vz * ch, v0 = vF, vmax = (k.boosting ? sp.vboost : sp.vmax) * 1.07 * (k.power || 1);
+  let a = 0;
+  if (inp.throttle > 0 && vF < vmax) a += inp.throttle * 5.4 * jr * (k.boosting ? 1.35 : 1) * Math.max(0.08, 1 - Math.max(0, vF) / vmax);
+  if (vF > vmax) a -= (vF - vmax) * 1.2;
+  if (inp.brake > 0) a -= vF > 0.4 ? inp.brake * 12 : vF > -4 ? inp.brake * 3 : 0;
+  a -= vF * 0.06 + (Math.abs(vF) > 0.05 ? Math.sign(vF) * 0.35 : 0);
+  const s = W.S[k.idx]; a -= PG * s.slope * (ch * s.tx + sh * s.tz);
+  vF += a * dt; if (v0 > 0 && vF < 0 && inp.brake < 0.5) vF = 0;
+  if (Math.abs(vF) < 0.05 && !inp.throttle && !inp.brake) vF = 0;
+  const sa = inp.steer * 0.52 / (1 + Math.abs(vF) / 10), my = G * 1.3 / Math.max(Math.abs(vF), 2.5);
+  k.yawVel += (Math.max(-my, Math.min(my, vF / 1.05 * Math.tan(sa))) - k.yawVel) * Math.min(1, dt * 11);
+  const wx = ch * vF - sh * vL, wz = sh * vF + ch * vL; k.h += k.yawVel * dt;
+  const c = Math.cos(k.h), q = Math.sin(k.h); let nF = wx * c + wz * q, nL = -wx * q + wz * c;
+  nL -= Math.sign(nL) * Math.min(Math.abs(nL), G * (inp.brake > 0.5 && nF > 4 ? 0.82 : 1) * dt);
+  k.slip = Math.abs(nL); nF *= 1 - Math.min(1, k.slip / 4) * 0.25 * dt;
+  k.vx = c * nF - q * nL; k.vz = q * nF + c * nL; k.x += k.vx * dt; k.z += k.vz * dt;
+  k.vF = nF; k.delta = sa; k.w = nF / WHEEL_R; k.sq = k.slip; k.sl = [k.slip * 0.4, k.slip * 0.4, k.slip, k.slip]; k.kerb = 0;
+  k.ax += (a - k.ax) * 0.2; k.ay += (nF * k.yawVel - k.ay) * 0.2; k.warm = 1;
+  physLocate(W, k); physWalls(W, k);
   if (k.boosting && !unlimited) k.boost = Math.max(0, k.boost - dt);
 }
 
@@ -1166,7 +1206,7 @@ function flyingStart(W) {
   return { idx, d, x, z, y: s.y, h: Math.atan2(q.z + q.rz * W.line[j] - z, q.x + q.rx * W.line[j] - x), v: 11, sPos: s.s };
 }
 // Generat de tools/reflap.mjs + tools/pack.mjs: turul de referinta al fiecarei clase (timp, traiectorie, linie, ritm)
-const REF_LAPS = {"adult":{"t":41.265,"g":"oTH8mRBw9Eqh7wuh6w2h5A6l3hGn1xKr0BOvyRO0wxO7vBTBtxXIsRXPrBTYqBTgpRTnoxPwoBT5oBL_nw0FoQoIpAcKqAULrQQMsAQNtQUOuAUPvQcSwgoTxwsVyxAZ0hkc2Rwg4jIk6zcn9joq_jgqCTMqEy4mHCslISgcKiQWLyMOMyMHNyAAOhP-Owr7Pgb7QAP6QQD7RP39RfgBR_QFSfELSe0RSesZSeogRuknROgvQOk1Ouk8NupCMOtGKutKJOxOHexRFutTD-1WCfNXBfZZAPda_fZb-fdb9vdc8fVd7PVc5_Nb4fJa2-9W1OxPzuhHyOU_wOI3uOows-woru4iq-0ap-0Tpe0MpO4Dou38ou30ou3so-7kpPblogjpoQzuoAryngfzngT2nQP2nQL3nAT5nQP7nAP8nAT-nAYCnAkGnQoKnQkPnQoUnw0ZoBEgpBUoqhUusRQyuAkxvAAtv_gmv-4fwO4WwdsLwdL_v9j0v-Drwunjx-Ldz9vW1dfO3d7J4-XE6ubC8eW_-ea9_-e9COa9D-e-GObBHufEJ-fHLenNM-bSOeXZP-fgQ-nnSOjuSun1Tez7UPX9Ufr_Uv3_VP4AVv8BVv4CWfwEWfoGWvoJXPwKXP4KXv8LXwAKYAEKYQMJYgIIYwIHYwIGZAAHYwEGZAEFZAQCYwUBYwb9YAf6XAv0WBHvUhDqTBTjRhjfPxTaNx_VLSzQIi_LGC3HDirFAh_G-RzK8SLP6SfU4C3Z2C3f0CTmyBrrwxHtvg7xuwnxtwb0tAb1sQf3rgj6rAb7qgL6qP75p_z3pvz2pf3zpfrxo_jso_jqovvno_Xho-3Zp-7TqfbQqv3PqgHRqQXTpwrZpQ_gohLmoQ7snwrwnwjzngb2nwX3owL4p_72qvv1r_nxtPPtufDovunjx9rb0NHW2dLS5tTQ8NXQ-9XPBNbPDtnRF9zSH-DWJ-LZL-XeNOXkO-fpP-fwROn3R-j-SeoDTPkCTgT_Twn7Ugn5Ugf3VQT2VQD3V_74Wfz6Wvr8Wvn_WvkCW_kFXPkHXPkKXfcQXfUVXfEcXPAjWvApWPAvVfE0Tuk5R-BBPeBJNOdPLOtVJPNXIPtYIP1aHwBaIQZXJA5PKh1FMCU9OCQ0Px8rRxohSw4cS_4fR_QhQfAlOukpMdguJ9E0HNQ3EtY8CNw8_eI79eU37N0y5dcu29wp1OEkzuUeyeYXxOcTwOwOvvIKu_QHufMCt_L-tvP6tPb4s_r2sf32sP_1r__1rf_zrP7zq_zwqf7wqf7vp_7upv_upQDupALvogLwoQTxoAX0ngX1ngT4nQb7nQoBnA8InhEPnxEWoQ8bpA0hqhInsBksuBszwh44zCQ-1SVF4B9I6hlM8hZO-xZOAxdPCxdOFBdMGxVLIxZHKhVFMRVAORY6PhY0RRYuShQoTxEjUg4eVhAXWBASWw8MXQsJXwgGXwYDYgQCZAMBZQMAaAP_agL-awH9bgD-cAH8cgL7dAL7dAD7dQD7dv_7dQD7dQD8dAH6dAL5dAP3cgbzcgfwcAnrcArlbQ3eaw_Xag_OaA7KZQvEYwvAYA26WhK1UhWwSxeqQBSkOBqeLhaZJROVHBGRFAuPDweODAaNCQaMBQiQAgeR_wWT_ASV-QaV9go","e":[-0.0288,1.22,2.2976,2.5603,1.6589,0.3149,0.3797,1.064,2.1634,2.7199,2.6632,1.7359,-0.6008,-2.1846,-2.549,-1.5648,0.2018,1.1058,0.3305,-1.5217,-2.6889,-2.5233,-1.5568,-0.8981,-0.0997,0.4605,0.7801,1.5015,2.5984,2.0917,-0.5643,-2.2862,-2.5803,-1.9904,-1.7329,-2.584,-1.4339,0.1293,0.5918,0.6549,-0.0087,-0.5101,-0.663,-0.8333,-0.1343,1.6786,2.0849,1.9563,0.6184,-0.251,-0.5814,-2.0198,-2.6937,-0.6084,2.2228,2.3891,0.7091,-1.0032,-2.2148,-2.6148,-2.4559,-0.7567,1.3726,2.3031,2.5466,1.8347,0.3449,-2.2601,-2.1554,0.2443,2.168,2.2453,0.1433,-2.0155,-2.552,-2.0812,-0.0012,1.303,0.6064,0.0343,-1.085,-2.098,-2.6153,-2.47,-0.2117,1.3841,1.2173,2.3043,2.5293,0.0404,-2.4237,-2.6774,-2.6828,-2.5125,-2.2747,-1.8729,-1.5044,-0.9178,0.2701,1.4484,2.3682,2.4854,1.6385,0.0468,-0.6526,-0.8295],"p":[1.4682,1.3924,1.3964,1.2564,1.1302,1.047,1.0072,1.0382,1.1937,1.3041,1.441,1.6345,1.5441,1.3822,1.4116,1.3887,1.3604,1.2766,1.3079,1.3799,1.3409,1.2997,1.2735,1.2537,1.2403,1.2327,1.3823,1.6494,1.6336,1.5873,1.4777,1.3654,1.245,1.144,1.0904,1.1711,1.3319,1.3329,1.2395,1.2989,1.3594,1.2601,1.2573,1.1623,1.121,1.1248,1.1333,1.0069,1.088,1.6755,1.8787,1.9402,1.6712,1.4559,1.2798,1.1846,1.1992,1.3225,1.4278,1.3157,1.3164,1.3237,1.2214,1.2825,1.2952,1.4063,1.629,1.5504,1.2098,0.9454,0.9504,1.0396,0.9872,0.9669,1.018,1.1783,1.1974,1.2597,1.4625,1.5808],"c":[1.67458,0.255114,0.007367,0.018929],"b":[[356.81,24.4],[278.32,16.78],[586.04,49.52],[545.83,63.07]]},"vmax":{"t":39.04,"g":"mID8nBCf9G2T6QuT5A2U3BCa1hWgzRmmxButuhezsRS7qhPDoxLKnRLTmhPblhDllRPulRX4mBoDmw8HnwIJowMKqAYNqwgQsQoStQ0WuwwZvw4cxhEeyxIi1CIm3TIp6Tcs8zAu_TAtBycqDycmFy4hHy0aJS0VKywNMSYFNCP-OB_3Ogz3PQP2Qf73RPv5R_j9S_EDTO4JT-0QUO0XUO0eT-0lSugtRuM1Qec-PetEOO1LMu5PLe5VKO9YIe5dGu9fFO5iDe9kBe9m_e9m9u9n7e9m5u9k3vBk1e5gzvBax-1TwuZJuuJCseQ5quowpO4nn-8gmvAYl_ARle8Ik_ABke_4kPDwke_pkfjnkALojwXqjgPsjQPujQTwjQXyjAT0jAX3iwf9jAwCjA0KjRATkBUblhklnR0vpCA3rRQ8tPs4tvIvtuontewctuISttkFt9z6uuDvvt_nxt3fzdzX1NfQ3NnJ497D6-S_8ui6-eq5_-q2B-q1D-q0Fuu2Hu67I-jCKuLIMdvQOd3XQebfR-rlTe3rUfDwVPXzWPf2Wvj5XPn7X_n_YfgDY_QJZfMOZfUTZ_gWaPwZav0ZawAZbQIYbwMWcAYTcgcPcQoJbwkFbAgCaQj9Zgj6Ygf4XgfzWQzvVQ7rUA_mShXgQxbcOxvWMirRJzDMHS3IEivDByrC_B_D8xXI6yDN4yfR2inW0SLbyhziwxnovhbsuRHxtQnysgj1rwv5rAv-qQr_pwQApf79ovv8ofr5nvz2nfnym_bum_PmmvDfm-7Wne3OoO3Fo--_pv3BpAzIohTSnxjbmhrmlhXvlAv2lgf4mAT6nAL7n__5o_z4qPfzrPbwse_pt-TivuDdxtnW0NXP3NfN59fM8tXN_dXOB9XQEdfSGtnWI9zaK9_fMuPmOObrPejyQuj5ROj_SOkISOgPSfAQTAMNTgwHUBEDUg7-VAn7VQb6VwL5WAH5WQH5WwD5XP76Xfr9X_cAYPUFYvMMY_MTZPIaZPIgYvImXfArVu0xTuI2Rtw-O99HM-JNKudUIO1YGv9aGwNcHQZbIQ5VJxVNLSBENCQ7PCIzRB8pTBMiTQEhSfkjRfMlPvMoOOorMNwwJNM0G9Q5Edc8Bt87_uk49d007dcv49Ur29cl0-Ahy-UbxucVwekPvOoJueoDtu__svj9sPv7rvv4q_v3qfnzp_nwpfvvo_7uov_unwHunQHumwPvmQLwlgPylQTzkwT1kQb5jwf8jQgAjQkGjQsMjg4Skw4XmQganQ0goxElqxUssiAzvSc6xiVA0CNF2iJL5B9O7xxR-hlTBRhSEBdSGxRPIxJMKRRHMh1CORk9QhU3SRQxThQrVRIlWRAfXRAZYRASZA8MZwwIaQcFawUDbQUAbwX-cQT9cgP7cgL7dAH5dQL4dQP3dQL2dQH1dQD2dgD1dQH1dgLzdQPydQDzdv_zdQDydgPwdQbsdQjncwvhcg3abw3UbAzPahDHZBPBXRe6VRuwTBipRRWiOxScMhSYKg-UIwqRHgmQGQuOFAyNDQ2MBwuNAQqM_QeM-gaM9giM8Qs","e":[-0.5357,0.8093,1.9638,2.6156,1.9988,0.704,0.1236,0.3916,2.0768,2.6884,2.7182,2.1876,-0.177,-2.1041,-2.6851,-1.5333,-0.4162,-0.1001,-0.7342,-1.9238,-2.6949,-1.7374,-0.1623,0.9256,1.0578,1.1014,1.0801,1.4967,2.3598,2.313,0.1261,-1.928,-2.1778,-1.8758,-1.5364,-2.1171,-0.9198,1.2023,1.9593,1.8139,0.4423,-0.9246,-1.6846,-1.5208,-0.5116,1.1089,1.7346,1.853,0.1698,-0.8505,-0.7567,-1.9399,-2.4644,-1.1247,1.1896,1.4486,0.1611,-1.3891,-2.3726,-2.5745,-2.5783,-1.3301,0.4172,1.1568,1.3537,1.2444,-0.1061,-2.2494,-2.1181,-0.1203,1.9004,2.2498,-0.0988,-2.1822,-2.5575,-2.3703,-1.2061,0.3962,0.2506,-0.8242,-1.7961,-2.3842,-2.5272,-1.7649,0.2698,1.902,1.8178,2.2644,2.3355,0.0165,-2.3728,-2.6789,-2.7004,-2.323,-1.8983,-1.2044,-0.5125,0.5295,1.4183,2.0897,2.2973,2.504,1.5725,-0.3712,-1.5276,-1.5199],"p":[1.3307,1.2033,1.1628,1.1782,1.1595,0.9635,0.8851,1.0091,1.1074,1.1057,1.1925,1.2679,1.3633,1.4862,1.5663,1.437,1.2684,1.2532,1.1792,1.253,1.3437,1.3297,1.2421,1.1993,1.1472,1.1847,1.3666,1.432,1.3738,1.2628,1.2498,1.1858,1.155,1.1581,1.1227,1.1711,1.2817,1.3986,1.3812,1.3808,1.2987,1.3026,1.2741,1.287,1.1118,1.0621,1.0674,1.1116,1.4185,1.7048,1.8073,1.6985,1.6425,1.4489,1.2649,1.1715,1.2848,1.4242,1.4844,1.4552,1.3382,1.3705,1.4006,1.2805,1.3429,1.472,1.5014,1.5516,1.4721,1.5217,2.0989,2.664,2.4493,1.7179,1.4572,1.382,1.2582,1.2979,1.25,1.3467],"c":[1.606872,0.25831,0.008599,0.011807],"b":[[2,40],[120,30],[250,30],[400,30]]},"junior":{"t":54.428,"g":"1Jz8kxB79De-9gi_9Ai_8QfA7wnB7ArC6AzE5g7G4Q_I3g7K2g3M2A3P1A_T0RHXzhTcyhThyBHkxQ_oww7swg3vwQ3zwAv2vwv4vwf7vgb7vgT9vgT9vgT_vQUBvgYDvQUEvgYFvgQHvgQIvQQJvwULwAYMwwkPxwwSyxEV0BEY1iMe3zMj6DUm8jgo-zcpBDMoDi8kFy0fHygcIyoTKiwMLSQHMBMEMgwDNAkANQf_Ngf-OAX9OQT8OgH9O_7-PfoBPfYEPvMJP_ENP-8SPe0XO-keOOQlM-EqLd8wJeA2HuA4FuU8EfE-D_Y_DPdACvpBCfxCCP1BCP5CB_5CBv1CBfxDBPtCAvtDAfxCAPxD__1D_v1C_P1D_PtC-vpC-PhB9PRA8PA-7Os75OU23-Iy2t8r1N8izeAZyeARxuEKxOgGwvgEwfsDv_sCv_wBvv0Bvvz_vv3-vv39vv39vf37vvz6vf76vv76vgD7vQH6vgH7vQL7vgH8vQL9vgL9vQL-vQL-vgL_vQL_vQEAvgIAvQEBvQEAvgAAvQABvQECvQMDvgUFvQYGvgcJvgcMvwoOvwsTwQ4VwhEcxRQgxxEkyg0nywspzQYpzQAoy_kkye4dyOUVxt8Mxd0CxN_6xeHxxeHpyODizOHezeDU1-DP3eDL5eHH7OHF9eHE_eHEBeLDDPDDD_bDEvfDFfXEGPTGHenKIePQKeDYLt_gNODnN-DwO-L1PfD4Pvn6QPn8QPr9Qvr_QfoAQv0BQ_0CQv0CQv4DQ_4EQv0EQ_4GQv0GQv0HQ_4HQgAHQgAHQwEGQgEGQwIFQgIFQwIEQgMCQwQCQgQAQwMAQwL_QgL_QwH_QwD_QgD-QwH-QwL-QgP8QwL8QwP6QgP6QgP5QwX2Qgf0QQvwPw_rPRLnOBbiMxveLCPYIyzUGi_PESnMCCTLACLL9yPO7iHR6CTW4Cnc2Sbj0yTqzh3uyxDwyQnxyAXxxgPyxAHyxALywgPzwQX1wAf4vwf4vwb7vgT7vgP7vgH8vgH7vQD8vgH8vf76vvz5vvn2vvjzv_jyv_jvwPXqwfDmxO7ixvPfx_jeyPvdyP_exwLfxgTgxgfjxQnmww7qwhHwwBDzwAv2vwj3vwX4vgX6vgP6vgL7vQL7vgH7vgH8vQD7vv76vvv3wPj1w_XyxvHuyuzpz-nm1Obh29Pb5M7Y7c3U99DU_9bUCdTXEdPaGtXgINbmJtftK9j1Lt74MfT5M_z5NAD4NQP2NQP2NwP1NwL1OAH1OAD1Of_1Ov_1Ov72Ov_2O_33O_74O_34PP75PP36PPz7Pf37Pf39Pf39Pv3-Pvz_P_wBP_sCQPsDQPsFQfsHQfsIQvoLQfgNQPYQQPcTP_YWP_cYPfQdPPAhN-UjNuItK-AyJOA3HOA6FvE8FP09FQA9FgI9FwE-FwE-FwE-GAI-GQY8HA04IBUzJh8sKyIlMSEdNh0YOg4XOwYWPQAYPPwaPfgdOvMhN-wlMeUqKtsuINYyFtQ1Dto4BOA4--A39OAz698u5dkp3dci1twc0d4UzeAOye8NyPoNxv0Mxf4Mw_4Mw_0LwfwJwPwJv_sHv_sGvvwEvvsDvvsBvfwAvvwAvfz-vvz9vfz7vv38vf36vgD7vQH8vgL9vQP9vgP-vQL_vQH-vgEAvQL_vQEAvgEAvQAAvf__vv7-vf7-vf7_vgH-vQMBvQYDvgcEvQgIvgcJvwcLvggPvwsSwREYxRofyyIk0SUn0iMx3x825h857yA79h88_x88Bx09DQo9DgY-EAY9FA08GBU4Hhw0Ix4xJyAmMB8eNCAXOCAPPBoLPQcLPwELPwEKQAEKQQMJQgQHQgUGQgUFQgMEQgQDQwMCQgMBQwIBQgIAQwEAQwABQgAAQwABQwAAQwABQwAARAEAQwH_RAAARP8BRAAARf8BRP4BRP8BRP8CRP8CRAACRP8DRP8DRAACRAADRAACRAECRAEBRAEBRAMARAP_RAT9RAX8RAX6RAT6QwT4RAT3QwT1QwbzQwjvQgvtQAzpPwzmPgvjPArhOwjfOQncOAraNgzWMxHTLxPOKhbLJRjIHxfFGRLEFw3CEwfBEgXAEQTAEALAEAG_EADAEAC_EADAEAG_EAK_DgO-DQS_DQS-CgW-CQi-Bgi-BAm9AAm-_we-_QW9_AS--gW--QY","e":[-0.0787,1.1347,2.2306,2.6062,2.2891,1.525,1.0634,1.4683,2.2527,2.7051,2.5719,1.6698,-0.5619,-2.0816,-2.6598,-2.4271,-1.983,-1.4999,-1.6761,-2.2858,-2.72,-2.3936,-1.3136,-0.6598,-0.4589,0.0232,0.7882,1.7063,2.6328,2.2834,0.1272,-2.1004,-2.7063,-2.2627,-1.8114,-2.5926,-1.8545,0.0622,0.2395,0.0139,-0.5132,-0.8058,-0.5006,-0.1848,0.6899,2.0285,2.245,2.1383,0.7743,-0.5668,-1.2425,-2.18,-2.5663,-0.6951,2.1073,2.5553,1.2715,-0.4126,-1.7129,-2.5323,-2.5008,-1.2315,-0.008,0.6574,0.8901,0.499,-0.6931,-2.4938,-2.2459,-0.1091,1.8715,2.2625,0.4065,-1.4907,-2.2332,-2.4694,-1.2885,0.3529,1.0226,1.0678,0.6245,0.7067,0.863,0.8623,2.0325,2.7031,1.892,2.3218,2.72,1.7513,0.5209,0.277,0.3344,0.3107,0.3994,0.3089,0.2235,0.4075,1.2265,1.6008,2.1507,2.4858,2.531,1.3537,-0.1225,-0.922],"p":[1.0974,1.0528,1.0482,1.1244,1.218,1.1356,1.079,1.0733,1.2516,1.3713,1.3539,1.3454,1.3018,1.3165,1.3345,1.3438,1.4791,1.4819,1.3861,1.2396,1.196,1.2198,1.2318,1.2678,1.2953,1.3876,1.4849,1.4669,1.435,1.2955,1.2765,1.2793,1.1617,1.1356,1.1655,1.2311,1.3065,1.2567,1.2481,1.1947,1.2091,1.1707,1.0496,1.0336,1.0663,1.1101,1.2089,1.2119,1.2539,1.4974,1.5464,1.4685,1.3085,1.2297,1.2078,1.1926,1.2,1.2505,1.2709,1.2884,1.35,1.37,1.3273,1.2805,1.3422,1.554,1.8017,1.8084,1.5935,1.402,1.4343,1.3942,1.3275,1.1917,1.0621,1.044,1.1706,1.2581,1.2083,1.1325],"c":[1.839984,0.216882,0.010668,0.003333],"b":[[2,40],[120,30],[250,30],[400,30]]}};
+const REF_LAPS = {"adult":{"t":38.025,"g":"lIn8jhAJ9Fmd7wOe7gWe6gqg5BCj3RWo1RmuzBm1wxq8vB7HtB_RrRbZpxHgpBHoohPvnw_1ngz6nQr_nQsDnQsJnQsNnggPogYQqAYSrgYTtgsVvAoXxBEbzBwf1SIl3z0n6D8t9kMvAkUtDkAqGTElIyobLS4SNCkIOhcEPQsBQgn_RAj9Rwf8SQP7TQD8T_kBUfMGVO8OVOwVVecgUuUpT-YxSt48Qt9GOeJOMORVJuVZG-VdEe9gDfpiCvxjCPhjA_Zk__Zj-_hk-Plj9Pdi8PZi6vBe4-pX2t1P0NhExt07vNswtdokruMYqPMRpPkPovsMoPsLnPwJmvkFl_cBlfb8kfj5kPr2jvz0jf3zjAD0jAD0jAL1iwL2jAL4iwL4jQP7jgcAkAoFkw0NlBEVmBgfnBopoh01qRw7sw08t_42ufAtue4kud8Xt9YKtdH9tdXvtdviuNzXveDMx93Ez9m92tq25d2y8d-v_OCvCeGvFeGzIOK2LOG8NuLEP-XLR-DWTuDgVOLrWeL3Xe38X_v_Yfz_Yv0CZPwDY_wFZP0GZP0HZP4IZP8JZP4KZP0LZP0LY_8MZAAMYwAMZAELZAMJZAMIZAQFZAcCZAr8ZAv3YwvzYwvtXxDoWhTgUhbbTBHXQxnROyDMLyrHJC7BGDG_Cy7A_ivF8SzL5SrT2y7Z0CPfyhbixBTnvxDpuwvqtwjttQfusQjyrwv1qwv5qQr8pwT8pAL8ov_8of_6nvz4nvjynvTunvXooPDgo-fWqOjQq_fNqwDOqgXQqAnWpRDepBXmoRTtnwrxngbynQLynQH0nQLznQH0n_3ypPrwq_fusvXque_nwe7jytvc1snX4cPT7sDR-8PSB8fXFMjcHs_hKOPkL-rnNe3qOfDsPvTuQffuRPrwR_3vSf3wS_7wTv7xT_7xUf7yUv3yVP7zVvz1V_v3WPv5Wvr8W_n-XfkAXvkEX_kHYfcLYfUSYPAaX-8gXfAnW_MsWPAyUeA7RtdCPNZKMd1SJvVXIAFZIgFaIQBcIwFdJAdYKRFQMCVGOCo9QioySSQnUQwgVPgkUPImSO8qQeQvNd0zK9Q5Hs4-E8xABs1C-dxA7eY64tsz19Esz9QjxtYZvuARufMOtPgLsPYIq_MCqe_7pfD2o_fzoPzynQDzmgHymP_xlf_wkv_vkAHwjwHwjQDxjAHwjP_wjALzjAT0jAX4jAj-jhAHkBcRkxkdlxclmwwroRAwqBE2sB4-uiZGxSZM0CZR3SRW6CNX9iNYAyJXEBdUHRdQKhlJMxxBPiM5RiAwTyAkVRsbWwsWXgkTYAsNYQ0IZAsEZggBaQX_bAP_bgL9cQL9cwD8dAD9dAD8dQD9cQD9bgH8bQH7bQH8bAD8a__8awD8a_7-av7-av__af_-aQL9aAP8aAX5agT3bQT0cAfucQ7lcRPcbRPUaw_NZxHGYhe9WRy0UR2sRhqlOiCfLh-ZIwyUGwmQFgmOEQmNDgaMDAWPBwqSABCU-g6V8wqX8AKY8ACZ8QE","e":[1.2203,2.0431,2.5077,2.5716,1.9091,0.8331,0.5667,1.3838,2.4107,2.6111,2.4006,1.4818,-0.7095,-2.2481,-2.639,-1.8566,-0.2234,0.494,-0.0748,-1.2982,-2.5206,-2.1073,-0.6349,0.6265,0.9198,1.0272,1.268,1.7682,2.4972,2.2876,0.2412,-1.7242,-2.2448,-1.6141,-1.1599,-2.3729,-1.6719,-0.2322,0.1416,-0.0942,-0.4762,-1.1643,-1.6112,-1.5737,-0.1795,1.9932,2.2181,1.9189,0.3093,-0.9406,-1.2784,-2.1795,-2.6003,-0.8081,2.0451,2.5915,1.1252,-0.9187,-2.2436,-2.1852,-1.3839,-0.1758,0.979,1.6791,2.0147,1.5146,0.2,-2.2057,-2.081,0.1828,2.1053,2.3079,0.0165,-1.9857,-2.4115,-2.0768,-0.3024,0.7874,-0.0334,-0.5963,-1.4221,-2.0387,-2.6027,-2.2414,0.6193,2.1763,1.4606,1.9199,2.5667,1.0122,-0.1863,-0.0657,0.1891,0.4062,0.6428,0.9843,1.3374,1.605,2.2676,2.3707,2.5185,2.5188,1.7314,0.2716,-0.332,-0.4712],"p":[1.3933,1.4509,1.4373,1.4132,1.3879,1.2847,1.1112,1.0572,1.1598,1.2949,1.3563,1.3611,1.3172,1.2579,1.2901,1.2588,1.206,1.0445,0.9857,1.0822,1.1449,1.232,1.3256,1.3714,1.3791,1.4091,1.5936,1.9291,2.0317,1.7274,1.4848,1.3792,1.2689,1.2434,1.1991,1.1851,1.2917,1.3399,1.2994,1.1308,1.2658,1.4169,1.4525,1.2628,1.069,0.9226,0.8609,0.8935,0.9964,1.391,1.5889,1.6581,1.5774,1.5029,1.388,1.2986,1.3065,1.3001,1.3193,1.198,1.1712,1.2102,1.2885,1.4527,1.6581,1.8256,1.8493,1.7738,1.5788,1.5336,1.5295,1.5859,1.5697,1.3975,1.211,1.1956,1.1954,1.1511,1.1655,1.2904],"c":[1.932561,0.198025,0.007763,0.018015],"b":[[455.31,46.06],[130.92,49.99],[582.48,41.83],[540.31,17.45]]},"vmax":{"t":35.91,"g":"jEb8mRB89GaO6QyQ4w-T2xOW0RScyRWhwBeptxiyrhq8phvIoB3Tmh7hlhztkg72jwn7jQkAjQkEkQgIlwgKngcNpgkPrAcSswsUuwsWwg0XyREc0R0f2CYm5D4o60At-kMvBkYtEkEqHTMlJzMcMDQTNicIPBb-QQb7RgT5SgL6TgD6Uvr9VfYDWPEJW-0SXesbXOokWektVN85T99ESORNQOZWOOheLuljJOloG-psEOpuButv--tw8Otv6Ptw5v9x5Ppv4PJq2Oph0OVYyeNOv-NFtt87reAvpeIloOMYmuwNlfkIk_kFj_kBjvf8jfj4jPj0jPjwjfvujPztjf7rjQDtjAPvjAXyjAX1jAb4iwj9jAwEjA4MjBAUjxUfkhorlxs1nx49qRxBsvc5teswteokteYZtt0MtNX_stbxs9jlttrau-DPxNvGzdq919q44tuy7N2v-d-tBOCsEeCvHeKxKuO3NuW_P-rHR9zRUN7bWOnkXvHrYu_yZ-_5afX9bfgBb_oEcfkHc_kLdPoOc_sQdPsTc_wVc_4VcwAVcwETdAQRdAUNdAcKdAgFdQoAdQr7cwv1bw3uaBbnYRPgWBjaTxTVRB_QOiDNLDzJH0HFEjXCCB2_-g_F8CDM5C_S2i_Y0CLdxxjiwBXluhLptQ3rsQrvrArxqAr1pAn3oQT4ngD2m_72mQD2lgH1k_7zkfvvj_PnkezclOfSmeXInfbEngTHmwjMmQ_TlRTekxnpkBHwjgXyjQT0kAL1lf_zm_ryofnvqPXrsPPot-7kweTfy93Z1sLT47_P8MfO_MrPCcfSFM3TIN7XK-3aM-zcOuvhQevkR-7pTPLsUPbuVPnvVvrxWvvzXPv0X_z2Yfz3Y_34Zf74ZwD4aAD5a_r7bPIBbewGbOsQbO0bau8oaPMvZvY1Ye85V91BS9ZIQNVRNuxYLP1fJv1iJvxlJf5mJgVhKQ9ZLRZONC1CPDM5RSUvTQsnVvwnVPYqT_MsR-8vPt81NNo5J88_G9A_DdQ8Ac429M4w6NAn3sse1M4Xy-MSxfIQv_UNuvcMtfcKsvcGrfcDqvcAp_b8o_b3ofb0nvjwnPvumvzsl__slAPvkQfyjwj2jQb3jAT6jAL6iwP8iwL-iwQAiwcFjAsMjA4SjQwXkQsdmA8inxcpqBYwsCM6vCdCxSVK0SZQ3CZW6CRZ9CFbAR9aDhhaGxhWKBtRNRpLQBxEShw7VBswWxwmYxkcaBATbA4NcA0HcgwBdAr9cwX7dQH7dP_8df_9dQD8dQH7dgH7dQH7dv_7dQD7dgD7dgD7dgH6dgL4dgT3dgL2dgD3dv74dv75dwD3dgP2dgbxdQrqdA3jcg7dbxHUaxTLZxjCXxq4VxyvTh2nQh-gNxqZKwuUJQmSIAmQHAuOFQyNEA2MCAuMBAmMAAaL_AWL-geM9gmN8Aw","e":[-0.2786,0.9938,2.0748,2.3643,1.5755,0.7578,0.4695,1.0418,2.2474,2.72,2.6773,1.8687,-0.3979,-1.9918,-2.3636,-1.5436,0.2948,0.5465,-0.0924,-1.2215,-2.2836,-1.3653,0.2465,1.2874,1.4706,1.1267,0.8524,1.308,2.1973,2.1411,0.2496,-1.4744,-1.9381,-1.6505,-1.2636,-1.7967,-0.7853,1.2124,1.2355,0.9676,0.1676,-1.0099,-1.729,-1.6926,-0.5686,1.6283,2.5124,2.3547,0.4483,-0.5238,-1.0111,-2.3155,-2.3543,-0.5608,2.0214,2.3011,0.9679,-0.8224,-2.1401,-2.2917,-1.0312,1.3023,2.2925,2.72,2.72,2.72,0.9466,-1.7725,-1.7534,0.2758,1.9072,2.0004,-0.2252,-2.0997,-2.2426,-1.9459,-1.2646,-0.419,-0.6561,-1.7171,-2.72,-2.72,-2.72,-2.2386,-0.2813,0.9673,0.5351,1.5599,2.1831,0.3198,-1.0351,-0.9206,-0.2751,-0.1438,0.2385,0.5535,1.0246,1.9322,2.3837,2.4308,2.215,2.3009,1.5079,-0.2735,-1.2845,-1.1367],"p":[1.3421,1.2906,1.2296,1.3681,1.4191,1.1773,1.0709,1.1002,1.1821,1.2368,1.3949,1.5553,1.5192,1.4166,1.4212,1.3119,1.1534,1.1722,1.1774,1.2377,1.4168,1.5041,1.4125,1.3573,1.3575,1.4238,1.6106,1.7435,1.488,1.2629,1.2555,1.287,1.4205,1.3899,1.2179,1.1987,1.3256,1.4662,1.5366,1.4843,1.4411,1.4553,1.3866,1.2655,1.0229,0.9587,1.0654,1.1369,1.4698,2.037,2.0597,1.9245,1.715,1.4885,1.3763,1.3036,1.199,1.2295,1.331,1.2978,1.1289,1.3822,1.5348,1.3275,1.4056,1.5723,1.7474,2.0127,1.9803,1.9845,2.0251,1.9693,1.7962,1.6493,1.6103,1.5465,1.4141,1.3624,1.3954,1.3868],"c":[2.046477,0.252308,0.008529,0.01281],"b":[[2,40],[120,30],[250,30],[400,30]]},"junior":{"t":52.906,"g":"zqr8khBj9G2_8ge_8AfA7wXA7QXA7AXB6gfC6AvE5A3G4A_J3A_L2Q_O1RHT0hXYzRfdyhbhxxHmxA_qww7twQ3xwAz0vwv2vwj4vgX5vgP6vQP7vgP7vQT-vQYAvgcCvQgEvgcGvQYHvgYKvgYMvgcOwAkQwwwTxw4WzQ4Y0RYd2Csk4jgn6Twt9j0tAkAsDTopGSYlIiIfKS0WMDENNSQHOBEFOwsBPAoAPwj9QAf8QgT8QgD9QvsAQvcDQ_QHQvMLQfMOQPIUP-0aO-AgNdgoLtQxI9U3G-g6F_M9FfU_EvZAD_dADflCDPtBC_1CC_1CCf1CCPxDB_tDBPlCA_pDAftDAPtC_vxD_v1D_f1D-_tC-flC9_dB8_NA7-096Oc54uQz298t090m0NweyeAWxeoRw_ANwfMKv_UIv_cFvvgDvvoCvvsBvfz_vf3_vf3-vv7-vf79vf78vf_8vf78vv_7vf_8vQD7vf_7vgD7vQH8vQD7vQH8vgH9vQL9vQL-vQP_vQL_vQMAvQIBvgEAvQECvQICvQQEvQUGvgYHvQcKvgcMvwoQvwsUwRAYwxEdxRIhyA8kyQwoywoozAUpzP0myfUhx-kaxeAPw9sFwtn7wuDzw-XrxeHmydfdz9bT2dTN5NTJ7tLF-efC_PjA__jAAfa-BfPACvDADu7CFO7EGejKH9rNIdHcLtHmNNLvOfDxPfzxPvzyP_v0Qfn2Qfj5Qvn6Q_r8Qvz8Q__8QgD8QwD8Q__8Q__9Q_7-Qv3_Q_3_Q_0BQ_4BQ_0CQ_4CQ_4EQv0DQ_4FQ_8EQ_8FQv8GQ_8FQ_8GQwAFQgEFQwAFQwEEQgIEQwMCQwQAQwf_Qwf7Qgj6Qwf4QgX3QgX1QgbzQQnvQAzqPxLmOxbgNiLZLS_TJDLNGDPKDTLJADPK9TDM6R3S4CbZ2DHg0CnoyhXqxg3txAnuwgbvwATvwALwwALxvwTyvwX0vgb2vgb3vgX4vQT6vgL6vQL6vgL7vQH7vQD6vv75vfz4vvj0vvjzv_nwv_buwfDnw-7ixfHgx_fex_vex__dxwHfxgPfxgTixAjkxArowg7swQ7vwArxwAjzvwb1vgb3vgX3vgT5vQT6vgP6vQP8vgH7vQD6vf35vvr2vvbywPHuxevpyubl0ejg2s3a5MPX8MbU-snXBsbaEcHfGrzoIr7xKd_0Lvj1Mfr2NPz1Nf32OP_1OQD0OwD1PQD0Pv_1PwD0QP_1QP71QP_2QP73Qf33QP74Qf35Qf36Qf36Qf38Qf39Qf39Qf3-Qf3_Qv0AQf0BQv0BQv0DQv0EQ_wFQvsHQvoJQvgMQvcPQfcRQPYVP_IaPOUeONcpLdQvI9I2G-Y6F_o8GP49FwA9GAA-GP8-GAA_GP4-FwA_GAI9Ggg8HRE3Ix0vKiknMSYgNRQdOQwbPAkZPAQaPQAbPfsdPPchOfAmNugrL90yJtY1G9Q5EdM6BdI6-dI27dAx49Ir2dMh0dIYy9wRxvMPw_cOwfoNwPsLv_oJvvkHvvcDvvcCvvgAvfv_vf7_vgEAvQMBvQICvQMCvQECvQABvf4Bvv4Bvf8Avf8AvQAAvQEBvQEBvQABvQEBvQACvQABvQABvgECvQABvQABvf8Bvf4Avf4Avf__vQAAvQICvQQCvgUFvQYHvgcIvQYLvwgOvw0TwRQZxB0hyigo0ysu2Ss15Sw48Cg9-RM-_QxAAApCAghBBQhCCApBCxA-ERk8GSE1ISczJCklMCodNR0XOhAUPQsSPwkQPwgOQQUNQQULQgULQgUJQgQHQgQHQwQFQgQFQwMDQwQCQgICQwIBQwICQwEAQwEBQwAAQwEBQwAAQwEARAH_RAH_RAH_RAAARAD_RP8ARP8ARP8ARAAARAAARP8BRAAARAAARAABRAAARAEARAH_RQH_RAH_RAL-RAP8RAP8QwX6RAT5RAT4QwP3RAL3QwL2QwP0QwbyQgrtQQzrQA3nPgzkPQriOwjgOgjdOQvbNw3XMxHSMBTPKhfMJRfHHxfFGhLDFg7CEwrAEQbAEAW_EAK_D_-_EP6_Ef7AEf-_EQG_EAK_DwO_DwS-DAW-Cwe-CAq-BQu9Agu-_gq--wm--gW--Qa-9gY","e":[0.1615,1.6398,2.3459,2.5864,2.3408,1.5823,0.8586,1.3209,2.3744,2.6279,2.3292,1.2726,-0.9519,-2.4227,-2.621,-2.4379,-1.7674,-1.1093,-1.3212,-1.9587,-2.6295,-2.2633,-1.2828,-0.6005,-0.1678,0.2227,0.7777,1.7346,2.6454,2.207,-0.0672,-2.2591,-2.6719,-2.213,-1.7763,-2.6796,-2.0624,-0.1706,0.2899,0.7809,0.7995,0.4641,0.1498,0.0981,1.2384,2.4196,2.4503,2.324,0.9772,-0.3741,-1.2626,-2.2726,-2.6486,-0.8385,2.0575,2.379,0.7785,-0.904,-2.1181,-2.6046,-2.603,-1.7825,-0.7976,-0.2117,-0.0382,-0.4252,-1.2772,-2.5346,-2.1493,-0.0671,1.8087,2.0729,0.0773,-1.777,-2.3439,-2.6052,-1.5744,-0.4336,-0.5259,-0.0719,-0.0172,0.2769,0.5408,0.6765,1.7523,2.6253,1.9574,2.3129,2.6528,1.4112,0.4222,0.0311,0.011,0.0096,0.1699,0.2121,0.3425,0.7533,1.6811,1.9208,2.3006,2.5232,2.4781,1.4377,-0.194,-0.9944],"p":[1.0567,1.0428,1.1099,1.133,1.1722,1.1252,1.0912,1.0922,1.2395,1.434,1.5558,1.4443,1.2307,1.1727,1.2855,1.4103,1.4333,1.337,1.2379,1.2372,1.3227,1.3749,1.3249,1.2941,1.2582,1.2533,1.244,1.2158,1.1429,1.0661,1.0665,1.2193,1.2761,1.286,1.2862,1.2678,1.2694,1.2476,1.2023,1.0849,1.1487,1.1893,1.1924,1.1931,1.08,1.0225,1.1171,1.1954,1.1572,1.2293,1.3296,1.3992,1.2787,1.2641,1.4436,1.6029,1.5566,1.3831,1.2735,1.319,1.3359,1.317,1.2655,1.2601,1.2891,1.3738,1.5826,1.5938,1.398,1.2087,1.1773,1.1926,1.1194,1.0468,1.0913,1.2089,1.27,1.2005,1.1774,1.1315],"c":[1.86063,0.203966,0.009348,0.004929],"b":[[2,40],[120,30],[250,30],[400,30]]}};
 // ============================================================ kartul 3D: Sodi RSX2 (electric)
 // Dupa fisa tehnica: lungime 1865 mm, latime 1350 mm, inaltime caroserie 630 mm, cu roll bar 1040 mm,
 // roti fata Ø262 mm, spate Ø291 mm, garda la sol 55 mm. Axe: x = inainte, y = sus, z = lateral, solul la y = 0.
@@ -2192,6 +2232,7 @@ class Kart {
 // punctele de cronometrare: 6 pe tur; la fiecare al doilea se inchide un sector (S1, S2, S3 = linia)
 const CPS = [1, 2, 3, 4, 5].map(n => n * LEN / 6);
 function stepKart(k, inp, dt) {
+  if (k.isPlayer) k.feel = FEELS[G.opts.feel] || FEELS.agil;
   const racing = G.state === 'race' || G.state === 'finished';
   k.boosting = !!(inp.boost && k.spec.boost && (k.boost > 0 || vmaxMode()) && racing && !k.finished && inp.throttle > 0.2 && !(inp.brake > 0.02));
   physStep(PW, k, inp, dt, vmaxMode());
@@ -2319,7 +2360,7 @@ function updateAudio(k) {
 // ============================================================ stare joc
 const G = {
   remotes: [],
-  opts: { mode: 'practice', cls: 'adult', kart: 'rsx2', laps: 5, opp: 7, diff: 1, players: 1, ghost: 1, cam: 0, boostMode: 'normal', assist: 1, line: 1 },
+  opts: { mode: 'practice', cls: 'adult', kart: 'rsx2', laps: 5, opp: 7, diff: 1, players: 1, ghost: 1, cam: 0, boostMode: 'normal', assist: 1, line: 1, feel: 'agil' },
   state: 'menu', karts: [], humans: [], player: null, time: 0, raceStart: 0, cd: 0, goAt: 0,
   camModes: [0, 0], paused: false, finishOrder: [], resultsAt: 0, touch: false,
 };
@@ -2361,7 +2402,7 @@ function startRace() {
   const humanSlots = [m, m + 1].slice(0, nH);
   const freeSlots = [...Array(total).keys()].filter(sl => !humanSlots.includes(sl));
   // AI-ul conduce cu linia si ritmul turului de referinta, doar mai incet: 1 = perfect
-  const pace = [[0.61, 0.67], [0.715, 0.775], [0.82, 0.89]][o.diff], ref = REF_LAPS[clsNow()];
+  const pace = [[0.59, 0.64], [0.655, 0.705], [0.74, 0.8]][o.diff], ref = REF_LAPS[clsNow()];
   const line = physSpread(N, ref.e, -(HW - 0.95), HW - 0.95), pm = physSpread(N, ref.p, 0.5, 1.6);
   const mkProf = b => physProfile(PW, spec, line, b, 1).map((v, i) => Math.min(b ? spec.vboost + 1 : spec.vmax + 1, v * pm[i]));
   const prof = mkProf(false), profB = mkProf(true);
@@ -2459,6 +2500,8 @@ addEventListener('keydown', e => {
   const h0 = G.humans[0], h1 = G.humans[1];
   if (e.code === 'KeyC' && h0) cycleCam(h0);
   if (e.code === 'Slash' && h1) cycleCam(h1);
+  const fk = { Digit1: 'agil', Digit2: 'greu', Digit3: 'clasic' }[e.code];
+  if (fk && h0 && !split() && G.state !== 'menu') setFeel(fk);
   if (e.code === 'KeyM') { AUD.on = !AUD.on; setSub(AUD.on ? 'Sunet pornit' : 'Sunet oprit', 1.2); }
   if (e.code === 'KeyR' && h0 && inGame()) { if (taMode()) retry(); else respawn(h0.kart); }
   if ((e.code === 'Backspace' || e.code === 'KeyT') && h0 && inGame() && taMode()) respawn(h0.kart);
@@ -2467,6 +2510,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in TOUCH) TOUCH[k] = typeof TOUCH[k] === 'number' ? 0 : false; });
+const FEEL_NAMES = { agil: 'Agil', greu: 'Greu', clasic: 'Clasic' };
+function setFeel(f) {
+  if (G.opts.feel === f) return;
+  G.opts.feel = f; saveOpts(); syncMenu(); flash('Control: ' + FEEL_NAMES[f], '', 1.2);
+  if (taMode() && G.state === 'race') taStart(0.5);
+}
 function cycleCam(h) {
   h.camMode = (h.camMode + 1) % 3; G.camModes[h.i] = h.camMode; LS.set('vmax.cams', JSON.stringify(G.camModes));
   snapCamera(h);
@@ -2526,9 +2575,9 @@ function humanInput(h, dt) {
   }
   if (boost && brk < 0.5) thr = 1;   // boost-ul accelereaza singur
   // tastatura: volanul se misca cu viteza constanta, deci o apasare scurta inseamna o corectie mica
-  if (analog) h.steerSm += (steer - h.steerSm) * Math.min(1, dt * 22);
-  else { const back = steer === 0 || steer * h.steerSm < 0, rate = (back ? 11 : 6.5) * dt; h.steerSm += clamp(steer - h.steerSm, -rate, rate); }
-  h.brkSm = brk > (h.brkSm || 0) ? Math.min(brk, (h.brkSm || 0) + dt * 9) : brk;
+  if (analog) h.steerSm += (steer - h.steerSm) * Math.min(1, dt * 30);
+  else { const back = steer === 0 || steer * h.steerSm < 0, rate = (back ? 15 : 9) * dt; h.steerSm += clamp(steer - h.steerSm, -rate, rate); }
+  h.brkSm = brk > (h.brkSm || 0) ? Math.min(brk, (h.brkSm || 0) + dt * 14) : brk;
   return { throttle: thr, brake: h.brkSm, steer: h.steerSm, boost, assist: G.opts.assist === 1 };
 }
 
@@ -2676,11 +2725,12 @@ function updateCamera(h, dt) {
     return;
   }
   let tgtH = k.h;
-  if (sp > 3) { const vh = Math.atan2(k.vz, k.vx); tgtH = k.h + wrapA(vh - k.h) * 0.5; }
-  cs.h += wrapA(tgtH - cs.h) * Math.min(1, dt * 5);
+  if (sp > 3) { const vh = Math.atan2(k.vz, k.vx); tgtH = k.h + wrapA(vh - k.h) * 0.3; }
+  tgtH += clamp((k.yawVel || 0) * 0.07, -0.16, 0.16);               // priveste putin in viraj, inaintea kartului
+  cs.h += wrapA(tgtH - cs.h) * (1 - Math.exp(-dt * 11));
   const t = camTarget(h);
-  cs.pos.lerp(t.pos, 1 - Math.exp(-dt * 10));
-  cs.look.lerp(t.look, 1 - Math.exp(-dt * 14));
+  cs.pos.lerp(t.pos, 1 - Math.exp(-dt * 24));
+  cs.look.lerp(t.look, 1 - Math.exp(-dt * 30));
   cam.position.copy(cs.pos); cam.position.x += sx; cam.position.y += sy;
   cam.lookAt(cs.look);
   fxCamera(k, cam, false, dt);
@@ -2816,6 +2866,7 @@ document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e
   if (k === 'cls' && v === 'vmax' && !vmaxOpen()) { $('clsNote').textContent = 'VMAX se deblochează cu un tur sub 51 de secunde la Adult, ca la pista reală.'; return; }
   G.opts[k] = isNaN(+v) ? v : +v; if (k === 'cls') applyCls(true); saveOpts(); syncMenu();
   if (k === 'gfx') { fxApply(); resize(); }
+  if (k === 'feel' && taMode() && G.player && G.state === 'race') taStart(0.5);
 }));
 function toMenu() {
   if (G.online || NET.peer || NET.mq || NET.conn) netLeave();
@@ -2914,7 +2965,8 @@ function frame(now) {
   }
 }
 function frameBody(now) {
-  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G.state === 'race' && !G.paused) fxPerf(now - last);
+  let dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (QS.has('fast')) dt = 0.05; // doar pentru teste automate
   if (G.state === 'debug') { render(); return; }
   if (G.state === 'menu') { menuCamera(dt); fxUpdate(dt); lookUpdate(dt); render(); return; }
@@ -2940,12 +2992,14 @@ function frameBody(now) {
 function resize() {
   if (!G.booted) return;   // inainte de boot.js (ex. ecran tactil detectat la incarcare)
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, fxPixelRatio()));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, fxBaseRatio()) * PERF.s);
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   fxResize(w, h);
 }
 // ============================================================ CONTRA CRONOMETRU
 // Clase (ca sesiunile reale), medalii, sectoare, fantome, top 10 local, provocari prin link, reluare instant.
+// recordurile se tin separat pe caracterul kartului, ca timpii sa fie comparabili
+const fkey = c => c + (G.opts.feel === 'agil' ? '' : '.' + G.opts.feel);
 const CLS = {
   junior: { kart: 'lrx', boost: 'normal', name: 'Junior', kmh: 40, info: 'Sodi LRX, fără boost' },
   adult: { kart: 'rsx2', boost: 'normal', name: 'Adult', kmh: 60, info: 'Sodi RSX2, 6 s de boost pe tur' },
@@ -2958,23 +3012,23 @@ const dd = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2);
 const jget = (k, d) => { try { return JSON.parse(LS.get(k)) ?? d; } catch (e) { return d; } };
 const jset = (k, v) => LS.set(k, JSON.stringify(v));
 
-// ---------------- medalii: Titan e la 4,5% de turul de referinta al calculatorului; Bronz la Adult = pragul real
-const MEDALS = [['titan', 'Titan', 1.045], ['aur', 'Aur', 1.09], ['argint', 'Argint', 1.145], ['bronz', 'Bronz', 1.21]];
+// ---------------- medalii: Titan e la 10% de turul de referinta al calculatorului; Bronz la Adult = pragul real
+const MEDALS = [['titan', 'Titan', 1.1], ['aur', 'Aur', 1.17], ['argint', 'Argint', 1.25], ['bronz', 'Bronz', 1.34]];
 function medalTimes(c) {
   const ref = REF_LAPS[c].t;
   return MEDALS.map(([id, name, k]) => ({ id, name, t: c === 'adult' && id === 'bronz' ? UNLOCK_T : Math.ceil(ref * k * 20) / 20 }));
 }
 const medalFor = (c, t) => medalTimes(c).find(m => t <= m.t) || null;
 const nextMedal = (c, t) => medalTimes(c).reverse().find(m => t > m.t) || null;
-const board10 = c => jget('vmax.top2.' + c, []);
+const board10 = c => jget('vmax.top3.' + fkey(c), []);
 const bestOf = c => (board10(c)[0] || { t: Infinity }).t;
-const vmaxOpen = () => bestOf('adult') < UNLOCK_T;
+const vmaxOpen = () => LS.get('vmax.open') === '1' || bestOf('adult') < UNLOCK_T;
 function getRecord() { return bestOf(clsNow()); }
 
 // ---------------- fantome
 const GHOST_DT = 0.05;
 const ghost = { data: null, pb: null, cur: [], nextT: 0, vis: null, src: '' };
-const ghostKey = c => 'vmax.ghost5.' + c;
+const ghostKey = c => 'vmax.ghost6.' + fkey(c);
 // format scurt pentru link si pentru turul de referinta: 10 Hz, 3 octeti pe esantion (dx, dz, dh)
 const GQ = 0.0165, GH = 0.0045;
 function ghostPack(t, pts) {             // pts: [x, z, h] la fiecare 0,1 s
@@ -3017,7 +3071,7 @@ function challengeLink(c) {
 }
 function loadGhost() {
   const c = clsNow(), o = G.opts.ghost, g = jget(ghostKey(c), null);
-  ghost.pb = g && g.d && g.d.length > 60 ? g : null; ghost.data = null; ghost.src = '';
+  ghost.pb = g && g.d && g.d.length > 60 ? g : null; ghost.data = null; ghost.src = ''; TA.laps = [];
   if (o === 3 && CHALLENGE && CHALLENGE.cls === c) { ghost.data = CHALLENGE.data; ghost.src = CHALLENGE.name; }
   else if (o === 2) { ghost.data = REF_LAPS[c].data ||= ghostUnpack(REF_LAPS[c].g); ghost.src = 'Referință'; }
   else if (ghost.pb) { ghost.data = ghost.pb; ghost.src = 'Recordul tău'; }
@@ -3092,12 +3146,13 @@ function lapDone(k, lt) {
   if (G.online || k !== G.player || split()) return;
   const c = clsNow(), top = board10(c), old = bestOf(c), was = vmaxOpen();
   const mOld = medalFor(c, old), m = medalFor(c, lt);
-  if (sec) { const b = jget('vmax.sec2.' + c, [Infinity, Infinity, Infinity]).map(v => v ?? Infinity); sec.forEach((v, i) => { if (v < b[i]) b[i] = v; }); jset('vmax.sec2.' + c, b); }
-  if (top.length < 10 || lt < top[top.length - 1].t) { top.push({ t: +lt.toFixed(4), d: Date.now(), s: sec && sec.map(v => +v.toFixed(3)) }); top.sort((a, b) => a.t - b.t); jset('vmax.top2.' + c, top.slice(0, 10)); }
+  if (sec) { const b = jget('vmax.sec3.' + fkey(c), [Infinity, Infinity, Infinity]).map(v => v ?? Infinity); sec.forEach((v, i) => { if (v < b[i]) b[i] = v; }); jset('vmax.sec3.' + fkey(c), b); }
+  if (top.length < 10 || lt < top[top.length - 1].t) { top.push({ t: +lt.toFixed(4), d: Date.now(), s: sec && sec.map(v => +v.toFixed(3)) }); top.sort((a, b) => a.t - b.t); jset('vmax.top3.' + fkey(c), top.slice(0, 10)); }
   if (taMode() && lt < old && ghost.cur.length > 60) { try { jset(ghostKey(c), { t: +lt.toFixed(4), d: ghost.cur }); } catch (e) { /* plin */ } }
   const cmp = ghostOn() ? compareData() : null;
   TA.split = { t: lt, d: cmp ? lt - cmp.t : null, sec: 'TUR', pb: lt < old }; TA.splitT = 3.2;
   const newMedal = m && (!mOld || MEDALS.findIndex(x => x[0] === m.id) < MEDALS.findIndex(x => x[0] === mOld.id));
+  if (c === 'adult' && lt < UNLOCK_T) LS.set('vmax.open', '1');
   if (c === 'adult' && !was && lt < UNLOCK_T) flash('AI DEBLOCAT CLASA VMAX', 'Tur sub 51 de secunde, ca în realitate', 4);
   else if (newMedal) flash('Medalia ' + m.name, t2(lt), 3);
     if (lt < old) { beep(1200, 0.12, 0.2); setTimeout(() => beep(1500, 0.2, 0.2), 130); }
@@ -3158,7 +3213,7 @@ function rumble(k, gp, dt) {
 
 // ---------------- clasamentul local din meniu
 function renderBoard() {
-  const c = G.opts.cls, top = board10(c), sec = jget('vmax.sec2.' + c, null), ideal = sec ? sec.reduce((a, b) => a + (b ?? Infinity), 0) : Infinity;
+  const c = G.opts.cls, top = board10(c), sec = jget('vmax.sec3.' + fkey(c), null), ideal = sec ? sec.reduce((a, b) => a + (b ?? Infinity), 0) : Infinity;
   const mine = bestOf(c), rows = medalTimes(c).map(m => ({ ...m, k: 'm' })); if (isFinite(mine)) rows.push({ id: 'me', name: 'Tu', t: mine });
   rows.sort((a, b) => a.t - b.t);
   $('targets').innerHTML = rows.map(m => `<li class="${m.id}${m.k && mine <= m.t ? ' got' : ''}"><i></i><span>${m.name}</span><b class="mono">${t2(m.t)}</b></li>`).join('');
@@ -3404,7 +3459,16 @@ function updateHUD(dt) {
 // · 3 Ultra (+ umbre fine, rezolutie maxima). Totul e procedural: nu se descarca nimic.
 const FX = { q: -1, composer: null, rp: null, bloom: null, env: null, maps: null, karts: new WeakMap(), focus: new THREE.Vector3(), hdr: [] };
 
-function fxPixelRatio() {
+// daca jocul nu tine ~50 de cadre pe secunda, coboram rezolutia treptat (controlul fluid conteaza mai mult decat claritatea)
+const PERF = { s: 1, t: 0, n: 0, slow: 0 };
+function fxPerf(ms) {
+  if (document.hidden || ms > 400) { PERF.t = PERF.n = 0; return; }
+  PERF.t += ms; PERF.n++; if (PERF.t < 1500) return;
+  const avg = PERF.t / PERF.n; PERF.t = PERF.n = 0;
+  if (avg > 21 && PERF.s > 0.5) { if (++PERF.slow >= 2) { PERF.s = Math.max(0.5, PERF.s * 0.85); PERF.slow = 0; resize(); } } else PERF.slow = 0;
+}
+function fxPixelRatio() { return fxBaseRatio() * PERF.s; }
+function fxBaseRatio() {
   const q = G.opts.gfx, big = split();
   if (q <= 0) return 1;
   if (q === 1) return big ? 1 : 1.5;
