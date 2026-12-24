@@ -1,0 +1,12 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "VMAX Kart",
+	"Description": "Kartul care se conduce: fizica din jocul web VMAX Titan, camera, cronometru si boost.",
+	"Category": "VMAX",
+	"CreatedBy": "VMAX Titan",
+	"EnabledByDefault": false,
+	"CanContainContent": false,
+	"Modules": [ { "Name": "VMAXKart", "Type": "Runtime", "LoadingPhase": "Default" } ]
+}

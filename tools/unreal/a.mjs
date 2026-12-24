@@ -1,0 +1,8 @@
+import * as THREE from '/home/claude/nb/node_modules/three/build/three.module.js';
+import {buildTrackSamples} from '/home/claude/vt/src/trackgeom.js';import * as P from '/home/claude/vt/src/physics.js';import{REF_LAPS}from'/home/claude/vt/src/reflaps.js';
+const W=P.physWorld(buildTrackSamples(THREE)),N=W.N,r=REF_LAPS.adult,spec=P.KART_SPECS.rsx2,L0=W.HW-.95,line=P.physSpread(N,r.e,-L0,L0),pm=P.physSpread(N,r.p,.5,1.6);
+const mk=b=>P.physProfile(W,spec,line,b,1).map((v,i)=>Math.min((b?spec.vboost:spec.vmax)+1,v*pm[i]));const d={line,prof:mk(false),profB:mk(true),pace:1,look:r.c[0],lk:r.c[1],us:r.c[2],yd:r.c[3]};
+const nk=()=>{const st=P.flyingStart(W),k={spec,power:1,impact:0,...st};P.physReset(k);k.vx=Math.cos(k.h)*st.v;k.vz=Math.sin(k.h)*st.v;k.w=st.v/.137;k.warm=1;k.boost=spec.boost;k.vF=st.v;return k};
+let k=nk(),t=0,prev=k.sPos,t0=null,n=0;
+while(t<130){const b=t0!==null&&k.boost>0&&r.b.some(([a,l])=>k.sPos>=a&&k.sPos<a+l);const i=P.physDrive(W,k,d,b);k.boosting=b&&i.throttle>.2&&!(i.brake>.02);P.physStep(W,k,i,1/120);t+=1/120;const dl=k.sPos-prev;if(dl<-W.LEN/2){const f=(W.LEN-prev)/(dl+W.LEN),c=t-(1-f)/120;if(t0!==null)console.log('tur',(c-t0).toFixed(5));t0=c;k.boost=spec.boost}prev=k.sPos;if(++n%600==0)console.log(k.x.toFixed(4),k.z.toFixed(4),k.h.toFixed(4),k.vF.toFixed(4))}
+for(const assist of[true,false])for(const feel of['agil','greu']){k=nk();k.feel=P.FEELS[feel];console.log('manual',assist?1:0,feel);for(n=1;n<=2400;n++){const q=n/120,inp={steer:Math.sin(q*1.7)*.8,throttle:Math.sin(q*.6)>-.5?1:0,brake:Math.sin(q*.6)<-.7?.8:0,assist};k.boosting=q>5&&q<8;P.physStep(W,k,inp,1/120);if(n%240==0)console.log(k.x.toFixed(4),k.z.toFixed(4),k.h.toFixed(4),k.vF.toFixed(4),k.impact.toFixed(3))}}
