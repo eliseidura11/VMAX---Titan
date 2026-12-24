@@ -14,15 +14,15 @@ const dd = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2);
 const jget = (k, d) => { try { return JSON.parse(LS.get(k)) ?? d; } catch (e) { return d; } };
 const jset = (k, v) => LS.set(k, JSON.stringify(v));
 
-// ---------------- medalii: Titan e la 10% de turul de referinta al calculatorului; Bronz la Adult = pragul real
-const MEDALS = [['titan', 'Titan', 1.1], ['aur', 'Aur', 1.17], ['argint', 'Argint', 1.25], ['bronz', 'Bronz', 1.34]];
+// ---------------- medalii: Titan e la 11% de turul de referinta al calculatorului; Bronz la Adult = pragul real
+const MEDALS = [['titan', 'Titan', 1.11], ['aur', 'Aur', 1.16], ['argint', 'Argint', 1.21], ['bronz', 'Bronz', 1.258]];
 function medalTimes(c) {
   const ref = REF_LAPS[c].t;
   return MEDALS.map(([id, name, k]) => ({ id, name, t: c === 'adult' && id === 'bronz' ? UNLOCK_T : Math.ceil(ref * k * 20) / 20 }));
 }
 const medalFor = (c, t) => medalTimes(c).find(m => t <= m.t) || null;
 const nextMedal = (c, t) => medalTimes(c).reverse().find(m => t > m.t) || null;
-const board10 = c => jget('vmax.top3.' + fkey(c), []);
+const board10 = c => jget('vmax.top4.' + fkey(c), []);
 const bestOf = c => (board10(c)[0] || { t: Infinity }).t;
 const vmaxOpen = () => LS.get('vmax.open') === '1' || bestOf('adult') < UNLOCK_T;
 function getRecord() { return bestOf(clsNow()); }
@@ -30,7 +30,7 @@ function getRecord() { return bestOf(clsNow()); }
 // ---------------- fantome
 const GHOST_DT = 0.05;
 const ghost = { data: null, pb: null, cur: [], nextT: 0, vis: null, src: '' };
-const ghostKey = c => 'vmax.ghost6.' + fkey(c);
+const ghostKey = c => 'vmax.ghost7.' + fkey(c);
 // format scurt pentru link si pentru turul de referinta: 10 Hz, 3 octeti pe esantion (dx, dz, dh)
 const GQ = 0.0165, GH = 0.0045;
 function ghostPack(t, pts) {             // pts: [x, z, h] la fiecare 0,1 s
@@ -148,8 +148,8 @@ function lapDone(k, lt) {
   if (G.online || k !== G.player || split()) return;
   const c = clsNow(), top = board10(c), old = bestOf(c), was = vmaxOpen();
   const mOld = medalFor(c, old), m = medalFor(c, lt);
-  if (sec) { const b = jget('vmax.sec3.' + fkey(c), [Infinity, Infinity, Infinity]).map(v => v ?? Infinity); sec.forEach((v, i) => { if (v < b[i]) b[i] = v; }); jset('vmax.sec3.' + fkey(c), b); }
-  if (top.length < 10 || lt < top[top.length - 1].t) { top.push({ t: +lt.toFixed(4), d: Date.now(), s: sec && sec.map(v => +v.toFixed(3)) }); top.sort((a, b) => a.t - b.t); jset('vmax.top3.' + fkey(c), top.slice(0, 10)); }
+  if (sec) { const b = jget('vmax.sec4.' + fkey(c), [Infinity, Infinity, Infinity]).map(v => v ?? Infinity); sec.forEach((v, i) => { if (v < b[i]) b[i] = v; }); jset('vmax.sec4.' + fkey(c), b); }
+  if (top.length < 10 || lt < top[top.length - 1].t) { top.push({ t: +lt.toFixed(4), d: Date.now(), s: sec && sec.map(v => +v.toFixed(3)) }); top.sort((a, b) => a.t - b.t); jset('vmax.top4.' + fkey(c), top.slice(0, 10)); }
   if (taMode() && lt < old && ghost.cur.length > 60) { try { jset(ghostKey(c), { t: +lt.toFixed(4), d: ghost.cur }); } catch (e) { /* plin */ } }
   const cmp = ghostOn() ? compareData() : null;
   TA.split = { t: lt, d: cmp ? lt - cmp.t : null, sec: 'TUR', pb: lt < old }; TA.splitT = 3.2;
@@ -215,7 +215,7 @@ function rumble(k, gp, dt) {
 
 // ---------------- clasamentul local din meniu
 function renderBoard() {
-  const c = G.opts.cls, top = board10(c), sec = jget('vmax.sec3.' + fkey(c), null), ideal = sec ? sec.reduce((a, b) => a + (b ?? Infinity), 0) : Infinity;
+  const c = G.opts.cls, top = board10(c), sec = jget('vmax.sec4.' + fkey(c), null), ideal = sec ? sec.reduce((a, b) => a + (b ?? Infinity), 0) : Infinity;
   const mine = bestOf(c), rows = medalTimes(c).map(m => ({ ...m, k: 'm' })); if (isFinite(mine)) rows.push({ id: 'me', name: 'Tu', t: mine });
   rows.sort((a, b) => a.t - b.t);
   $('targets').innerHTML = rows.map(m => `<li class="${m.id}${m.k && mine <= m.t ? ' got' : ''}"><i></i><span>${m.name}</span><b class="mono">${t2(m.t)}</b></li>`).join('');

@@ -1,7 +1,7 @@
 // ============================================================ grafica realista
 // Calitate: 0 Scazuta (telefoane vechi) · 1 Medie (reflexii, urme, fum) · 2 Inalta (+ umbre reale, bloom)
 // · 3 Ultra (+ umbre fine, rezolutie maxima). Totul e procedural: nu se descarca nimic.
-const FX = { q: -1, composer: null, rp: null, bloom: null, env: null, maps: null, karts: new WeakMap(), focus: new THREE.Vector3(), hdr: [] };
+const FX = { q: -1, composer: null, rp: null, bloom: null, env: null, maps: null, karts: new WeakMap(), focus: new THREE.Vector3(), hdr: [], aoHide: [] };
 
 // daca jocul nu tine ~50 de cadre pe secunda, coboram rezolutia treptat (controlul fluid conteaza mai mult decat claritatea)
 const PERF = { s: 1, t: 0, n: 0, slow: 0 };
@@ -9,7 +9,7 @@ function fxPerf(ms) {
   if (document.hidden || ms > 400) { PERF.t = PERF.n = 0; return; }
   PERF.t += ms; PERF.n++; if (PERF.t < 1500) return;
   const avg = PERF.t / PERF.n; PERF.t = PERF.n = 0;
-  if (avg > 21 && PERF.s > 0.5) { if (++PERF.slow >= 2) { PERF.s = Math.max(0.5, PERF.s * 0.85); PERF.slow = 0; resize(); } } else PERF.slow = 0;
+  if (avg > 24 && PERF.s > 0.72) { if (++PERF.slow >= 3) { PERF.s = Math.max(0.72, PERF.s * 0.9); PERF.slow = 0; resize(); } } else PERF.slow = 0;
 }
 function fxPixelRatio() { return fxBaseRatio() * PERF.s; }
 function fxBaseRatio() {
@@ -20,57 +20,18 @@ function fxBaseRatio() {
   return big ? 1.5 : 2;
 }
 
-// ---------------- mediul reflectat: hala intunecata cu sirurile de lampi, banda LED rosie, bannere
+// ---------------- mediul reflectat: o fotografie a halei din joc, facuta din mijlocul pistei (fara tuburi: pe ele le adauga light.js)
 function fxBuildEnv() {
-  const es = new THREE.Scene();
-  const B = (c, mul = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(mul), side: THREE.DoubleSide });
-  const room = new THREE.Mesh(new THREE.BoxGeometry(170, 16, 120), B(0x0d0d10)); room.material.side = THREE.BackSide; room.position.y = 7; es.add(room);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(170, 120), B(0x141416)); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.9; es.add(fl);
-  const lamp = B(0xffffff, 7), lg = new THREE.BoxGeometry(6, 0.15, 0.5);
-  for (let x = -75; x <= 75; x += 15) for (let z = -52; z <= 52; z += 14) { const m = new THREE.Mesh(lg, lamp); m.position.set(x, 13.2, z); es.add(m); }
-  const red = B(0xff1010, 4);
-  for (const [w, x, z, ry] of [[170, 0, -59.5, 0], [170, 0, 59.5, 0], [120, -84.5, 0, Math.PI / 2], [120, 84.5, 0, Math.PI / 2]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.25), red); m.position.set(x, 2.3, z); m.rotation.y = ry; es.add(m);
-  }
-  const ban = B(0x8a0000, 1.6);
-  for (let k = 0; k < 4; k++) for (const z of [-59.4, 59.4]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), ban); m.position.set(-60 + k * 40, 6.5, z); es.add(m); }
-  const pm = new THREE.PMREMGenerator(renderer);
-  const rt = pm.fromScene(es, 0.02, 0.1, 400);
-  pm.dispose();
-  es.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-  return rt.texture;
-}
-
-// ---------------- relief si rugozitate pentru asfalt (normal map + roughness map, procedurale)
-function fxAsphaltMaps() {
-  const w = 256, h = 512, H = new Float32Array(w * h), R = Math.random;
-  for (let i = 0; i < H.length; i++) H[i] = R() * 0.5;                       // agregat fin
-  for (let k = 0; k < 2600; k++) {                                            // pietricele
-    const cx = R() * w, cy = R() * h, r = 0.8 + R() * 1.8, a = 0.6 + R() * 0.8;
-    for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) {
-      const d = Math.hypot(x, y) / r; if (d > 1) continue;
-      const px = ((cx + x) % w + w) % w | 0, py = ((cy + y) % h + h) % h | 0;
-      H[py * w + px] += a * (1 - d * d);
-    }
-  }
-  const nc = document.createElement('canvas'); nc.width = w; nc.height = h;
-  const rc = document.createElement('canvas'); rc.width = w; rc.height = h;
-  const nd = nc.getContext('2d').createImageData(w, h), rd = rc.getContext('2d').createImageData(w, h);
-  const at = (x, y) => H[((y + h) % h) * w + ((x + w) % w)];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (at(x + 1, y) - at(x - 1, y)) * 1.6, dy = (at(x, y + 1) - at(x, y - 1)) * 1.6;
-    const l = Math.hypot(dx, dy, 1), o = (y * w + x) * 4;
-    nd.data[o] = (-dx / l * 0.5 + 0.5) * 255; nd.data[o + 1] = (dy / l * 0.5 + 0.5) * 255; nd.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; nd.data[o + 3] = 255;
-    // rugozitate: asfalt mat; pe linia ideala cauciucul il lustruieste; vopseaua alba e mai neteda
-    const u = x / w, line = Math.exp(-(((u - 0.5) / 0.17) ** 2)), paint = (u > 0.035 && u < 0.049) || (u > 0.951 && u < 0.965);
-    let r = 0.92 - line * 0.32 - H[y * w + x] * 0.08 + (R() - 0.5) * 0.06;
-    if (paint) r = 0.5;
-    rd.data[o] = rd.data[o + 1] = rd.data[o + 2] = clamp(r, 0.3, 1) * 255; rd.data[o + 3] = 255;
-  }
-  nc.getContext('2d').putImageData(nd, 0, 0); rc.getContext('2d').putImageData(rd, 0, 0);
-  const mk = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAX_ANISO; return t; };
-  const normal = mk(nc); normal.repeat.set(3, 3);   // relief fin, repetat des
-  return { normal, rough: mk(rc) };
+  const hide = []; scene.traverse(o => { if (o.isMesh && (o.userData.lamp || o === FX.skids.mesh)) { hide.push([o, o.visible]); o.visible = false; } });
+  for (const k of G.karts) if (k.vis) { hide.push([k.vis.group, k.vis.group.visible]); k.vis.group.visible = false; }
+  const env0 = scene.environment, sh = renderer.shadowMap.enabled, h0 = hemi.intensity; scene.environment = null; hemi.intensity = 0.9;
+  const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const cam = new THREE.CubeCamera(0.1, 200, rt); let best = S[0], bd = 1e9;
+  const mx = (BOUNDS.x0 + BOUNDS.x1) / 2, mz = (BOUNDS.z0 + BOUNDS.z1) / 2; for (const s of S) { const d = Math.hypot(s.x - mx, s.z - mz) + (s.y > 0.1 ? 50 : 0); if (d < bd) { bd = d; best = s; } }
+  cam.position.set(best.x, 1.4, best.z); cam.update(renderer, scene);
+  const pm = new THREE.PMREMGenerator(renderer), out = pm.fromCubemap(rt.texture); pm.dispose(); rt.dispose();
+  for (const [o, v] of hide) o.visible = v; scene.environment = env0; hemi.intensity = h0; renderer.shadowMap.enabled = sh;
+  return out.texture;
 }
 
 // ---------------- urme de cauciuc pe asfalt (buffer circular de dreptunghiuri)
@@ -161,61 +122,6 @@ class Particles {
 }
 
 // ---------------- initializare si aplicarea calitatii
-// ---------------- lumina "coapta" a halei: pete de lumina sub lampi + umbra sub podurile pistei de sus
-// (se calculeaza o singura data, in culorile varfurilor; nu costa nimic in timpul jocului)
-function fxBakeLight() {
-  // grila cu punctele pistei, ca sa gasim repede ce e deasupra unui punct
-  const C = 4, grid = new Map(), key = (x, z) => Math.floor(x / C) + ',' + Math.floor(z / C);
-  for (const p of ROAD_PTS) { const k = key(p[0], p[2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
-  const R = HW + 2.2;
-  const cover = (x, y, z) => {           // 0 = liber, 1 = complet sub pod
-    let best = 1e9;
-    const gx = Math.floor(x / C), gz = Math.floor(z / C), n = Math.ceil(R / C);
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-      const arr = grid.get((gx + i) + ',' + (gz + j)); if (!arr) continue;
-      for (const p of arr) { if (p[1] < y + 1.6) continue; const d = Math.hypot(p[0] - x, p[2] - z); if (d < best) best = d; }
-    }
-    return 1 - clamp((best - (HW - 1.2)) / (R - (HW - 1.2)), 0, 1);
-  };
-  const lampAt = (x, y, z) => {          // lumina directa de la lampi (cos/d^2, adica h/d^3)
-    let L = 0;
-    for (const l of LAMPS) { const dx = l[0] - x, dy = l[1] - y, dz = l[2] - z, d2 = dx * dx + dy * dy + dz * dz; L += dy / (d2 * Math.sqrt(d2)); }
-    return L;
-  };
-  // media pe pista, ca sa normalizam
-  let avg = 0; for (let i = 0; i < ROAD_PTS.length; i += 7) avg += lampAt(ROAD_PTS[i][0], ROAD_PTS[i][1], ROAD_PTS[i][2]); avg /= Math.ceil(ROAD_PTS.length / 7);
-  const targets = new Set([MAT.road, MAT.paint, MAT.wall, MAT.wallTop]);
-  const meshes = []; const bad = new Set();
-  scene.traverse(o => {
-    if (!o.isMesh) return;
-    const m = o.material;
-    if (targets.has(m) || o.userData.bake) { if (o.isInstancedMesh || !o.geometry.attributes.position) bad.add(m); else meshes.push(o); }
-  });
-  const v = new THREE.Vector3();
-  for (const o of meshes) {
-    if (bad.has(o.material)) continue;
-    o.updateMatrixWorld(true);
-    const pos = o.geometry.attributes.position, n = pos.count;
-    let col = o.geometry.attributes.color;
-    const had = !!col;
-    if (!had) { col = new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3); o.geometry.setAttribute('color', col); }
-    const cache = new Map();
-    for (let i = 0; i < n; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-      const ck = (v.x * 4 | 0) + ',' + (v.y * 4 | 0) + ',' + (v.z * 4 | 0);
-      let f = cache.get(ck);
-      if (f === undefined) {
-        const pool = clamp(0.8 + 0.28 * (lampAt(v.x, v.y, v.z) / avg - 1) * 2.2, 0.7, 1.12);
-        f = pool * (1 - 0.6 * cover(v.x, v.y, v.z));
-        cache.set(ck, f);
-      }
-      col.setXYZ(i, col.getX(i) * f, col.getY(i) * f, col.getZ(i) * f);
-    }
-    col.needsUpdate = true;
-    o.material.vertexColors = true; o.material.needsUpdate = true;
-  }
-}
-
 // ---------------- efect de lentila: neclaritate de viteza la margini, aberatie cromatica, nuanta, vigneta, granulatie
 const FX_LENS = {
   uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) } },
@@ -225,7 +131,7 @@ const FX_LENS = {
     void main(){
       vec2 c = vUv - 0.5; float r = length(c * vec2(uRes.x / uRes.y, 1.0));
       float bl = uSpeed * smoothstep(0.22, 0.85, r) * 0.05;          // blur radial doar spre margini
-      float ca = 0.0035 * r * r;                                       // aberatie cromatica a lentilei
+      float ca = 0.0016 * r * r;                                       // aberatie cromatica a lentilei
       vec3 col = vec3(0.0);
       for (int i = 0; i < 8; i++) {
         float t = float(i) / 7.0, s = 1.0 - bl * t;
@@ -235,7 +141,7 @@ const FX_LENS = {
       }
       col /= 8.0;
       float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col *= mix(vec3(0.95, 0.99, 1.05), vec3(1.05, 1.0, 0.95), smoothstep(0.02, 0.5, lum));   // umbre reci, lumini calde
+      col *= mix(vec3(0.985, 0.995, 1.015), vec3(1.02, 1.0, 0.97), smoothstep(0.02, 0.5, lum));   // umbre reci, lumini calde
       col *= mix(1.0, 0.7, smoothstep(0.42, 1.0, r));                                           // vigneta
       col += (hash(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.02 * (col + 0.015);           // granulatie fina
       gl_FragColor = vec4(col, 1.0);
@@ -249,7 +155,7 @@ function fxInit() {
   FX.smoke = new Particles(400, false);
   FX.sparks = new Particles(300, true);
   // ce arunca umbra (parapete, poduri, stalpi, poarta) si ce o primeste (aproape tot)
-  const casters = new Set([MAT.wall, MAT.wallTop, MAT.bumper, MAT.post, MAT.deck, MAT.fascia, MAT.pillar, MAT.gate]);
+  const casters = new Set([...MAT.walls, MAT.wallTop, MAT.bumper, MAT.post, MAT.hex, MAT.deck, MAT.fascia, MAT.pillar, MAT.gate, MAT.steel]);
   scene.traverse(o => {
     if (o.material && o.material.name && o.material.name.startsWith('hdr:') && !FX.hdr.some(h => h.m === o.material)) FX.hdr.push({ m: o.material, c: o.material.color.clone(), k: +o.material.name.slice(4) });
     if (!o.isMesh || o === FX.skids.mesh) return;
@@ -257,7 +163,6 @@ function fxInit() {
     if (o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true;
   });
   for (const m of [KLED_W, KLED_R, KLED_DOT]) if (!FX.hdr.some(h => h.m === m)) FX.hdr.push({ m, c: m.color.clone(), k: +m.name.slice(4) });
-  try { fxBakeLight(); } catch (e) { console.warn('lumina coapta', e); }
   fxApply();
 }
 
@@ -266,13 +171,10 @@ function fxApply() {
   if (q === FX.q) return;
   const prev = FX.q; FX.q = q;
   rsx2Load(q);   // modelul 3D al kartului, la detaliul potrivit calitatii
-  // reflexii + relief pe asfalt
-  if (q >= 1 && !FX.env) { FX.env = fxBuildEnv(); FX.maps = fxAsphaltMaps(); }
+  lampQuality(q >= 2 ? 1 : q - 1);                       // 1 = reflexiile celor 9 tuburi din jur, 0 = doar tubul cel mai apropiat
+  if (q >= 1 && !FX.env) FX.env = fxBuildEnv();
   scene.environment = q >= 1 ? FX.env : null;
-  MAT.road.normalMap = q >= 1 ? FX.maps.normal : null; MAT.road.normalScale.set(0.4, 0.4);
-  MAT.road.roughnessMap = q >= 1 ? FX.maps.rough : null; MAT.road.roughness = q >= 1 ? 1 : 0.86;
-  MAT.road.envMapIntensity = 0.9;
-  hemi.intensity = q >= 1 ? 1.05 : 1.5;
+  hemi.intensity = q >= 1 ? 0.45 : 0.8;
   // umbre reale (lampile din tavan: lumina vine aproape de sus)
   const sh = q >= 2;
   renderer.shadowMap.enabled = sh; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -285,8 +187,8 @@ function fxApply() {
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.shadow.radius = q >= 3 ? 4 : 3;
   }
-  sun.intensity = sh ? 2.1 : 1.6;
-  BLOB_MAT.opacity = sh ? 0.55 : 1;
+  sun.intensity = 1.1;
+  BLOB_MAT.opacity = sh ? 0.85 : 1;
   // post-procesare: bloom pe lampi/LED-uri, culori HDR, MSAA
   const post = q >= 2 && !!window.THREE_ADDONS && renderer.capabilities.isWebGL2;
   if (post && !FX.composer) {
@@ -294,7 +196,7 @@ function fxApply() {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     FX.composer = new A.EffectComposer(renderer, rt);
     FX.rp = new A.RenderPass(scene, camera); FX.composer.addPass(FX.rp);
-    FX.bloom = new A.UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.55, 1.0); FX.composer.addPass(FX.bloom);
+    FX.bloom = new A.UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.6, 1.0); FX.composer.addPass(FX.bloom);
     FX.lens = new A.ShaderPass(FX_LENS); FX.composer.addPass(FX.lens);
     FX.composer.addPass(new A.OutputPass());
   } else if (!post && FX.composer) { FX.composer.dispose(); FX.composer = null; FX.gtao = null; }
@@ -306,6 +208,11 @@ function fxApply() {
       FX.gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 16, distanceFallOff: 1 });
       FX.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
       FX.gtao.blendIntensity = 1;
+      // suprafetele transparente (sticla, umbra de sub kart, urmele) nu au voie sa creeze umbre de contact
+      const ov = FX.gtao.overrideVisibility.bind(FX.gtao);
+      FX.gtao.overrideVisibility = () => { ov(); scene.traverseVisible(o => { if (o.isMesh && (o.material.transparent || o.material === MAT.bumper)) FX.aoHide.push(o); }); for (const o of FX.aoHide) o.visible = false; };
+      const rv = FX.gtao.restoreVisibility.bind(FX.gtao);
+      FX.gtao.restoreVisibility = () => { for (const o of FX.aoHide) o.visible = true; FX.aoHide.length = 0; rv(); };
       FX.composer.insertPass(FX.gtao, 1);
     } else if (!wantAO && FX.gtao) { FX.composer.removePass(FX.gtao); FX.gtao.dispose(); FX.gtao = null; }
   }

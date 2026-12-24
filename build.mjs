@@ -25,7 +25,7 @@ const addons = (await esbuild.build({
   } }],
 })).outputFiles[0].text;
 const strip = f => readFileSync(join(here, 'src', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('linedata.js') + strip('physics.js') + strip('reflaps.js') + strip('kart.js') + strip('main.js') + strip('ta.js') + strip('look.js') + strip('hud.js') + strip('fx.js') + strip('online.js') + strip('boot.js') + '\n})();';
+const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('linedata.js') + strip('physics.js') + strip('reflaps.js') + strip('light.js') + strip('kart.js') + strip('main.js').replace('/*SURFACES*/', () => strip('surfaces.js')).replace('/*HALL*/', () => strip('hall.js')) + strip('ta.js') + strip('look.js') + strip('hud.js') + strip('fx.js') + strip('online.js') + strip('boot.js') + '\n})();';
 if (/<\/script/i.test(three + addons + peer + app)) throw new Error('</script in source');
 const guard = `<script>
 window.__vmaxErr = function (msg) {

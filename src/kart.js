@@ -155,8 +155,8 @@ function kartSteeringWheel(parent) {
   const mats = KART_TEX.swMats ||= {
     plate: new THREE.MeshStandardMaterial({ map: KART_TEX.carbon, roughness: 0.28, metalness: 0.25 }),
     grip: new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.88 }),
-    bolt: new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.32, metalness: 0.6 }),
-    green: new THREE.MeshStandardMaterial({ color: 0x18d050, emissive: 0x10a040, emissiveIntensity: 1.4, roughness: 0.3 }),
+    bolt: new THREE.MeshStandardMaterial({ color: 0x8e9196, roughness: 0.36, metalness: 0.9 }),
+    green: new THREE.MeshStandardMaterial({ color: 0x0c7a2c, emissive: 0x10a040, emissiveIntensity: 0.25, roughness: 0.4 }),
     text: new THREE.MeshBasicMaterial({ map: KART_TEX.swText, transparent: true, depthWrite: false }),
     logo: new THREE.MeshBasicMaterial({ map: KART_TEX.swLogo, transparent: true, depthWrite: false }),
   };
@@ -271,7 +271,7 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   }
   const head = new THREE.Group(); driver.add(head);
   // casca: calota usor alungita, cu dungi si margine neagra; vizor fumuriu lucios; barbie
-  const shell = add(KART_GEO.helmet ||= new THREE.SphereGeometry(0.155, 32, 22), new THREE.MeshPhysicalMaterial({ map: kartHelmetTex(helmetColor), roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), -0.4, 0.995, 0, head);
+  const shell = add(KART_GEO.helmet ||= new THREE.SphereGeometry(0.155, 32, 22), new THREE.MeshPhysicalMaterial({ map: kartHelmetTex(helmetColor), color: 0xcfcfcf, roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), -0.4, 0.995, 0, head);
   shell.scale.set(1.08, 1.0, 0.95);
   const visorM = new THREE.MeshPhysicalMaterial({ color: 0x0a0b10, roughness: 0.04, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
   const vz = add(KART_GEO.visor ||= new THREE.SphereGeometry(0.161, 28, 12, Math.PI - 0.85, 1.7, 1.2, 0.5), visorM, -0.4, 0.995, 0, head); vz.scale.set(1.08, 1.0, 0.95);
@@ -290,15 +290,12 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
     const wh = wheel(r, w); wh.piv.position.set(x, r, z); g.add(wh.piv); wh.front = front; wheels.push(wh);
   }
   // umbra de contact (moale, sub kart)
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.6), BLOB_MAT);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.75), BLOB_MAT);
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.055; kg.add(sh);
-  // flacara de boost (albastra, aditiva), ascunsa pana cand kartul da boost
-  const flame = new THREE.Mesh(KART_GEO.flame ||= new THREE.ConeGeometry(0.16, 0.9, 12, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x55d8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
-  flame.rotation.z = Math.PI / 2; flame.position.set(-1.4, 0.26, 0); flame.visible = false; kg.add(flame);
-  const flameCore = new THREE.Mesh(KART_GEO.flameCore ||= new THREE.ConeGeometry(0.08, 0.55, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  flameCore.rotation.z = Math.PI / 2; flameCore.position.set(-1.22, 0.26, 0); flameCore.visible = false; kg.add(flameCore);
+  // boost: kartul e electric, deci fara flacara; doar o lumina albastra rece pe asfalt, sub spate
+  const glow = KART_TEX.glow ||= canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 2, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, false);
+  const flat = (w, h, x, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: glow, color: 0x3fa9ff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, 0); m.visible = false; kg.add(m); return m; };
+  const flame = flat(1.9, 2.0, -0.95, 0.4), flameCore = flat(0.7, 1.3, -1.0, 0.5);
   const vis = { group: kg, wheels, steerSpin, driver, head, torso, arms, flame, flameCore, proc: g, look: { main, num },
     procParts: { wheels, steerSpin, steerG, grips: [new THREE.Vector3(0, 0, -0.147), new THREE.Vector3(0, 0, 0.147)] } };
   kartUseSteer(vis, vis.procParts);
@@ -349,12 +346,13 @@ function kartArms(vis) {
 const RSX2 = { list: new Set(), parts: null, file: '', base: null };
 const RSX2_FILES = ['', 'assets/rsx2_lod2.glb', 'assets/rsx2_lod1.glb', 'assets/rsx2_lod0.glb'];   // dupa calitatea grafica
 function rsx2Load(q) {
-  const f = RSX2_FILES[q] || '';
+  const f = q > 0 && window.__RSX2 ? 'inclus' : RSX2_FILES[q] || '';
   const A = window.THREE_ADDONS;
-  if (!f || !A || !A.GLTFLoader || location.protocol === 'file:') { RSX2.file = ''; rsx2Apply(null); return; }
+  if (!f || !A || !A.GLTFLoader || (location.protocol === 'file:' && !window.__RSX2)) { RSX2.file = ''; rsx2Apply(null); return; }
   if (RSX2.file === f) return;
   RSX2.file = f;
-  new A.GLTFLoader().load(f, gltf => {
+  const src = window.__RSX2 ? 'data:model/gltf-binary;base64,' + window.__RSX2 : f;
+  new A.GLTFLoader().load(src, gltf => {
     if (RSX2.file !== f) return;
     const parts = {};
     gltf.scene.traverse(o => { if (o.isMesh) parts[o.name] = { geo: o.geometry, pos: o.position.clone(), axis: o.userData.axis, mat: o.material }; });

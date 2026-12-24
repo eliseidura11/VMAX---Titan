@@ -959,7 +959,7 @@ const PG = 9.81;
 // Masele si puterile sunt estimari pentru karturi electrice de inchiriat, reglate dupa pragul real de 51 s.
 const KART_SPECS = {
   rsx2: { name: 'Sodi RSX2', vmax: 60 / 3.6, vboost: 70 / 3.6, boost: 6, main: 0xd40d12, accent: 0xffffff, num: '10',
-    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1750, P: 16500, FmaxB: 2150, PB: 24000, brake: 2600, mu: 2.3 },
+    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1650, P: 8500, FmaxB: 2150, PB: 20000, brake: 2600, mu: 2.0 },
   lrx: { name: 'Sodi LRX', vmax: 40 / 3.6, vboost: 40 / 3.6, boost: 0, main: 0xd7e400, accent: 0x111111, num: '96',
     m: 178, h: 0.25, L: 0.98, wf: 0.42, tf: 0.95, tr: 1.05, Iz: 18, Fmax: 980, P: 7600, FmaxB: 980, PB: 7600, brake: 1900, mu: 2.15 },
 };
@@ -1206,7 +1206,117 @@ function flyingStart(W) {
   return { idx, d, x, z, y: s.y, h: Math.atan2(q.z + q.rz * W.line[j] - z, q.x + q.rx * W.line[j] - x), v: 11, sPos: s.s };
 }
 // Generat de tools/reflap.mjs + tools/pack.mjs: turul de referinta al fiecarei clase (timp, traiectorie, linie, ritm)
-const REF_LAPS = {"adult":{"t":38.025,"g":"lIn8jhAJ9Fmd7wOe7gWe6gqg5BCj3RWo1RmuzBm1wxq8vB7HtB_RrRbZpxHgpBHoohPvnw_1ngz6nQr_nQsDnQsJnQsNnggPogYQqAYSrgYTtgsVvAoXxBEbzBwf1SIl3z0n6D8t9kMvAkUtDkAqGTElIyobLS4SNCkIOhcEPQsBQgn_RAj9Rwf8SQP7TQD8T_kBUfMGVO8OVOwVVecgUuUpT-YxSt48Qt9GOeJOMORVJuVZG-VdEe9gDfpiCvxjCPhjA_Zk__Zj-_hk-Plj9Pdi8PZi6vBe4-pX2t1P0NhExt07vNswtdokruMYqPMRpPkPovsMoPsLnPwJmvkFl_cBlfb8kfj5kPr2jvz0jf3zjAD0jAD0jAL1iwL2jAL4iwL4jQP7jgcAkAoFkw0NlBEVmBgfnBopoh01qRw7sw08t_42ufAtue4kud8Xt9YKtdH9tdXvtdviuNzXveDMx93Ez9m92tq25d2y8d-v_OCvCeGvFeGzIOK2LOG8NuLEP-XLR-DWTuDgVOLrWeL3Xe38X_v_Yfz_Yv0CZPwDY_wFZP0GZP0HZP4IZP8JZP4KZP0LZP0LY_8MZAAMYwAMZAELZAMJZAMIZAQFZAcCZAr8ZAv3YwvzYwvtXxDoWhTgUhbbTBHXQxnROyDMLyrHJC7BGDG_Cy7A_ivF8SzL5SrT2y7Z0CPfyhbixBTnvxDpuwvqtwjttQfusQjyrwv1qwv5qQr8pwT8pAL8ov_8of_6nvz4nvjynvTunvXooPDgo-fWqOjQq_fNqwDOqgXQqAnWpRDepBXmoRTtnwrxngbynQLynQH0nQLznQH0n_3ypPrwq_fusvXque_nwe7jytvc1snX4cPT7sDR-8PSB8fXFMjcHs_hKOPkL-rnNe3qOfDsPvTuQffuRPrwR_3vSf3wS_7wTv7xT_7xUf7yUv3yVP7zVvz1V_v3WPv5Wvr8W_n-XfkAXvkEX_kHYfcLYfUSYPAaX-8gXfAnW_MsWPAyUeA7RtdCPNZKMd1SJvVXIAFZIgFaIQBcIwFdJAdYKRFQMCVGOCo9QioySSQnUQwgVPgkUPImSO8qQeQvNd0zK9Q5Hs4-E8xABs1C-dxA7eY64tsz19Esz9QjxtYZvuARufMOtPgLsPYIq_MCqe_7pfD2o_fzoPzynQDzmgHymP_xlf_wkv_vkAHwjwHwjQDxjAHwjP_wjALzjAT0jAX4jAj-jhAHkBcRkxkdlxclmwwroRAwqBE2sB4-uiZGxSZM0CZR3SRW6CNX9iNYAyJXEBdUHRdQKhlJMxxBPiM5RiAwTyAkVRsbWwsWXgkTYAsNYQ0IZAsEZggBaQX_bAP_bgL9cQL9cwD8dAD9dAD8dQD9cQD9bgH8bQH7bQH8bAD8a__8awD8a_7-av7-av__af_-aQL9aAP8aAX5agT3bQT0cAfucQ7lcRPcbRPUaw_NZxHGYhe9WRy0UR2sRhqlOiCfLh-ZIwyUGwmQFgmOEQmNDgaMDAWPBwqSABCU-g6V8wqX8AKY8ACZ8QE","e":[1.2203,2.0431,2.5077,2.5716,1.9091,0.8331,0.5667,1.3838,2.4107,2.6111,2.4006,1.4818,-0.7095,-2.2481,-2.639,-1.8566,-0.2234,0.494,-0.0748,-1.2982,-2.5206,-2.1073,-0.6349,0.6265,0.9198,1.0272,1.268,1.7682,2.4972,2.2876,0.2412,-1.7242,-2.2448,-1.6141,-1.1599,-2.3729,-1.6719,-0.2322,0.1416,-0.0942,-0.4762,-1.1643,-1.6112,-1.5737,-0.1795,1.9932,2.2181,1.9189,0.3093,-0.9406,-1.2784,-2.1795,-2.6003,-0.8081,2.0451,2.5915,1.1252,-0.9187,-2.2436,-2.1852,-1.3839,-0.1758,0.979,1.6791,2.0147,1.5146,0.2,-2.2057,-2.081,0.1828,2.1053,2.3079,0.0165,-1.9857,-2.4115,-2.0768,-0.3024,0.7874,-0.0334,-0.5963,-1.4221,-2.0387,-2.6027,-2.2414,0.6193,2.1763,1.4606,1.9199,2.5667,1.0122,-0.1863,-0.0657,0.1891,0.4062,0.6428,0.9843,1.3374,1.605,2.2676,2.3707,2.5185,2.5188,1.7314,0.2716,-0.332,-0.4712],"p":[1.3933,1.4509,1.4373,1.4132,1.3879,1.2847,1.1112,1.0572,1.1598,1.2949,1.3563,1.3611,1.3172,1.2579,1.2901,1.2588,1.206,1.0445,0.9857,1.0822,1.1449,1.232,1.3256,1.3714,1.3791,1.4091,1.5936,1.9291,2.0317,1.7274,1.4848,1.3792,1.2689,1.2434,1.1991,1.1851,1.2917,1.3399,1.2994,1.1308,1.2658,1.4169,1.4525,1.2628,1.069,0.9226,0.8609,0.8935,0.9964,1.391,1.5889,1.6581,1.5774,1.5029,1.388,1.2986,1.3065,1.3001,1.3193,1.198,1.1712,1.2102,1.2885,1.4527,1.6581,1.8256,1.8493,1.7738,1.5788,1.5336,1.5295,1.5859,1.5697,1.3975,1.211,1.1956,1.1954,1.1511,1.1655,1.2904],"c":[1.932561,0.198025,0.007763,0.018015],"b":[[455.31,46.06],[130.92,49.99],[582.48,41.83],[540.31,17.45]]},"vmax":{"t":35.91,"g":"jEb8mRB89GaO6QyQ4w-T2xOW0RScyRWhwBeptxiyrhq8phvIoB3Tmh7hlhztkg72jwn7jQkAjQkEkQgIlwgKngcNpgkPrAcSswsUuwsWwg0XyREc0R0f2CYm5D4o60At-kMvBkYtEkEqHTMlJzMcMDQTNicIPBb-QQb7RgT5SgL6TgD6Uvr9VfYDWPEJW-0SXesbXOokWektVN85T99ESORNQOZWOOheLuljJOloG-psEOpuButv--tw8Otv6Ptw5v9x5Ppv4PJq2Oph0OVYyeNOv-NFtt87reAvpeIloOMYmuwNlfkIk_kFj_kBjvf8jfj4jPj0jPjwjfvujPztjf7rjQDtjAPvjAXyjAX1jAb4iwj9jAwEjA4MjBAUjxUfkhorlxs1nx49qRxBsvc5teswteokteYZtt0MtNX_stbxs9jlttrau-DPxNvGzdq919q44tuy7N2v-d-tBOCsEeCvHeKxKuO3NuW_P-rHR9zRUN7bWOnkXvHrYu_yZ-_5afX9bfgBb_oEcfkHc_kLdPoOc_sQdPsTc_wVc_4VcwAVcwETdAQRdAUNdAcKdAgFdQoAdQr7cwv1bw3uaBbnYRPgWBjaTxTVRB_QOiDNLDzJH0HFEjXCCB2_-g_F8CDM5C_S2i_Y0CLdxxjiwBXluhLptQ3rsQrvrArxqAr1pAn3oQT4ngD2m_72mQD2lgH1k_7zkfvvj_PnkezclOfSmeXInfbEngTHmwjMmQ_TlRTekxnpkBHwjgXyjQT0kAL1lf_zm_ryofnvqPXrsPPot-7kweTfy93Z1sLT47_P8MfO_MrPCcfSFM3TIN7XK-3aM-zcOuvhQevkR-7pTPLsUPbuVPnvVvrxWvvzXPv0X_z2Yfz3Y_34Zf74ZwD4aAD5a_r7bPIBbewGbOsQbO0bau8oaPMvZvY1Ye85V91BS9ZIQNVRNuxYLP1fJv1iJvxlJf5mJgVhKQ9ZLRZONC1CPDM5RSUvTQsnVvwnVPYqT_MsR-8vPt81NNo5J88_G9A_DdQ8Ac429M4w6NAn3sse1M4Xy-MSxfIQv_UNuvcMtfcKsvcGrfcDqvcAp_b8o_b3ofb0nvjwnPvumvzsl__slAPvkQfyjwj2jQb3jAT6jAL6iwP8iwL-iwQAiwcFjAsMjA4SjQwXkQsdmA8inxcpqBYwsCM6vCdCxSVK0SZQ3CZW6CRZ9CFbAR9aDhhaGxhWKBtRNRpLQBxEShw7VBswWxwmYxkcaBATbA4NcA0HcgwBdAr9cwX7dQH7dP_8df_9dQD8dQH7dgH7dQH7dv_7dQD7dgD7dgD7dgH6dgL4dgT3dgL2dgD3dv74dv75dwD3dgP2dgbxdQrqdA3jcg7dbxHUaxTLZxjCXxq4VxyvTh2nQh-gNxqZKwuUJQmSIAmQHAuOFQyNEA2MCAuMBAmMAAaL_AWL-geM9gmN8Aw","e":[-0.2786,0.9938,2.0748,2.3643,1.5755,0.7578,0.4695,1.0418,2.2474,2.72,2.6773,1.8687,-0.3979,-1.9918,-2.3636,-1.5436,0.2948,0.5465,-0.0924,-1.2215,-2.2836,-1.3653,0.2465,1.2874,1.4706,1.1267,0.8524,1.308,2.1973,2.1411,0.2496,-1.4744,-1.9381,-1.6505,-1.2636,-1.7967,-0.7853,1.2124,1.2355,0.9676,0.1676,-1.0099,-1.729,-1.6926,-0.5686,1.6283,2.5124,2.3547,0.4483,-0.5238,-1.0111,-2.3155,-2.3543,-0.5608,2.0214,2.3011,0.9679,-0.8224,-2.1401,-2.2917,-1.0312,1.3023,2.2925,2.72,2.72,2.72,0.9466,-1.7725,-1.7534,0.2758,1.9072,2.0004,-0.2252,-2.0997,-2.2426,-1.9459,-1.2646,-0.419,-0.6561,-1.7171,-2.72,-2.72,-2.72,-2.2386,-0.2813,0.9673,0.5351,1.5599,2.1831,0.3198,-1.0351,-0.9206,-0.2751,-0.1438,0.2385,0.5535,1.0246,1.9322,2.3837,2.4308,2.215,2.3009,1.5079,-0.2735,-1.2845,-1.1367],"p":[1.3421,1.2906,1.2296,1.3681,1.4191,1.1773,1.0709,1.1002,1.1821,1.2368,1.3949,1.5553,1.5192,1.4166,1.4212,1.3119,1.1534,1.1722,1.1774,1.2377,1.4168,1.5041,1.4125,1.3573,1.3575,1.4238,1.6106,1.7435,1.488,1.2629,1.2555,1.287,1.4205,1.3899,1.2179,1.1987,1.3256,1.4662,1.5366,1.4843,1.4411,1.4553,1.3866,1.2655,1.0229,0.9587,1.0654,1.1369,1.4698,2.037,2.0597,1.9245,1.715,1.4885,1.3763,1.3036,1.199,1.2295,1.331,1.2978,1.1289,1.3822,1.5348,1.3275,1.4056,1.5723,1.7474,2.0127,1.9803,1.9845,2.0251,1.9693,1.7962,1.6493,1.6103,1.5465,1.4141,1.3624,1.3954,1.3868],"c":[2.046477,0.252308,0.008529,0.01281],"b":[[2,40],[120,30],[250,30],[400,30]]},"junior":{"t":52.906,"g":"zqr8khBj9G2_8ge_8AfA7wXA7QXA7AXB6gfC6AvE5A3G4A_J3A_L2Q_O1RHT0hXYzRfdyhbhxxHmxA_qww7twQ3xwAz0vwv2vwj4vgX5vgP6vQP7vgP7vQT-vQYAvgcCvQgEvgcGvQYHvgYKvgYMvgcOwAkQwwwTxw4WzQ4Y0RYd2Csk4jgn6Twt9j0tAkAsDTopGSYlIiIfKS0WMDENNSQHOBEFOwsBPAoAPwj9QAf8QgT8QgD9QvsAQvcDQ_QHQvMLQfMOQPIUP-0aO-AgNdgoLtQxI9U3G-g6F_M9FfU_EvZAD_dADflCDPtBC_1CC_1CCf1CCPxDB_tDBPlCA_pDAftDAPtC_vxD_v1D_f1D-_tC-flC9_dB8_NA7-096Oc54uQz298t090m0NweyeAWxeoRw_ANwfMKv_UIv_cFvvgDvvoCvvsBvfz_vf3_vf3-vv7-vf79vf78vf_8vf78vv_7vf_8vQD7vf_7vgD7vQH8vQD7vQH8vgH9vQL9vQL-vQP_vQL_vQMAvQIBvgEAvQECvQICvQQEvQUGvgYHvQcKvgcMvwoQvwsUwRAYwxEdxRIhyA8kyQwoywoozAUpzP0myfUhx-kaxeAPw9sFwtn7wuDzw-XrxeHmydfdz9bT2dTN5NTJ7tLF-efC_PjA__jAAfa-BfPACvDADu7CFO7EGejKH9rNIdHcLtHmNNLvOfDxPfzxPvzyP_v0Qfn2Qfj5Qvn6Q_r8Qvz8Q__8QgD8QwD8Q__8Q__9Q_7-Qv3_Q_3_Q_0BQ_4BQ_0CQ_4CQ_4EQv0DQ_4FQ_8EQ_8FQv8GQ_8FQ_8GQwAFQgEFQwAFQwEEQgIEQwMCQwQAQwf_Qwf7Qgj6Qwf4QgX3QgX1QgbzQQnvQAzqPxLmOxbgNiLZLS_TJDLNGDPKDTLJADPK9TDM6R3S4CbZ2DHg0CnoyhXqxg3txAnuwgbvwATvwALwwALxvwTyvwX0vgb2vgb3vgX4vQT6vgL6vQL6vgL7vQH7vQD6vv75vfz4vvj0vvjzv_nwv_buwfDnw-7ixfHgx_fex_vex__dxwHfxgPfxgTixAjkxArowg7swQ7vwArxwAjzvwb1vgb3vgX3vgT5vQT6vgP6vQP8vgH7vQD6vf35vvr2vvbywPHuxevpyubl0ejg2s3a5MPX8MbU-snXBsbaEcHfGrzoIr7xKd_0Lvj1Mfr2NPz1Nf32OP_1OQD0OwD1PQD0Pv_1PwD0QP_1QP71QP_2QP73Qf33QP74Qf35Qf36Qf36Qf38Qf39Qf39Qf3-Qf3_Qv0AQf0BQv0BQv0DQv0EQ_wFQvsHQvoJQvgMQvcPQfcRQPYVP_IaPOUeONcpLdQvI9I2G-Y6F_o8GP49FwA9GAA-GP8-GAA_GP4-FwA_GAI9Ggg8HRE3Ix0vKiknMSYgNRQdOQwbPAkZPAQaPQAbPfsdPPchOfAmNugrL90yJtY1G9Q5EdM6BdI6-dI27dAx49Ir2dMh0dIYy9wRxvMPw_cOwfoNwPsLv_oJvvkHvvcDvvcCvvgAvfv_vf7_vgEAvQMBvQICvQMCvQECvQABvf4Bvv4Bvf8Avf8AvQAAvQEBvQEBvQABvQEBvQACvQABvQABvgECvQABvQABvf8Bvf4Avf4Avf__vQAAvQICvQQCvgUFvQYHvgcIvQYLvwgOvw0TwRQZxB0hyigo0ysu2Ss15Sw48Cg9-RM-_QxAAApCAghBBQhCCApBCxA-ERk8GSE1ISczJCklMCodNR0XOhAUPQsSPwkQPwgOQQUNQQULQgULQgUJQgQHQgQHQwQFQgQFQwMDQwQCQgICQwIBQwICQwEAQwEBQwAAQwEBQwAAQwEARAH_RAH_RAH_RAAARAD_RP8ARP8ARP8ARAAARAAARP8BRAAARAAARAABRAAARAEARAH_RQH_RAH_RAL-RAP8RAP8QwX6RAT5RAT4QwP3RAL3QwL2QwP0QwbyQgrtQQzrQA3nPgzkPQriOwjgOgjdOQvbNw3XMxHSMBTPKhfMJRfHHxfFGhLDFg7CEwrAEQbAEAW_EAK_D_-_EP6_Ef7AEf-_EQG_EAK_DwO_DwS-DAW-Cwe-CAq-BQu9Agu-_gq--wm--gW--Qa-9gY","e":[0.1615,1.6398,2.3459,2.5864,2.3408,1.5823,0.8586,1.3209,2.3744,2.6279,2.3292,1.2726,-0.9519,-2.4227,-2.621,-2.4379,-1.7674,-1.1093,-1.3212,-1.9587,-2.6295,-2.2633,-1.2828,-0.6005,-0.1678,0.2227,0.7777,1.7346,2.6454,2.207,-0.0672,-2.2591,-2.6719,-2.213,-1.7763,-2.6796,-2.0624,-0.1706,0.2899,0.7809,0.7995,0.4641,0.1498,0.0981,1.2384,2.4196,2.4503,2.324,0.9772,-0.3741,-1.2626,-2.2726,-2.6486,-0.8385,2.0575,2.379,0.7785,-0.904,-2.1181,-2.6046,-2.603,-1.7825,-0.7976,-0.2117,-0.0382,-0.4252,-1.2772,-2.5346,-2.1493,-0.0671,1.8087,2.0729,0.0773,-1.777,-2.3439,-2.6052,-1.5744,-0.4336,-0.5259,-0.0719,-0.0172,0.2769,0.5408,0.6765,1.7523,2.6253,1.9574,2.3129,2.6528,1.4112,0.4222,0.0311,0.011,0.0096,0.1699,0.2121,0.3425,0.7533,1.6811,1.9208,2.3006,2.5232,2.4781,1.4377,-0.194,-0.9944],"p":[1.0567,1.0428,1.1099,1.133,1.1722,1.1252,1.0912,1.0922,1.2395,1.434,1.5558,1.4443,1.2307,1.1727,1.2855,1.4103,1.4333,1.337,1.2379,1.2372,1.3227,1.3749,1.3249,1.2941,1.2582,1.2533,1.244,1.2158,1.1429,1.0661,1.0665,1.2193,1.2761,1.286,1.2862,1.2678,1.2694,1.2476,1.2023,1.0849,1.1487,1.1893,1.1924,1.1931,1.08,1.0225,1.1171,1.1954,1.1572,1.2293,1.3296,1.3992,1.2787,1.2641,1.4436,1.6029,1.5566,1.3831,1.2735,1.319,1.3359,1.317,1.2655,1.2601,1.2891,1.3738,1.5826,1.5938,1.398,1.2087,1.1773,1.1926,1.1194,1.0468,1.0913,1.2089,1.27,1.2005,1.1774,1.1315],"c":[1.86063,0.203966,0.009348,0.004929],"b":[[2,40],[120,30],[250,30],[400,30]]}};
+const REF_LAPS = {"adult":{"t":40.532,"g":"nlT8lxBH9FCm8Qal7Qml6gum4xCo3ROq1RSvzRa0xha7vhfBuRjKsxjSrRjcqBjlpQ_qowvuoQfxnwj1nwr7nhACnhQLnxQSoQwWpQYVqwUXsgUWtwcYvwoZxg0azQ8c1Skg4EAj50Aq9T4qATopCjkkFTYgHyYcJxwXLyEQNiQKOxoFQA4CRAv_SAr8Swf6TgH8UfsAVPUEV-4MV-4UVekcUeMlSuIuRd84P-FAOeRJMehQKepVIetaGutdEexgCvZiB_liA_di__Zi-vZj9vdi8vdh7vVg6fVf5PNd3u5Y1upR0OJIx95Av-I3t-ctsekkresbqesTpusKpusBpOv5pO71pAD2ogL2ogP4oAH4oAL4nwD4ngD4nf_3nv73nf71nf_1nQD2nQD1nQH2nAL4nQX7nAkAnQsFnQ0LnREToBUcoxolphgvrRg4shc8uQc5vPUvveUlvuUZvdkOvdMBu9j1u93qvuHgxOTZyuHR0d3L2d7F4OLB6eO-8eS8-eS7AuS7CuW9E-O_HOTEJOPHLObLMu_PN-XXPePeQePnR-jsSvXwS_byTvb2T_f5UPf8Uvf_U_gCVPgFVfoGVvwIV_4IWP8IWQEIWgIGWwUEXAUCXQMCXv8DX_sHYPoIYP0JYf8JYgIHYgQFYwcBYwr8Ywv3YwrzYgvuXRDpVxHkTxfeRxbaPhLXNiHSKy_MIDHJFSvHCiTI_yfN9C3T6jDa4ive2SXi0RrkyxfpxBbtwBHwugzytwfytALzsAHyrQP0qgP0qQT2qAL1pwD1pf_1pQH1pP3yo_nvo_jro_joo_XipOzZqOrSq_TOrP_PqwTSqQjVpwvbpRPjohbtoRf1oA35ngP5nv_5ngD5nv32ovn0p_jwrPLssvDoufDjwOTdydnX09DR3tLM6NLJ89bH_tjHCNzJEt3MHN3QJNvVLd3aNd_iPOHpQuXxR-j5S-gBTO0BUAX-Ugv6VAr3VQb1VwL2Wf72W_z4Xf35Xv75X__7X_v8YPgBX_EHYO8MXvITXvYaXfQfXfMlWvMqWPQvVvM0Uec6RttBPd5INOJPKutTIv1VIQFWIf9XIgBXIwNXJQtRKhJKLiVCNiY4QB4uRxskTBgdUAAfS-8kROsoPOQsMtYxJsw2G885EdU7Bdc7-to379sx5Nor3Ngk09gczdgWxuoTwPYRvfgPuPgNtfUIsfADrvD-q_H4qPf3qP32pgD2pQD1pf_0pPvyo_zxov3wogHxoAPyoAPzngP1ngP2ngL2nQL3nQP5nQP7nAP7nQP_nAwGnRMNnxQXoBMdow4kpRArqhkxsyE5vCQ_xyVG0SBL3B1P5xpS8xtS_RlTCBlRExlPGxlMJRhILBdDNBg-PBk3QhkvSBkoTRggUg4cVAsYVw0SWQ8MWg8HXAoEXQUDXgMCXwIBXwP_YQP-YgT9YgP7YwL7YwD7ZAD7ZAD6ZAD7ZQD7ZQD7ZQD7Zv78Zf_8ZgD8ZQL6ZgP5ZQP5ZgD5Zf_5ZgD4ZQL3ZQX0ZQfxZArqYw7kYRDdXg_YXAzUWQrQVwzKUxLETxW-Rxi3QBixNxetLhioJRalHQyiGQmhFQefEwifDweeDAidCAmdBAqdAAqd-gqd-Aee9QOd9AKd8wQ","e":[0.52,1.5661,2.4143,2.7048,2.1966,0.7578,0.0232,1.4036,2.6491,2.702,2.5703,1.4903,-0.7163,-2.2467,-2.6693,-1.9757,-0.4746,0.3291,-0.4038,-1.9479,-2.72,-2.1783,-0.519,0.7569,1.2231,1.6014,1.725,1.9827,2.6226,2.2561,0.1165,-1.7643,-2.141,-1.6437,-1.6425,-2.72,-2.0018,-0.0472,0.3548,-0.0829,-0.4241,-0.3371,-0.8556,-0.8795,0.3892,2.3076,2.3915,2.2863,0.9381,0.0975,-0.8117,-2.1143,-2.6702,-0.7843,2.1668,2.6346,1.554,-0.247,-2.0204,-2.7101,-2.1375,0.0508,1.8354,2.6401,2.7177,2.3946,0.4292,-2.2467,-2.1305,0.2467,2.2526,2.444,0.1931,-2.1513,-2.72,-2.5803,-1.063,0.1926,-0.4343,-0.8915,-1.9339,-2.3957,-2.7107,-2.5868,-0.1697,1.5712,1.2764,1.9543,2.4679,0.3744,-1.2873,-1.2641,-1.2263,-0.8512,-0.4733,-0.1,0.2748,1.0498,1.6988,2.2195,2.5772,2.5131,1.6975,0.0963,-0.7528,-0.7345],"p":[1.8527,1.8105,1.5494,1.4557,1.4292,1.3329,1.1974,1.1,1.1103,1.1984,1.3323,1.4776,1.5602,1.4819,1.439,1.3696,1.2443,1.0906,1.2853,1.4021,1.4337,1.4807,1.5007,1.3358,1.271,1.2983,1.4715,1.5878,1.532,1.3811,1.3844,1.4839,1.4336,1.2799,1.1541,1.1186,1.1219,0.9739,1.0383,1.2911,1.3335,1.296,1.3,1.2943,1.2845,1.3281,1.4742,1.4798,1.6392,1.8179,1.5799,1.718,1.677,1.5208,1.3805,1.3075,1.2421,1.202,1.2413,1.2854,1.4713,1.8047,1.6761,1.4813,1.5092,1.6246,1.792,1.9762,2.0243,1.9168,2.1257,2.5236,2.7328,2.7439,2.5442,2.2173,1.9487,1.8916,1.8155,1.7089],"c":[1.83479,0.190615,0.008156,0.019781],"b":[[57.35,37.79],[360.05,22.35],[276.03,18.63],[452.58,30.66]]},"vmax":{"t":37.169,"g":"kTH8mBC19J2R5AuS3Q2U1xCZ0BGdyBSjwROsuhm1sxu-rBzIpBvSnhjdmRbplBbzkQ36kQj_kwkDmAgGnQcIowYLqQYMsAYNtgcPvAcRwQoSxwkTzAwW0RMY1xQc3iwf5Doj6jwp-jsrBDsqDzsnGTshIjMZKTAPLzEGNBsAOgb_PgT-QQT8RgP9Sf_9TfsBT_cFUvIKVe8SVewaVusiVewqUOkyTeM8R-dEQepMPOxTNe1YLu1dKO1iH-xmGO1pD-5rB-1s_u5u9e5t7O5t4-5q2u5m0u5hyepYw-FOuuhGsuU-quczoukrnewgmO0XlO0Oke8FkO77j-70j_fxjv_wjQHwjQDwjP_wjP_vjf_vjALyjAX0jAb2iwT5jAX9iwkCjAsIjA4QjRIZkBQikxUrmRYzoiM5rR08tOo0tuMot-QduOIQuNYFttf5tt3uuuTkwtzbydrS0drL2dvE4t2_6-C69OO3_uS1B-ezEee0Gui1I-e3LOq7M-zDOd3KQd7TSeTbUefkVuvtW-30XvH6YfP_ZPQFZvUKaPgNafoPbP4Qbf8RcAAQcQIPcgEQcwAPdAAPdAEOdAULdAYIdAgDdQj-dAr6cQn2awfzZQjwXgvsWA7oUBHkRxfePxnaNSjVKTbQHjXLFDXHCSzE_x_C8x7E6CHH3SHL1CHSyyDYxB7gvBrnthnvshLzrQr2qgn5pwf8pAX8ogD6n_z5nf34m_73mP30l_vxlfjslPPmk-3dlezSmuzKnPPFngLImwjMmA_UlhTekxXnkRXykBX8kAr-k_z8mfX1n-7wpfPrrfHotPTlu_DjxO3fzePd2NDY5L7X8MXV_MbVB8fVEs_WHNzaJurbLu7cNO7fOu_iPvLkRPTmSPTqS_XsT_TxUvP0VPb4V_n5Wfv6Wv38Xf_7XgH5XwT5YQL4Yv75ZPr8ZfYAZ_EGaO0QaesbZ-wlZu0uYfAzWes5Tt0_RNRFOtpMMe9VKP1ZIwBbIv9eJABgJQVdKQ1XLhlNNCFEOyU6RCIySx0oUgYlVPcoTvEqR_AsPeMwM-AzKM45Hc49EtJBCOFB_Os88t846Nk03tcw1dwpzd8jxeIcvuQUuOYNtO4HsPICrfL9qvL4p_X0pvfwo_fsovvqoP7rnQLqmwPsmAPtlgTulAPvkQLwjwHwjgHxjQLyjQX1jAX3iwX8jA0DjBEMjhIVkBQdlhomnxYtqBw0sRY6uyBAxihH0SZN2iJS5B9W8B5X-x1YBxlXExZVHxdRKhdNNRdHPhlBSBc6TxcyVhUqXBUjYRMaZhITaRILbQ4Ebgv_cQf9cwP8cwH7dAD8dQD7dAL7dQH6dQH5dgH5dQD5dgD5dv76df_7dgD6dgT3dgP2dgH3dv_3dv_2dgP1dgbwdQrrdAzjcg3dcQzYbQzRaxDKZxPDYRS6WhWzVBisShalQhafOBWaLxWWJBSSHAyQFgeOEweNDwmMCgqMBQmMAAmM-wmM9g2N7w8","e":[-0.9926,0.8028,1.9928,2.3494,1.7123,0.9465,0.6006,1.2529,2.4236,2.706,2.6985,2.1318,-0.1693,-1.9994,-2.6025,-1.9042,-0.451,0.1773,-0.4471,-1.5189,-2.2174,-1.3407,0.1171,0.7341,0.9661,1.047,0.948,1.5612,2.3376,2.1626,0.2102,-1.9205,-2.3648,-1.9306,-1.461,-2.3219,-1.0468,1.2979,1.5621,0.716,-0.101,-0.7439,-1.3087,-1.0767,0.071,1.4773,2.3033,2.3469,0.6093,-0.7201,-1.0338,-2.2845,-2.5028,-0.6692,2.0866,2.3713,1.3946,-0.013,-2.1194,-2.4166,-1.7117,0.7138,2.2126,2.1147,2.0003,2.1435,0.9151,-1.8986,-1.9522,0.0022,1.8617,2.1314,-0.0403,-1.9864,-2.3109,-1.6435,0.4799,1.5337,0.6869,-0.6823,-1.5615,-2.1604,-2.7199,-2.5786,-0.2812,1.4325,1.0306,1.7741,2.1307,-0.235,-2.0329,-2.0786,-1.5256,-1.2894,-0.8516,-0.388,-0.0176,0.8973,1.526,2.1496,2.2698,2.3755,1.576,-0.4251,-1.6999,-1.9608],"p":[1.255,1.174,1.1504,1.2143,1.2608,1.1124,1.0304,1.0715,1.1559,1.291,1.4174,1.5477,1.5933,1.5246,1.5017,1.4725,1.4916,1.5734,1.3031,1.1756,1.3452,1.5111,1.4772,1.4007,1.2914,1.3065,1.5142,1.8253,1.6577,1.4382,1.4197,1.5053,1.4235,1.325,1.2861,1.4318,1.6253,1.7416,1.5783,1.3164,1.4295,1.499,1.3713,1.267,1.012,0.9336,0.929,0.9197,1.3597,2.2513,2.3698,2.0844,1.8404,1.6416,1.4663,1.32,1.2267,1.3858,1.4714,1.4269,1.3825,1.5254,1.5859,1.4216,1.4698,1.7051,1.9488,1.7697,2.2264,2.7996,2.893,2.6719,2.3496,2.076,1.7646,1.522,1.4086,1.1808,1.2871,1.3096],"c":[2.169946,0.258483,0.008751,0.010622],"b":[[2,40],[120,30],[250,30],[400,30]]},"junior":{"t":52.906,"g":"zqr8khBj9G2_8ge_8AfA7wXA7QXA7AXB6gfC6AvE5A3G4A_J3A_L2Q_O1RHT0hXYzRfdyhbhxxHmxA_qww7twQ3xwAz0vwv2vwj4vgX5vgP6vQP7vgP7vQT-vQYAvgcCvQgEvgcGvQYHvgYKvgYMvgcOwAkQwwwTxw4WzQ4Y0RYd2Csk4jgn6Twt9j0tAkAsDTopGSYlIiIfKS0WMDENNSQHOBEFOwsBPAoAPwj9QAf8QgT8QgD9QvsAQvcDQ_QHQvMLQfMOQPIUP-0aO-AgNdgoLtQxI9U3G-g6F_M9FfU_EvZAD_dADflCDPtBC_1CC_1CCf1CCPxDB_tDBPlCA_pDAftDAPtC_vxD_v1D_f1D-_tC-flC9_dB8_NA7-096Oc54uQz298t090m0NweyeAWxeoRw_ANwfMKv_UIv_cFvvgDvvoCvvsBvfz_vf3_vf3-vv7-vf79vf78vf_8vf78vv_7vf_8vQD7vf_7vgD7vQH8vQD7vQH8vgH9vQL9vQL-vQP_vQL_vQMAvQIBvgEAvQECvQICvQQEvQUGvgYHvQcKvgcMvwoQvwsUwRAYwxEdxRIhyA8kyQwoywoozAUpzP0myfUhx-kaxeAPw9sFwtn7wuDzw-XrxeHmydfdz9bT2dTN5NTJ7tLF-efC_PjA__jAAfa-BfPACvDADu7CFO7EGejKH9rNIdHcLtHmNNLvOfDxPfzxPvzyP_v0Qfn2Qfj5Qvn6Q_r8Qvz8Q__8QgD8QwD8Q__8Q__9Q_7-Qv3_Q_3_Q_0BQ_4BQ_0CQ_4CQ_4EQv0DQ_4FQ_8EQ_8FQv8GQ_8FQ_8GQwAFQgEFQwAFQwEEQgIEQwMCQwQAQwf_Qwf7Qgj6Qwf4QgX3QgX1QgbzQQnvQAzqPxLmOxbgNiLZLS_TJDLNGDPKDTLJADPK9TDM6R3S4CbZ2DHg0CnoyhXqxg3txAnuwgbvwATvwALwwALxvwTyvwX0vgb2vgb3vgX4vQT6vgL6vQL6vgL7vQH7vQD6vv75vfz4vvj0vvjzv_nwv_buwfDnw-7ixfHgx_fex_vex__dxwHfxgPfxgTixAjkxArowg7swQ7vwArxwAjzvwb1vgb3vgX3vgT5vQT6vgP6vQP8vgH7vQD6vf35vvr2vvbywPHuxevpyubl0ejg2s3a5MPX8MbU-snXBsbaEcHfGrzoIr7xKd_0Lvj1Mfr2NPz1Nf32OP_1OQD0OwD1PQD0Pv_1PwD0QP_1QP71QP_2QP73Qf33QP74Qf35Qf36Qf36Qf38Qf39Qf39Qf3-Qf3_Qv0AQf0BQv0BQv0DQv0EQ_wFQvsHQvoJQvgMQvcPQfcRQPYVP_IaPOUeONcpLdQvI9I2G-Y6F_o8GP49FwA9GAA-GP8-GAA_GP4-FwA_GAI9Ggg8HRE3Ix0vKiknMSYgNRQdOQwbPAkZPAQaPQAbPfsdPPchOfAmNugrL90yJtY1G9Q5EdM6BdI6-dI27dAx49Ir2dMh0dIYy9wRxvMPw_cOwfoNwPsLv_oJvvkHvvcDvvcCvvgAvfv_vf7_vgEAvQMBvQICvQMCvQECvQABvf4Bvv4Bvf8Avf8AvQAAvQEBvQEBvQABvQEBvQACvQABvQABvgECvQABvQABvf8Bvf4Avf4Avf__vQAAvQICvQQCvgUFvQYHvgcIvQYLvwgOvw0TwRQZxB0hyigo0ysu2Ss15Sw48Cg9-RM-_QxAAApCAghBBQhCCApBCxA-ERk8GSE1ISczJCklMCodNR0XOhAUPQsSPwkQPwgOQQUNQQULQgULQgUJQgQHQgQHQwQFQgQFQwMDQwQCQgICQwIBQwICQwEAQwEBQwAAQwEBQwAAQwEARAH_RAH_RAH_RAAARAD_RP8ARP8ARP8ARAAARAAARP8BRAAARAAARAABRAAARAEARAH_RQH_RAH_RAL-RAP8RAP8QwX6RAT5RAT4QwP3RAL3QwL2QwP0QwbyQgrtQQzrQA3nPgzkPQriOwjgOgjdOQvbNw3XMxHSMBTPKhfMJRfHHxfFGhLDFg7CEwrAEQbAEAW_EAK_D_-_EP6_Ef7AEf-_EQG_EAK_DwO_DwS-DAW-Cwe-CAq-BQu9Agu-_gq--wm--gW--Qa-9gY","e":[0.1615,1.6398,2.3459,2.5864,2.3408,1.5823,0.8586,1.3209,2.3744,2.6279,2.3292,1.2726,-0.9519,-2.4227,-2.621,-2.4379,-1.7674,-1.1093,-1.3212,-1.9587,-2.6295,-2.2633,-1.2828,-0.6005,-0.1678,0.2227,0.7777,1.7346,2.6454,2.207,-0.0672,-2.2591,-2.6719,-2.213,-1.7763,-2.6796,-2.0624,-0.1706,0.2899,0.7809,0.7995,0.4641,0.1498,0.0981,1.2384,2.4196,2.4503,2.324,0.9772,-0.3741,-1.2626,-2.2726,-2.6486,-0.8385,2.0575,2.379,0.7785,-0.904,-2.1181,-2.6046,-2.603,-1.7825,-0.7976,-0.2117,-0.0382,-0.4252,-1.2772,-2.5346,-2.1493,-0.0671,1.8087,2.0729,0.0773,-1.777,-2.3439,-2.6052,-1.5744,-0.4336,-0.5259,-0.0719,-0.0172,0.2769,0.5408,0.6765,1.7523,2.6253,1.9574,2.3129,2.6528,1.4112,0.4222,0.0311,0.011,0.0096,0.1699,0.2121,0.3425,0.7533,1.6811,1.9208,2.3006,2.5232,2.4781,1.4377,-0.194,-0.9944],"p":[1.0567,1.0428,1.1099,1.133,1.1722,1.1252,1.0912,1.0922,1.2395,1.434,1.5558,1.4443,1.2307,1.1727,1.2855,1.4103,1.4333,1.337,1.2379,1.2372,1.3227,1.3749,1.3249,1.2941,1.2582,1.2533,1.244,1.2158,1.1429,1.0661,1.0665,1.2193,1.2761,1.286,1.2862,1.2678,1.2694,1.2476,1.2023,1.0849,1.1487,1.1893,1.1924,1.1931,1.08,1.0225,1.1171,1.1954,1.1572,1.2293,1.3296,1.3992,1.2787,1.2641,1.4436,1.6029,1.5566,1.3831,1.2735,1.319,1.3359,1.317,1.2655,1.2601,1.2891,1.3738,1.5826,1.5938,1.398,1.2087,1.1773,1.1926,1.1194,1.0468,1.0913,1.2089,1.27,1.2005,1.1774,1.1315],"c":[1.86063,0.203966,0.009348,0.004929],"b":[[2,40],[120,30],[250,30],[400,30]]}};
+// ============================================================ LUMINA HALEI (calculata pe fiecare pixel)
+// Tuburile LED suspendate lumineaza TOATE materialele din scena: lumina directa care scade cu distanta,
+// plus reflexia fiecarui tub (dungile luminoase de pe parapete, caroserii, casti si asfalt).
+// Tuburile stau intr-o grila, deci shaderul se uita doar la cele 9 din jur: costa putin, oricate ar fi.
+const LG = { ox: 0, oz: 0, px: 7.5, pz: 9.5, y: 8.4, hl: 0.75, nx: 1, nz: 1, tex: null, cover: null, x0: 0, z0: 0, wx: 1, wz: 1, k: 215 };
+
+function lampGrid(x0, x1, z0, z1, on) {
+  LG.nx = Math.floor((x1 - x0) / LG.px); LG.nz = Math.floor((z1 - z0) / LG.pz);
+  LG.ox = (x0 + x1) / 2 - (LG.nx - 1) * LG.px / 2; LG.oz = (z0 + z1) / 2 - (LG.nz - 1) * LG.pz / 2;
+  // primul rand de texeli = parametri (calitatea), restul = cat de tare arde fiecare tub
+  const d = new Float32Array(LG.nx * (LG.nz + 1) * 4), out = [];
+  for (let j = 0; j < LG.nz; j++) for (let i = 0; i < LG.nx; i++) {
+    const x = LG.ox + i * LG.px, z = LG.oz + j * LG.pz, v = on(x, z, i, j);
+    d[((j + 1) * LG.nx + i) * 4] = v; if (v > 0) out.push([x, LG.y, z, v]);
+  }
+  LG.tex = new THREE.DataTexture(d, LG.nx, LG.nz + 1, THREE.RGBAFormat, THREE.FloatType);
+  LG.tex.needsUpdate = true; LG.tex.clone = () => LG.tex;
+  return out;
+}
+function lampQuality(q) { LG.tex.image.data[0] = q; LG.tex.needsUpdate = true; }
+
+// harta de sus a halei: R = sub pod (0..1), G = umbra de contact langa parapete, B = lumina tuburilor verticale
+function coverMap(x0, z0, wx, wz, roads, HW, sticks) {
+  const w = 256, h = Math.round(256 * wz / wx), d = new Uint8Array(w * h * 4);
+  Object.assign(LG, { x0, z0, wx, wz });
+  const near = new Float32Array(w * h).fill(99), up = new Float32Array(w * h).fill(99), sx = wx / w, sz = wz / h;
+  const splat = (arr, x, z, r) => {
+    for (let j = Math.max(0, (z - r - z0) / sz | 0); j < Math.min(h, (z + r - z0) / sz + 1); j++) for (let i = Math.max(0, (x - r - x0) / sx | 0); i < Math.min(w, (x + r - x0) / sx + 1); i++) {
+      const D = Math.hypot(x0 + (i + 0.5) * sx - x, z0 + (j + 0.5) * sz - z), o = j * w + i; if (D < arr[o]) arr[o] = D;
+    }
+  };
+  for (const p of roads) splat(p[1] > 2.6 ? up : near, p[0], p[2], HW + 2.5);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const o = j * w + i, x = x0 + (i + 0.5) * sx, z = z0 + (j + 0.5) * sz;
+    const cov = 1 - clamp((up[o] - (HW - 0.6)) / 2.0, 0, 1), e = Math.abs(near[o] - HW - 0.1);
+    let l = 0; for (const s of sticks) { const q = (s[0] - x) ** 2 + (s[2] - z) ** 2; if (q < 60) l += 1.5 / (1.2 + q); }
+    d[o * 4] = cov * cov * (3 - 2 * cov) * 255; d[o * 4 + 1] = near[o] > 90 ? 0 : Math.exp(-((e / 0.45) ** 2)) * 255; d[o * 4 + 2] = Math.min(1, l) * 255; d[o * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.clone = () => t;
+  LG.cover = t;
+}
+
+// injectam lumina in shaderul standard al lui three.js (inainte sa se compileze ceva)
+function lampShaders() {
+  const f = v => { const s = (+v).toFixed(4); return s; };
+  THREE.ShaderLib.physical.uniforms.uLampT = { value: LG.tex }; THREE.ShaderLib.physical.uniforms.uCoverT = { value: LG.cover };
+  THREE.ShaderChunk.lights_physical_pars_fragment += `
+#ifdef STANDARD
+uniform highp sampler2D uLampT; uniform sampler2D uCoverT;
+const vec2 LGO = vec2(${f(LG.ox)}, ${f(LG.oz)}); const vec2 LGP = vec2(${f(LG.px)}, ${f(LG.pz)}); const ivec2 LGN = ivec2(${LG.nx}, ${LG.nz});
+// tuburile de la marginea ferestrei 3x3 se sting treptat, ca sa nu se vada trepte in lumina
+float lampW(vec2 g, ivec2 c) { vec2 q = 1.0 - smoothstep(0.95, 1.5, abs(g - vec2(c))); return q.x * q.y; }
+float lampOn(ivec2 c) { return (c.x < 0 || c.y < 0 || c.x >= LGN.x || c.y >= LGN.y) ? 0.0 : texelFetch(uLampT, ivec2(c.x, c.y + 1), 0).r; }
+// oglindirea unui tub luminos intr-o suprafata cu rugozitatea data (punctul cel mai apropiat de raza reflectata)
+float lampSpec(vec3 wp, vec3 n, vec3 v, float rough, float rings) {
+  vec3 r = reflect(-v, n); float a = max(rough * rough, 0.0016), h = ${f(LG.y)} - wp.y;                          // wp.y vine deja comprimat (vezi mai jos)
+  float ry = max(r.y, 0.10); vec2 hit = wp.xz + r.xz / ry * h; float nv = clamp(dot(n, v), 0.02, 1.0), sum = 0.0;
+  vec2 gc = (hit - LGO) / LGP; ivec2 b = ivec2(floor(gc + 0.5));
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    if (rings < 0.5 && (i != 0 || j != 0)) continue;
+    ivec2 c = b + ivec2(i, j); float I = lampOn(c); if (I <= 0.0) continue;
+    if (rings > 0.5) I *= lampW(gc, c);
+    vec3 L0 = vec3(LGO + vec2(c) * LGP, ${f(LG.y)}).xzy - wp; L0.x -= ${f(LG.hl)}; vec3 Ld = vec3(${f(LG.hl * 2)}, 0.0, 0.0);
+    float rl = dot(r, L0), rd = r.x * Ld.x, t = clamp((rl * rd - L0.x * Ld.x) / max(Ld.x * Ld.x - rd * rd, 1e-3), 0.0, 1.0);
+    vec3 L = L0 + Ld * t; vec3 cr = dot(L, r) * r - L; L += cr * clamp(0.05 / max(length(cr), 1e-4), 0.0, 1.0);
+    float d2 = dot(L, L), id = inversesqrt(d2); vec3 l = L * id; float nl = dot(n, l); if (nl <= 0.0) continue;
+    vec3 hv = normalize(l + v); float nh = clamp(dot(n, hv), 0.0, 1.0);
+    float a2 = a * a, dd = nh * nh * (a2 - 1.0) + 1.0, D = a2 / (3.14159 * dd * dd);
+    float aw = min(1.0, a + ${f(LG.hl)} * 0.5 * id), nrm = a / aw;                          // energia unui tub, nu a unui punct
+    float vis = 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2) + 1e-4);
+    sum += min(I * D * vis * nl * nrm * max(l.y, 0.0) / d2 * ${f(LG.k)}, 14.0);
+  }
+  return sum;
+}
+#endif
+`;
+  THREE.ShaderChunk.lights_fragment_end += `
+#if defined( STANDARD ) && defined( RE_Direct )
+{
+  float lq = texelFetch(uLampT, ivec2(0), 0).r;
+  vec3 wp = cameraPosition - vViewPosition * mat3(viewMatrix), wn = geometryNormal * mat3(viewMatrix), wv = geometryViewDir * mat3(viewMatrix);
+  vec4 cv = texture2D(uCoverT, (wp.xz - vec2(${f(LG.x0)}, ${f(LG.z0)})) / vec2(${f(LG.wx)}, ${f(LG.wz)}));
+  float low = 1.0 - smoothstep(2.4, 3.2, wp.y), under = cv.r * low, open = 1.0 - under * 0.93;
+  float y0 = wp.y; wp.y *= 0.35;                 // la etaj tuburile nu ard mai tare decat la parter
+  float ao = 1.0 - cv.g * 0.62 * (1.0 - smoothstep(0.0, 0.5, y0));
+  vec3 lampC = vec3(0.955, 0.985, 1.0); float dif = 0.0;
+  if (y0 < ${f(LG.y - 0.1)}) {
+    vec2 gc = (wp.xz - LGO) / LGP; ivec2 b = ivec2(floor(gc + 0.5));
+    if (lq < -0.5) dif = 0.021 * (0.25 + 0.75 * max(wn.y, 0.0));            // Scazuta: lumina uniforma, fara bucla
+    else for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      ivec2 c = b + ivec2(i, j); float I = lampOn(c); if (I <= 0.0) continue;
+      vec2 lp = LGO + vec2(c) * LGP; vec3 L = vec3(lp.x, ${f(LG.y)}, lp.y) - wp; float d2 = dot(L, L); vec3 l = L * inversesqrt(d2);
+      dif += I * lampW(gc, c) * max(dot(wn, l), 0.0) * l.y * sqrt(l.y) / d2;
+    }
+    dif *= ${f(LG.k)}; dif = dif * 1.65 / (1.0 + 0.17 * dif) * open;     // ochiul (si camera) comprima petele foarte luminoase
+    float F = material.specularF90; vec3 fr = material.specularColor + (vec3(F) - material.specularColor) * pow(1.0 - clamp(dot(wn, wv), 0.0, 1.0), 5.0);
+    reflectedLight.directSpecular += fr * lampC * (lq < -0.5 ? 0.0 : lampSpec(wp, wn, wv, material.roughness, lq)) * open * ao;
+    #ifdef USE_CLEARCOAT
+      vec3 cn = geometryClearcoatNormal * mat3(viewMatrix);
+      clearcoatSpecularDirect += (0.04 + 0.96 * pow(1.0 - clamp(dot(cn, wv), 0.0, 1.0), 5.0)) * lampC * (lq < -0.5 ? 0.0 : lampSpec(wp, cn, wv, material.clearcoatRoughness, lq)) * open;
+    #endif
+  }
+  // lampile de sub pod si tuburile verticale: lumina difuza, aproape fara directie
+  float fillL = under * (0.55 + 0.45 * max(wn.y, 0.0)) * 0.75 + cv.b * low * (0.6 + 0.4 * wn.y) * 2.2;
+  reflectedLight.directDiffuse += (dif + fillL) * ao * lampC * material.diffuseColor * RECIPROCAL_PI;
+  reflectedLight.indirectDiffuse *= ao * (1.0 - under * 0.35); reflectedLight.indirectSpecular *= mix(1.0, ao, 0.8) * (1.0 - under * 0.4);
+}
+#endif
+`;
+}
 // ============================================================ kartul 3D: Sodi RSX2 (electric)
 // Dupa fisa tehnica: lungime 1865 mm, latime 1350 mm, inaltime caroserie 630 mm, cu roll bar 1040 mm,
 // roti fata Ø262 mm, spate Ø291 mm, garda la sol 55 mm. Axe: x = inainte, y = sus, z = lateral, solul la y = 0.
@@ -1364,8 +1474,8 @@ function kartSteeringWheel(parent) {
   const mats = KART_TEX.swMats ||= {
     plate: new THREE.MeshStandardMaterial({ map: KART_TEX.carbon, roughness: 0.28, metalness: 0.25 }),
     grip: new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.88 }),
-    bolt: new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.32, metalness: 0.6 }),
-    green: new THREE.MeshStandardMaterial({ color: 0x18d050, emissive: 0x10a040, emissiveIntensity: 1.4, roughness: 0.3 }),
+    bolt: new THREE.MeshStandardMaterial({ color: 0x8e9196, roughness: 0.36, metalness: 0.9 }),
+    green: new THREE.MeshStandardMaterial({ color: 0x0c7a2c, emissive: 0x10a040, emissiveIntensity: 0.25, roughness: 0.4 }),
     text: new THREE.MeshBasicMaterial({ map: KART_TEX.swText, transparent: true, depthWrite: false }),
     logo: new THREE.MeshBasicMaterial({ map: KART_TEX.swLogo, transparent: true, depthWrite: false }),
   };
@@ -1480,7 +1590,7 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   }
   const head = new THREE.Group(); driver.add(head);
   // casca: calota usor alungita, cu dungi si margine neagra; vizor fumuriu lucios; barbie
-  const shell = add(KART_GEO.helmet ||= new THREE.SphereGeometry(0.155, 32, 22), new THREE.MeshPhysicalMaterial({ map: kartHelmetTex(helmetColor), roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), -0.4, 0.995, 0, head);
+  const shell = add(KART_GEO.helmet ||= new THREE.SphereGeometry(0.155, 32, 22), new THREE.MeshPhysicalMaterial({ map: kartHelmetTex(helmetColor), color: 0xcfcfcf, roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), -0.4, 0.995, 0, head);
   shell.scale.set(1.08, 1.0, 0.95);
   const visorM = new THREE.MeshPhysicalMaterial({ color: 0x0a0b10, roughness: 0.04, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
   const vz = add(KART_GEO.visor ||= new THREE.SphereGeometry(0.161, 28, 12, Math.PI - 0.85, 1.7, 1.2, 0.5), visorM, -0.4, 0.995, 0, head); vz.scale.set(1.08, 1.0, 0.95);
@@ -1499,15 +1609,12 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
     const wh = wheel(r, w); wh.piv.position.set(x, r, z); g.add(wh.piv); wh.front = front; wheels.push(wh);
   }
   // umbra de contact (moale, sub kart)
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.6), BLOB_MAT);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.75), BLOB_MAT);
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.055; kg.add(sh);
-  // flacara de boost (albastra, aditiva), ascunsa pana cand kartul da boost
-  const flame = new THREE.Mesh(KART_GEO.flame ||= new THREE.ConeGeometry(0.16, 0.9, 12, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x55d8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
-  flame.rotation.z = Math.PI / 2; flame.position.set(-1.4, 0.26, 0); flame.visible = false; kg.add(flame);
-  const flameCore = new THREE.Mesh(KART_GEO.flameCore ||= new THREE.ConeGeometry(0.08, 0.55, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  flameCore.rotation.z = Math.PI / 2; flameCore.position.set(-1.22, 0.26, 0); flameCore.visible = false; kg.add(flameCore);
+  // boost: kartul e electric, deci fara flacara; doar o lumina albastra rece pe asfalt, sub spate
+  const glow = KART_TEX.glow ||= canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 2, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, false);
+  const flat = (w, h, x, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: glow, color: 0x3fa9ff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, 0); m.visible = false; kg.add(m); return m; };
+  const flame = flat(1.9, 2.0, -0.95, 0.4), flameCore = flat(0.7, 1.3, -1.0, 0.5);
   const vis = { group: kg, wheels, steerSpin, driver, head, torso, arms, flame, flameCore, proc: g, look: { main, num },
     procParts: { wheels, steerSpin, steerG, grips: [new THREE.Vector3(0, 0, -0.147), new THREE.Vector3(0, 0, 0.147)] } };
   kartUseSteer(vis, vis.procParts);
@@ -1558,12 +1665,13 @@ function kartArms(vis) {
 const RSX2 = { list: new Set(), parts: null, file: '', base: null };
 const RSX2_FILES = ['', 'assets/rsx2_lod2.glb', 'assets/rsx2_lod1.glb', 'assets/rsx2_lod0.glb'];   // dupa calitatea grafica
 function rsx2Load(q) {
-  const f = RSX2_FILES[q] || '';
+  const f = q > 0 && window.__RSX2 ? 'inclus' : RSX2_FILES[q] || '';
   const A = window.THREE_ADDONS;
-  if (!f || !A || !A.GLTFLoader || location.protocol === 'file:') { RSX2.file = ''; rsx2Apply(null); return; }
+  if (!f || !A || !A.GLTFLoader || (location.protocol === 'file:' && !window.__RSX2)) { RSX2.file = ''; rsx2Apply(null); return; }
   if (RSX2.file === f) return;
   RSX2.file = f;
-  new A.GLTFLoader().load(f, gltf => {
+  const src = window.__RSX2 ? 'data:model/gltf-binary;base64,' + window.__RSX2 : f;
+  new A.GLTFLoader().load(src, gltf => {
     if (RSX2.file !== f) return;
     const parts = {};
     gltf.scene.traverse(o => { if (o.isMesh) parts[o.name] = { geo: o.geometry, pos: o.position.clone(), axis: o.userData.axis, mat: o.material }; });
@@ -1685,10 +1793,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 1.25;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0d10);
-scene.fog = new THREE.Fog(0x0b0d10, 60, 210);
+scene.background = new THREE.Color(0x030304);
+scene.fog = new THREE.Fog(0x08090a, 30, 260);
 const camera = new THREE.PerspectiveCamera(66, 1, 0.05, 400);
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
@@ -1712,8 +1820,15 @@ function textTex(text, opts = {}) {
 
 // constructor de quad-uri (geometrie non-indexata)
 class QB {
-  constructor() { this.p = []; this.uv = []; this.c = []; }
-  quad(a, b, c, d, uv = [0, 0, 1, 0, 1, 1, 0, 1], col = null) {
+  constructor() { this.p = []; this.uv = []; this.c = []; this.n = []; }
+  // nr = [normala la a si d, normala la b si c]: suprafete curbe netede (altfel reflexiile se vad in trepte)
+  quad(a, b, c, d, uv = [0, 0, 1, 0, 1, 1, 0, 1], col = null, nr = null) {
+    if (nr) {
+      const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], q = nr[0];
+      const [na, nb] = nr, flip = (e[1] * f[2] - e[2] * f[1]) * q[0] + (e[2] * f[0] - e[0] * f[2]) * q[1] + (e[0] * f[1] - e[1] * f[0]) * q[2] < 0;
+      if (flip) { [b, d] = [d, b]; uv = [uv[0], uv[1], uv[6], uv[7], uv[4], uv[5], uv[2], uv[3]]; this.n.push(...na, ...na, ...nb, ...na, ...nb, ...nb); }
+      else this.n.push(...na, ...nb, ...nb, ...na, ...nb, ...na);
+    }
     this.p.push(...a, ...b, ...c, ...a, ...c, ...d);
     const u = uv; this.uv.push(u[0], u[1], u[2], u[3], u[4], u[5], u[0], u[1], u[4], u[5], u[6], u[7]);
     if (col) for (let k = 0; k < 6; k++) this.c.push(col[0], col[1], col[2]);
@@ -1723,7 +1838,7 @@ class QB {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     if (this.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.computeVertexNormals();
+    if (this.n.length === this.p.length) g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); else g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
 }
@@ -1737,60 +1852,151 @@ function laneHelpers(SS, closed) {
 }
 const { P, ELEV } = laneHelpers(S, true);
 
-const asphaltTex = canvasTex(512, 1024, (g, w, h) => {
-  // asfalt de hala: agregat fin, pete mari, linia ideala cauciucata, linii albe uzate
-  g.fillStyle = '#4b4c50'; g.fillRect(0, 0, w, h);
-  const R = Math.random, wrapDot = (x, y, r, col) => { g.fillStyle = col; for (const oy of [-h, 0, h]) { g.beginPath(); g.arc(x, y + oy, r, 0, 7); g.fill(); } };
-  for (let k = 0; k < 40; k++) { const v = R() < 0.5 ? '0,0,0' : '70,70,75'; const r = 30 + R() * 90; wrapDot(R() * w, R() * h, r, `rgba(${v},${0.05 + R() * 0.05})`); }
-  for (let k = 0; k < 70000; k++) {
-    const v = 58 + R() * 38 | 0; g.fillStyle = `rgb(${v},${v},${v + 2})`;
-    g.fillRect(R() * w, R() * h, 1 + R() * 1.4, 1 + R() * 1.4);
+// ============================================================ MATERIALE dupa pozele din hala reala:
+// asfalt antracit mat, parapete din plastic negru (urme de frecare, suruburi, imbinari), bandeau in carouri, borduri vopsite
+// ---------------- zgomot care se repeta fara cusatura
+function tileFbm(w, h, cx, cy, oct, seed = 1) {
+  const out = new Float32Array(w * h); let amp = 1, tot = 0, s = seed * 9301 + 49297;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let o = 0; o < oct; o++) {
+    const nx = cx << o, ny = cy << o, g = new Float32Array(nx * ny); for (let i = 0; i < g.length; i++) g[i] = rnd();
+    const X = new Int32Array(w), X1 = new Int32Array(w), FX_ = new Float32Array(w);
+    for (let x = 0; x < w; x++) { const u = x / w * nx, i = u | 0, f = u - i; X[x] = i % nx; X1[x] = (i + 1) % nx; FX_[x] = f * f * (3 - 2 * f); }
+    for (let y = 0; y < h; y++) {
+      const v = y / h * ny, j = v | 0, f = v - j, fy = f * f * (3 - 2 * f), r0 = (j % ny) * nx, r1 = ((j + 1) % ny) * nx, k = y * w;
+      for (let x = 0; x < w; x++) { const a = g[r0 + X[x]], b = g[r0 + X1[x]], c = g[r1 + X[x]], d = g[r1 + X1[x]], t = FX_[x]; out[k + x] += amp * ((a + (b - a) * t) * (1 - fy) + (c + (d - c) * t) * fy); }
+    }
+    tot += amp; amp *= 0.5;
   }
-  for (let k = 0; k < 1500; k++) { const v = 96 + R() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},0.8)`; g.fillRect(R() * w, R() * h, 1.6 + R() * 1.6, 1.4 + R() * 1.6); }
-  // linia ideala: dungi de cauciuc, mai dese spre mijloc
-  for (let k = 0; k < 220; k++) {
-    const c = 0.5 + ((R() + R() + R()) / 3 - 0.5) * 0.75, ww = 2 + R() * 14;
-    g.fillStyle = `rgba(8,8,9,${0.025 + R() * 0.05})`; g.fillRect(w * c - ww / 2, 0, ww, h);
+  for (let i = 0; i < out.length; i++) out[i] /= tot;
+  return out;
+}
+function dataTex(w, h, fn, srgb = false) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+  for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 4) { const p = fn(x, y); d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = p.length > 3 ? p[3] : 255; }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAX_ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function normalTex(w, h, H, k) {                                    // relief -> harta de normale
+  const at = (x, y) => H[((y + h) % h) * w + ((x + w) % w)], p = [0, 0, 0];
+  return dataTex(w, h, (x, y) => { const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y + 1) - at(x, y - 1)) * k, l = 1 / Math.sqrt(dx * dx + dy * dy + 1); p[0] = (-dx * l * 0.5 + 0.5) * 255; p[1] = (dy * l * 0.5 + 0.5) * 255; p[2] = (l * 0.5 + 0.5) * 255; return p; });
+}
+
+// ---------------- pete, praf si urme de roti, in coordonatele halei: podeaua nu se repeta vizibil nicaieri
+const NOISE = (() => {
+  const n = 512, a = tileFbm(n, n, 5, 5, 5, 3), b = tileFbm(n, n, 24, 24, 3, 7), c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); g.lineCap = 'round';
+  for (let k = 0; k < 420; k++) {                                   // arce lasate de pneuri
+    const x = Math.random() * n, y = Math.random() * n, r = 60 + Math.random() * 260, a0 = Math.random() * 7, l = 0.25 + Math.random() * 0.9, v = Math.random() < 0.72 ? 0 : 255;
+    g.strokeStyle = `rgba(${v},${v},${v},${0.03 + Math.random() * 0.09})`; g.lineWidth = 0.7 + Math.random() * 3.4;
+    for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { g.beginPath(); g.arc(x + ox, y + oy, r, a0, a0 + l); g.stroke(); }
   }
-  // fisuri sigilate
-  g.strokeStyle = 'rgba(10,10,10,0.55)'; g.lineWidth = 1.5;
-  for (let k = 0; k < 5; k++) { let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 14; q++) { x += (R() - 0.5) * 26; y += 6 + R() * 10; g.lineTo(x, y); } g.stroke(); }
-  // linii albe de margine, usor uzate
-  g.fillStyle = '#e6e6e6'; g.fillRect(w * 0.035, 0, w * 0.014, h); g.fillRect(w * 0.951, 0, w * 0.014, h);
-  for (let k = 0; k < 1800; k++) {
-    const x = (R() < 0.5 ? w * 0.035 : w * 0.951) + R() * w * 0.014, v = 40 + R() * 60 | 0;
-    g.fillStyle = `rgba(${v},${v},${v},${0.3 + R() * 0.5})`; g.fillRect(x, R() * h, 1 + R() * 2, 1 + R() * 2);
+  const s = g.getImageData(0, 0, n, n).data, f = new Float32Array(n * n); for (let i = 0; i < f.length; i++) f[i] = Math.random();
+  const p = [0, 0, 0];
+  return dataTex(n, n, (x, y) => { const i = y * n + x; p[0] = a[i] * 255; p[1] = b[i] * 0.6 * 255 + f[i] * 0.4 * 255; p[2] = s[i * 4]; return p; });
+})();
+const U_NOISE = { value: NOISE };
+function worn(mat, o = {}) {                                        // o.k = cat de tare se vad petele
+  const { k = 1, rough = 0.2 } = o;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uNoi = U_NOISE;
+    sh.fragmentShader = 'uniform sampler2D uNoi;\nfloat gWear;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { vec2 q = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
+        float a = texture2D(uNoi, q * 0.043).r, b = texture2D(uNoi, q.yx * 0.19 + 0.37).r, c = texture2D(uNoi, q * 1.13).g, s = texture2D(uNoi, q * 0.071 + 0.2).b * 0.6 + texture2D(uNoi, q.yx * 0.113).b * 0.4;
+        gWear = (a - 0.5) * 1.5 + (b - 0.5) * 0.8;
+        diffuseColor.rgb *= clamp(1.0 + ${k.toFixed(2)} * ((a - 0.5) * 0.9 + (b - 0.5) * 0.55 + (c - 0.5) * 0.22 + (s - 0.5) * 1.3), 0.35, 1.9); }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor + gWear * ${rough.toFixed(2)}, 0.2, 1.0);`);
+  };
+  return mat;
+}
+
+// ---------------- asfaltul: strat antracit cu granulatie fina; mijlocul e lustruit de cauciucuri, marginile sunt prafuite
+const asphaltTex = (() => {
+  const w = 512, h = 1024, a = tileFbm(w, h, 6, 12, 5, 11), st = tileFbm(w, h, 60, 2, 2, 5), p = [0, 0, 0];
+  return dataTex(w, h, (x, y) => {
+    const i = y * w + x, u = x / w, edge = Math.min(u, 1 - u) * 7, mid = Math.exp(-(((u - 0.5) / 0.26) ** 2));
+    let v = 52 + (a[i] - 0.5) * 22 + (Math.random() - 0.5) * 9 + (st[i] - 0.5) * 16 * mid - mid * 7;
+    if (Math.random() < 0.012) v += 10 + Math.random() * 16;        // pietricele care prind lumina
+    v += Math.max(0, 1 - edge / 0.7) * (6 + (a[i] - 0.4) * 30);     // praf si bucatele de cauciuc la margine
+    p[0] = v + 0.5; p[1] = v; p[2] = v + 1; return p;
+  }, true);
+})();
+const asphaltN = (() => { const n = 512, H = new Float32Array(n * n), b = tileFbm(n, n, 90, 90, 2, 21); for (let i = 0; i < H.length; i++) H[i] = b[i] + Math.random() * 0.25; const t = normalTex(n, n, H, 0.8); t.repeat.set(7, 9); return t; })();
+const asphaltR = (() => { const w = 256, h = 512, a = tileFbm(w, h, 5, 10, 4, 31), p = [0, 0, 0]; return dataTex(w, h, (x, y) => { const u = x / w, r = 0.84 - 0.2 * Math.exp(-(((u - 0.5) / 0.2) ** 2)) + (a[y * w + x] - 0.5) * 0.24; p[0] = p[1] = p[2] = r * 255; return p; }); })();
+
+// ---------------- parapetul: 7,2 m de panouri negre pe textura (3 panouri a cate 2,4 m)
+const WALL_H = 0.62, WALL_U = 7.2;
+function scuffs(g, w, h, y0, y1, n) {
+  for (let k = 0; k < n; k++) {
+    const y = y0 + Math.random() ** 0.8 * (y1 - y0), l = 10 + Math.random() ** 3 * 420, x = Math.random() * w, v = Math.random() < 0.3 ? 5 : 90 + Math.random() * 90;
+    g.strokeStyle = `rgba(${v},${v},${v + 3},${0.03 + Math.random() ** 3 * 0.34})`; g.lineWidth = 0.5 + Math.random() ** 3 * 3.5;
+    for (const o of [-w, 0, w]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + l / 2, y + (Math.random() - 0.5) * 9, x + o + l, y + (Math.random() - 0.5) * 7); g.stroke(); }
   }
+}
+function wordmark(g, x, y, s, col = '#f1f1ee') {
+  g.save(); g.translate(x, y); g.transform(1, 0, -0.2, 1, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `900 ${s}px "Arial Black", Arial`;
+  const a = g.measureText('V').width, b = g.measureText('MAX').width; g.fillStyle = '#d8150e'; g.fillText('V', -(a + b) / 2, 0); g.fillStyle = col; g.fillText('MAX', -(a + b) / 2 + a * 0.93, 0); g.restore();
+}
+const wallTexOf = kind => canvasTex(2048, 256, (g, w, h) => {
+  g.fillStyle = '#19191a'; g.fillRect(0, 0, w, h);
+  const ty = h * 0.05, th = h * 0.27, cs = th / 3;
+  if (kind === 1) {                                                 // banda in carouri, cu numele pistei din loc in loc
+    const n = Math.round(w / cs / 2) * 2, cw = w / n;
+    for (let x = 0; x < n; x++) for (let y = 0; y < 3; y++) { g.fillStyle = (x + y) % 2 ? '#101011' : '#dcdcd8'; g.fillRect(x * cw, ty + y * cs, cw + 0.5, cs + 0.5); }
+    for (let k = 0; k < 3; k++) { const cx = w * (k + 0.5) / 3; g.fillStyle = '#101011'; g.fillRect(cx - 82, ty, 164, th); wordmark(g, cx, ty + th / 2 + 3, 50); }
+  } else if (kind === 2) {                                          // banda portocalie cu sageti spre iesirea din viraj
+    g.fillStyle = '#d63a12'; g.fillRect(0, ty, w, th); g.fillStyle = '#121213'; const n = 32, cw = w / n;
+    for (let k = 0; k < n; k++) { if (k % 8 > 5) continue; const x = k * cw + 8; g.beginPath(); g.moveTo(x, ty + 7); g.lineTo(x + 20, ty + 7); g.lineTo(x + 42, ty + th / 2); g.lineTo(x + 20, ty + th - 7); g.lineTo(x, ty + th - 7); g.lineTo(x + 22, ty + th / 2); g.fill(); }
+  }
+  for (let k = 0; k < 900; k++) { const v = Math.random() < 0.7 ? 0 : 200; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * 0.13})`; g.fillRect(Math.random() * w, ty + Math.random() * th, 1 + Math.random() * 9, 1 + Math.random() * 3); }
+  scuffs(g, w, h, h * 0.42, h * 0.8, 95); scuffs(g, w, h, ty, h * 0.35, 40);
+  for (let k = 0; k < 26; k++) {                                    // locuri lovite: pete mate, inguste, cu zgarieturi oblice
+    const x = Math.random() * w, y = h * (0.45 + Math.random() * 0.3), l = 60 + Math.random() * 260, gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(96,96,100,${0.1 + Math.random() * 0.16})`); gr.addColorStop(1, 'rgba(96,96,100,0)');
+    g.save(); g.translate(x, y); g.scale(l, 9 + Math.random() * 22); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
+  }
+  for (let k = 0; k < 3; k++) { const x = w * k / 3; g.fillStyle = '#020202'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(150,150,155,.25)'; g.fillRect(x + 3, 0, 1.5, h);
+    for (const [dx, dy] of [[14, 0.42], [14, 0.8], [w / 3 - 12, 0.42], [w / 3 - 12, 0.8]]) { g.fillStyle = '#050505'; g.beginPath(); g.arc(x + dx, h * dy, 5.5, 0, 7); g.fill(); g.fillStyle = '#6d6f73'; g.beginPath(); g.arc(x + dx, h * dy, 3.6, 0, 7); g.fill(); g.fillStyle = '#c9cbd0'; g.fillRect(x + dx - 2, h * dy - 3, 3, 1.6); } }
+  const gr = g.createLinearGradient(0, h * 0.82, 0, h); gr.addColorStop(0, 'rgba(70,68,64,0)'); gr.addColorStop(1, 'rgba(70,68,64,.42)'); g.fillStyle = gr; g.fillRect(0, h * 0.82, w, h);   // praf jos
 });
-const wallTex = canvasTex(1024, 128, (g, w, h) => {
-  g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, w, h);
-  const top = h * 0.3, bh = h * 0.36, cs = bh / 3;
-  for (let x = 0; x < w / cs; x++) for (let y = 0; y < 3; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#eee'; g.fillRect(x * cs, top + y * cs, cs, cs); }
-  for (const cx of [w * 0.25, w * 0.75]) {
-    g.fillStyle = '#0c0c0d'; g.fillRect(cx - 120, top - 4, 240, bh + 8);
-    g.font = 'italic 900 40px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#e10600'; g.fillText('VMAX', cx - 10, top + bh / 2 + 2);
-    g.fillStyle = '#fff'; g.font = 'italic 900 22px Arial'; g.fillText('⚡', cx + 78, top + bh / 2);
-  }
-  g.fillStyle = '#c40000'; g.fillRect(0, h - 10, w, 10);
+const WALL_MAPS = (() => {
+  const w = 1024, h = 128, long = tileFbm(w, h, 9, 1, 3, 41), sm = tileFbm(w, h, 64, 6, 3, 43), H = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, px = x % (w / 3); H[i] = long[i] * 5.5 + sm[i] * 0.35 + (px < 2 || px > w / 3 - 2 ? -0.7 : 0); for (const dx of [7, w / 3 - 6]) for (const dy of [0.42, 0.8]) { const q = Math.hypot(px - dx, y - h * dy); if (q < 3) H[i] += 0.8; } }
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgb(82,82,82)'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgb(108,108,108)'; g.fillRect(0, h * 0.05, w, h * 0.27);
+  for (let k = 0; k < 130; k++) { const v = 90 + Math.random() * 110 | 0; g.fillStyle = `rgba(${v},${v},${v},${0.1 + Math.random() * 0.3})`; g.fillRect(Math.random() * w, h * (0.3 + Math.random() * 0.68), 8 + Math.random() ** 3 * 200, 0.6 + Math.random() * 2); }
+  const rough = new THREE.CanvasTexture(c); rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.anisotropy = MAX_ANISO;
+  return { normal: normalTex(w, h, H, 0.55), rough };
+})();
+// vopseaua bordurilor: tocita, cu urme negre de cauciuc in lungul ei
+const paintTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 2600; k++) { const v = 20 + Math.random() * 60; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * 0.35})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+  for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(18,18,20,${0.03 + Math.random() * 0.14})`; const x = Math.random() * w, y = Math.random() * h, l = 60 + Math.random() * 400; for (const o of [0, -h]) g.fillRect(x, y + o, 2 + Math.random() * 16, l); }
 });
 const gateTex = canvasTex(256, 64, (g, w, h) => {
-  for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#e10600' : '#f2f2f2'; g.beginPath(); g.moveTo(k * 40 - 20, h); g.lineTo(k * 40 + 20, 0); g.lineTo(k * 40 + 60, 0); g.lineTo(k * 40 + 20, h); g.fill(); }
+  for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#c9130c' : '#dcdcd8'; g.beginPath(); g.moveTo(k * 40 - 20, h); g.lineTo(k * 40 + 20, 0); g.lineTo(k * 40 + 60, 0); g.lineTo(k * 40 + 20, h); g.fill(); }
+  scuffs(g, w, h, 0, h, 60);
 });
+const wallMat = kind => new THREE.MeshStandardMaterial({ map: wallTexOf(kind), normalMap: WALL_MAPS.normal, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: WALL_MAPS.rough, roughness: 1, envMapIntensity: 1.8, side: THREE.DoubleSide });
 const MAT = {
-  road: new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.86, metalness: 0.0, side: THREE.DoubleSide }),
-  paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
-  wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, side: THREE.DoubleSide }),
-  wallTop: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.6, side: THREE.DoubleSide }),
-  glass: new THREE.MeshStandardMaterial({ color: 0xaac4dd, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }),
-  bumper: new THREE.MeshStandardMaterial({ color: 0xe01410, roughness: 0.32, metalness: 0.25, emissive: 0x300302, side: THREE.DoubleSide }),
-  post: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.5, roughness: 0.4 }),
-  deck: new THREE.MeshStandardMaterial({ color: 0x1d1d22, roughness: 0.8, side: THREE.DoubleSide }),
-  underLight: new THREE.MeshBasicMaterial({ color: 0xf4f6ff }),
-  fascia: new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.5, side: THREE.DoubleSide }),
-  pillar: new THREE.MeshStandardMaterial({ color: 0x0e0e10, roughness: 0.6, metalness: 0.3 }),
+  road: worn(new THREE.MeshStandardMaterial({ map: asphaltTex, normalMap: asphaltN, normalScale: new THREE.Vector2(0.28, 0.28), roughnessMap: asphaltR, roughness: 1, side: THREE.DoubleSide })),
+  paint: worn(new THREE.MeshStandardMaterial({ map: paintTex, vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), { k: 0.4, rough: 0.1 }),
+  walls: [wallMat(0), wallMat(1), wallMat(2)],
+  wallTop: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.42, side: THREE.DoubleSide }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x0b0d0e, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, roughness: 0.08, metalness: 0, normalMap: WALL_MAPS.normal, normalScale: new THREE.Vector2(0.1, 0.1), side: THREE.DoubleSide, depthWrite: false }),
+  bumper: new THREE.MeshStandardMaterial({ color: 0xd21a0c, roughness: 0.32, side: THREE.DoubleSide }),
+  post: new THREE.MeshStandardMaterial({ color: 0x0d0d0e, metalness: 0.2, roughness: 0.42 }),
+  hex: new THREE.MeshStandardMaterial({ color: 0x0e0e0f, roughness: 0.48 }),
+  deck: new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.75, side: THREE.DoubleSide }),
+  underLight: new THREE.MeshBasicMaterial({ color: 0xf2f7ff, name: 'hdr:5' }),
+  fascia: new THREE.MeshStandardMaterial({ color: 0x0d0d0e, roughness: 0.45, side: THREE.DoubleSide }),
+  pillar: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.5, metalness: 0.2 }),
   gate: new THREE.MeshStandardMaterial({ map: gateTex, roughness: 0.5, side: THREE.DoubleSide }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xa9adb2, metalness: 0.9, roughness: 0.34 }),
 };
+
 // toate punctele de drum (tur + benzi inchise), ca stalpii sa nu cada pe asfalt
 const ROAD_PTS = S.map(s => [s.x, s.y, s.z]);
 function nearLowerRoad(x, z, r, maxY = 1.0) {
@@ -1824,53 +2030,56 @@ function buildLane(SS, closed) {
   const { n, get, P, ELEV } = laneHelpers(SS, closed);
   const segs = closed ? n : n - 1;
   const grp = new THREE.Group(); scene.add(grp);
+  const up = i => { const q = get(i), l = 1 / Math.hypot(1, q.slope || 0); return [-q.tx * (q.slope || 0) * l, l, -q.tz * (q.slope || 0) * l]; };
   // asfalt
   {
     const qb = new QB();
     for (let i = 0; i < segs; i++) {
-      const v0 = i * DS / 8, v1 = (i + 1) * DS / 8;
-      qb.quad(P(i, -HW, 0.03), P(i, HW, 0.03), P(i + 1, HW, 0.03), P(i + 1, -HW, 0.03), [0, v0, 1, v0, 1, v1, 0, v1]);
+      const v0 = i * DS / 9, v1 = (i + 1) * DS / 9, nu = [up(i), up(i + 1)];
+      qb.quad(P(i, -HW, 0.03), P(i + 1, -HW, 0.03), P(i + 1, HW, 0.03), P(i, HW, 0.03), [0, v0, 0, v1, 1, v1, 1, v0], null, nu);
     }
     grp.add(qb.mesh(MAT.road));
   }
-  // borduri rosu/alb si zone rosii (dupa curbura netezita)
+  // linia alba de margine + bordurile: rosu/alb la interiorul virajului, rosu plin la exterior.
+  // Bordura se ingusteaza la capete, iar linia alba ii urmeaza marginea (ca la pista reala)
+  const cs = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let o = -10; o <= 10; o++) { const q = 11 - Math.abs(o); a += get(i + o).curv * q; w += q; } cs[i] = a / w; }
+  const C = i => cs[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))];
   {
-    const cs = new Float32Array(n);
-    for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let o = -8; o <= 8; o++) { const q = 9 - Math.abs(o); a += get(i + o).curv * q; w += q; } cs[i] = a / w; }
-    const qb = new QB();
-    const RED = [0.78, 0.04, 0.06], WHITE = [0.92, 0.92, 0.92];
-    for (let i = 0; i < segs; i++) {
-      const c = cs[i];
-      if (Math.abs(c) < 1 / 22) continue;
-      const side = Math.sign(c);
-      const stripe = Math.floor(i * DS / 1.2) % 2 ? RED : WHITE;
-      const a = side * (HW - 0.95), b = side * (HW - 0.05);
-      const pts = side > 0 ? [P(i, a, 0.045), P(i, b, 0.045), P(i + 1, b, 0.045), P(i + 1, a, 0.045)] : [P(i, b, 0.045), P(i, a, 0.045), P(i + 1, a, 0.045), P(i + 1, b, 0.045)];
-      qb.quad(...pts, undefined, stripe);
-      const o1 = -side * (HW - 1.35), o2 = -side * (HW - 0.05);
-      const q = -side > 0 ? [P(i, o1, 0.04), P(i, o2, 0.04), P(i + 1, o2, 0.04), P(i + 1, o1, 0.04)] : [P(i, o2, 0.04), P(i, o1, 0.04), P(i + 1, o1, 0.04), P(i + 1, o2, 0.04)];
-      qb.quad(...q, undefined, RED);
+    const qb = new QB(), RED = [0.52, 0.016, 0.013], WHITE = [0.6, 0.6, 0.59], sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const kerb = (i, side) => { const c = C(i) * side; return c > 0 ? sm(1 / 30, 1 / 13, c) : 0.62 * sm(1 / 24, 1 / 11, -c); };
+    for (const side of [-1, 1]) for (let i = 0; i < segs; i++) {
+      const k0 = kerb(i, side), k1 = kerb(i + 1, side), e0 = side * (HW - 0.3 - 0.78 * k0), e1 = side * (HW - 0.3 - 0.78 * k1), lw = side * 0.11, nu = [up(i), up(i + 1)], v0 = i * DS / 4, v1 = (i + 1) * DS / 4;
+      qb.quad(P(i, e0 - lw, 0.042), P(i, e0, 0.042), P(i + 1, e1, 0.042), P(i + 1, e1 - lw, 0.042), [0, v0, 0.06, v0, 0.06, v1, 0, v1], WHITE, nu);
+      if (k0 < 0.02 && k1 < 0.02) continue;
+      const inner = C(i) * side > 0, col = inner ? (Math.floor(i * DS / 1.0) % 2 ? RED : WHITE) : RED, o = side * (HW - 0.06), g0 = e0 + side * 0.015, g1 = e1 + side * 0.015;
+      if (Math.abs(o) > Math.abs(g0)) qb.quad(P(i, g0, 0.041), P(i, o, 0.041), P(i + 1, o, 0.041), P(i + 1, g1, 0.041), [0.1, v0, 0.5, v0, 0.5, v1, 0.1, v1], col, nu);
     }
-    if (qb.p.length) grp.add(qb.mesh(MAT.paint));
+    grp.add(qb.mesh(MAT.paint));
   }
-  // parapete, sticla pe etaj
-  const H = 0.75, GH = 1.05;
+  // parapete: panou subtire de plastic negru; la etaj, sticla deasupra
+  const H = WALL_H, GH = 1.15, TH = 0.035;
   {
-    const qb = new QB(), qbTop = new QB(), qbGlass = new QB();
+    const qs = MAT.walls.map(() => new QB()), qbTop = new QB(), qbGlass = new QB();
     for (const side of [-1, 1]) {
-      const dIn = side * (HW + 0.06), dOut = side * (HW + 0.36);
+      const dIn = side * (HW + 0.05), dOut = side * (HW + 0.05 + TH), gl = side * (HW + 0.2);
+      const nrm = (i, q) => { const s = get(i); return [s.rx * side * q, 0, s.rz * side * q]; };
       for (let i = 0; i < segs; i++) {
-        const u0 = i * DS / 12, u1 = (i + 1) * DS / 12;
+        const u0 = i * DS / WALL_U, u1 = (i + 1) * DS / WALL_U, tight = -C(i) * side > 0.062;
+        const kind = tight ? 2 : Math.sin(Math.floor(i * DS / WALL_U / 4) * 12.9 + side * 4) > -0.25 ? 1 : 0;
         const inner = [P(i, dIn, 0), P(i + 1, dIn, 0), P(i + 1, dIn, H), P(i, dIn, H)];
         const outer = [P(i, dOut, 0), P(i + 1, dOut, 0), P(i + 1, dOut, H), P(i, dOut, H)];
         const fl = [-u0, 0, -u1, 0, -u1, 1, -u0, 1], nf = [u0, 0, u1, 0, u1, 1, u0, 1];
-        qb.quad(...inner, side > 0 ? fl : nf);   // ca textul VMAX sa nu apara in oglinda
-        qb.quad(...outer, side < 0 ? fl : nf);
+        qs[kind].quad(...inner, kind !== 2 && side > 0 ? fl : nf, null, [nrm(i, -1), nrm(i + 1, -1)]);   // ca textul sa nu apara in oglinda
+        qs[0].quad(...outer, side < 0 ? fl : nf, null, [nrm(i, 1), nrm(i + 1, 1)]);
         qbTop.quad(P(i, dIn, H), P(i + 1, dIn, H), P(i + 1, dOut, H), P(i, dOut, H));
-        if (ELEV(i)) qbGlass.quad(P(i, dOut - side * 0.1, H), P(i + 1, dOut - side * 0.1, H), P(i + 1, dOut - side * 0.1, H + GH), P(i, dOut - side * 0.1, H + GH));
+        if (ELEV(i)) {
+          qbGlass.quad(P(i, gl, H - 0.1), P(i + 1, gl, H - 0.1), P(i + 1, gl, H + GH), P(i, gl, H + GH), nf, null, [nrm(i, -1), nrm(i + 1, -1)]);
+          qbTop.quad(P(i, gl, H + GH), P(i + 1, gl, H + GH), P(i + 1, gl + side * 0.03, H + GH), P(i, gl + side * 0.03, H + GH));
+        }
       }
     }
-    grp.add(qb.mesh(MAT.wall)); grp.add(qbTop.mesh(MAT.wallTop));
+    qs.forEach((q, k) => { if (q.p.length) grp.add(q.mesh(MAT.walls[k])); }); grp.add(qbTop.mesh(MAT.wallTop));
     if (qbGlass.p.length) { const gl = qbGlass.mesh(MAT.glass); gl.renderOrder = 2; grp.add(gl); }
   }
   // capete inchise (bariera rosu/alb) pentru benzile care nu fac parte din tur
@@ -1883,53 +2092,49 @@ function buildLane(SS, closed) {
     }
     grp.add(qb.mesh(MAT.gate));
   }
-  // arcuri rosii IN SPATELE parapetului (ca la pistele reale: parapetul se impinge in ele la impact)
-  // + stalp de prindere in spatele fiecarui arc; + stalpi la balustrada de sus
+  // in spatele parapetului: arcuri rosii prinse in console negre, alternate cu blocuri hexagonale (ca in poze)
   {
-    const bumpers = [], anchors = [], posts = [];
-    // nu punem arcuri acolo unde in spatele parapetului e alta banda de pista (la acelasi nivel)
-    const blocked = (x, y, z) => ROAD_PTS.some(p => Math.abs(p[1] - y) < 1.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 < (HW + 0.3) ** 2);
+    const bumpers = [], hexes = [], posts = [];
+    const blocked = (x, y, z, r) => ROAD_PTS.some(p => Math.abs(p[1] - y) < 1.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 < (HW + r) ** 2);
     for (const side of [-1, 1]) {
-      for (let i = 0; i < n; i += Math.round(2.2 / DS)) {
+      let q = 0;
+      for (let i = 0; i < n; i += Math.round(1.5 / DS)) {
         const s = get(i);
         if (ELEV(i)) continue;
-        const at = d => ({ x: s.x + s.rx * side * d, y: s.y, z: s.z + s.rz * side * d });
-        const a = at(HW + 0.9);
-        if (blocked(a.x, s.y, a.z)) continue;
-        const m = at(HW + 0.58);
-        bumpers.push({ x: m.x, y: s.y + 0.36, z: m.z, h: Math.atan2(s.tz, s.tx) });
-        anchors.push({ x: a.x, y: s.y + 0.45, z: a.z, h: Math.atan2(s.tz, s.tx) });
+        const at = d => ({ x: s.x + s.rx * side * d, y: s.y, z: s.z + s.rz * side * d }), h = Math.atan2(s.tz, s.tx) + (side < 0 ? Math.PI : 0), hexRun = Math.floor(i * DS / 13) % 3 === 1;
+        if (hexRun) { const a = at(HW + 0.42); if (q++ % 2 === 0 && !blocked(a.x, s.y, a.z, 0.36)) hexes.push({ ...a, h }); continue; }
+        const a = at(HW + 0.62); if (blocked(a.x, s.y, a.z, 0.2)) continue;
+        bumpers.push({ x: s.x + s.rx * side * (HW + 0.09), y: s.y, z: s.z + s.rz * side * (HW + 0.09), h });
       }
-      for (let i = 0; i < n; i += Math.round(2.5 / DS)) {
+      for (let i = 0; i < n; i += Math.round(2.4 / DS)) {
         if (!ELEV(i)) continue; const s = get(i);
-        posts.push({ x: s.x + s.rx * side * (HW + 0.26), y: s.y + 0.75 + 0.55, z: s.z + s.rz * side * (HW + 0.26) });
+        posts.push({ x: s.x + s.rx * side * (HW + 0.24), y: s.y, z: s.z + s.rz * side * (HW + 0.24) });
       }
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+    const inst = (geo, mat, list) => {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((b, k) => { q.setFromAxisAngle(up, -(b.h || 0)); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); im.setMatrixAt(k, m4); });
+      im.computeBoundingSphere(); grp.add(im); return im;
+    };
     if (bumpers.length) {
-      const bGeo = springGeo();                                      // arc spiral, cu axa perpendiculara pe pista
-      const bm = new THREE.InstancedMesh(bGeo, MAT.bumper, bumpers.length);
-      bumpers.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); bm.setMatrixAt(k, m4); });
-      grp.add(bm);
-      for (const e of [-1, 1]) {                                     // talerele de la capete
-        const pGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.022, 14); pGeo.rotateX(Math.PI / 2); pGeo.translate(0, 0, e * 0.228);
-        const pl = new THREE.InstancedMesh(pGeo, MAT.post, bumpers.length); pl.instanceMatrix = bm.instanceMatrix; grp.add(pl);
-      }
-      const aGeo = new THREE.BoxGeometry(0.14, 0.9, 0.14);
-      const am = new THREE.InstancedMesh(aGeo, MAT.post, anchors.length);
-      anchors.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); am.setMatrixAt(k, m4); });
-      grp.add(am);
+      inst(springGeo().translate(0, 0.33, 0.23), MAT.bumper, bumpers);                             // z = in afara pistei
+      for (const e of [0.008, 0.452]) { const pGeo = new THREE.CylinderGeometry(0.135, 0.135, 0.02, 16); pGeo.rotateX(Math.PI / 2); pGeo.translate(0, 0.33, e); inst(pGeo, MAT.post, bumpers); }
+      // consola: placa verticala cu contrafisa oblica, prinsa in podea
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0, 0.5); sh.lineTo(0.05, 0.5); sh.lineTo(0.26, 0.02); sh.lineTo(0.26, 0); sh.closePath();
+      const cGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }); cGeo.translate(0, 0, -0.1); cGeo.rotateY(-Math.PI / 2); cGeo.translate(0, 0, 0.465);
+      inst(cGeo, MAT.post, bumpers);
     }
-    if (posts.length) {
-      const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), MAT.post, posts.length);
-      posts.forEach((p, k) => { m4.makeTranslation(p.x, p.y, p.z); pm.setMatrixAt(k, m4); });
-      grp.add(pm);
+    if (hexes.length) {
+      const pr = [[0, 0], [0.285, 0], [0.285, 0.36], [0.235, 0.42], [0, 0.42]].map(p => new THREE.Vector2(...p)), hg = new THREE.LatheGeometry(pr, 6).toNonIndexed(); hg.computeVertexNormals();
+      inst(hg, MAT.hex, hexes);
     }
+    if (posts.length) inst(new THREE.BoxGeometry(0.055, WALL_H + 1.25, 0.055).translate(0, (WALL_H + 1.25) / 2, 0), MAT.post, posts);
   }
   // structura etajului: placa, fata laterala, stalpi
   {
     const qbB = new QB(), qbF = new QB();
-    const E = HW + 0.5, T = 0.55;
+    const E = HW + 0.32, T = 0.5;
     for (let i = 0; i < segs; i++) {
       if (!ELEV(i) && !ELEV(i + 1)) continue;
       qbB.quad(P(i, -E, -T), P(i, E, -T), P(i + 1, E, -T), P(i + 1, -E, -T));
@@ -1941,7 +2146,7 @@ function buildLane(SS, closed) {
     const lamps = [];
     for (let i = 0; i < n; i += Math.round(5 / DS)) { const s = get(i); if (s.y > 2.5) lamps.push(s); }
     if (lamps.length) {
-      const lg = new THREE.BoxGeometry(1.8, 0.05, 0.16);
+      const lg = new THREE.BoxGeometry(1.5, 0.05, 0.07);
       const lm = new THREE.InstancedMesh(lg, MAT.underLight, lamps.length);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
       lamps.forEach((s, k) => { q.setFromAxisAngle(up, -Math.atan2(s.tz, s.tx) + Math.PI / 2); m4.compose(new THREE.Vector3(s.x, s.y - T - 0.04, s.z), q, one); lm.setMatrixAt(k, m4); });
@@ -2006,7 +2211,7 @@ for (const d of DECOR) buildLane(d, false);
   scene.add(qb.mesh(new THREE.MeshStandardMaterial({ map: chk, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })));
 
   // pozitii de start: "[" alb + numar
-  const white = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.6 });
+  const white = worn(new THREE.MeshStandardMaterial({ color: 0xc4c4c1, roughness: 0.6 }), { k: 0.7 });
   const lineGeo = new THREE.BoxGeometry(1, 0.01, 1);
   for (let k = 0; k < 16; k++) {
     const { idx, lat } = gridSlot(k);
@@ -2021,14 +2226,14 @@ for (const d of DECOR) buildLane(d, false);
     mk(1.0, lat, 0.09, 1.3);                       // linia din fata
     mk(0.55, lat + Math.sign(lat) * 0.65, 0.95, 0.09); // latura exterioara
     const num = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
-      new THREE.MeshBasicMaterial({ map: textTex(String(k + 1), { w: 128, h: 128, font: 'bold 90px Arial' }), transparent: true }));
+      new THREE.MeshStandardMaterial({ map: textTex(String(k + 1), { w: 128, h: 128, color: '#c4c4c1', font: 'bold 90px Arial' }), roughness: 0.6, transparent: true }));
     num.rotation.set(-Math.PI / 2, 0, -h - Math.PI / 2);
     num.position.set(s.x + s.tx * 0.4 + s.rx * (lat + Math.sign(lat) * 1.35), s.y + 0.05, s.z + s.tz * 0.4 + s.rz * (lat + Math.sign(lat) * 1.35));
     scene.add(num);
   }
   // text VMAX pictat pe linia dreapta
   const vt = textTex('VMAX', { w: 512, h: 160, color: 'rgba(235,235,235,0.85)', font: 'italic 900 140px Arial Black, Arial' });
-  const vm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), new THREE.MeshBasicMaterial({ map: vt, transparent: true, depthWrite: false }));
+  const vm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), new THREE.MeshStandardMaterial({ map: vt, roughness: 0.6, transparent: true, depthWrite: false }));
   const si = Math.round(LEN * 0.5 / DS) % N; // zona dupa linie
   const at = (idx) => { const s = S[idx]; return s; };
   const s = at(Math.round(7 / DS));
@@ -2042,95 +2247,139 @@ function gridSlot(k) {
   return { idx: (N - Math.round(back / DS)) % N, lat: k % 2 === 0 ? -1.75 : 1.75 };
 }
 
-// ---------------- hala
+// ============================================================ HALA (dupa pozele de la VMAX Titan): tavan si grinzi negre,
+// tuburi LED suspendate pe sine, stalpi imbracati in carouri, pereti din tabla, bannere mari, schela de aluminiu la standuri
 let BOUNDS;
-const LAMPS = [];   // pozitiile lampilor din tavan (pentru lumina coapta in fx.js)
+let LAMPS = [];     // [x, y, z, cat de tare arde]
+const STICKS = [];  // tuburile verticale de langa pista
+function mergeGeo(list) {
+  const p = [], n = [], u = [];
+  for (let g of list) { if (g.index) g = g.toNonIndexed(); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); u.push(...g.attributes.uv.array); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return o;
+}
+// grinda de schela (aluminiu), culcata pe axa x
+function trussGeo(L, w = 0.29) {
+  const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), h = w / 2;
+  const bar = (p, q, r) => { a.set(...p); b.set(...q); const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, len, 7, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); out.push(g); };
+  const c = [[-h, -h], [-h, h], [h, h], [h, -h]], n = Math.max(1, Math.round(L / (w * 1.5))), st = L / n;
+  for (const [y, z] of c) bar([0, y, z], [L, y, z], 0.024);
+  for (let k = 0; k < n; k++) for (let f = 0; f < 4; f++) { const p = c[f], q = c[(f + 1) % 4], e = (k + f) % 2; bar([k * st, ...(e ? p : q)], [(k + 1) * st, ...(e ? q : p)], 0.011); }
+  return mergeGeo(out);
+}
 {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
   BOUNDS = { x0, x1, z0, z1 };
-  const hx0 = x0 - 14, hx1 = x1 + 14, hz0 = z0 - 14, hz1 = z1 + 28, HH = 15;
-  const cx = (hx0 + hx1) / 2, cz = (hz0 + hz1) / 2, wx = hx1 - hx0, wz = hz1 - hz0;
+  const hx0 = x0 - 12, hx1 = x1 + 12, hz0 = z0 - 12, hz1 = z1 + 26, HH = 11.5;
+  const cx = (hx0 + hx1) / 2, cz = (hz0 + hz1) / 2, wx = hx1 - hx0, wz = hz1 - hz0, pz = z1 + 9, px0 = -14;
+  const M4 = new THREE.Matrix4();
+  const inst = (geo, mat, list) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, k) => { if (p.length > 3) M4.makeScale(p[3], p[4], p[5]); else M4.identity(); M4.setPosition(p[0], p[1], p[2]); im.setMatrixAt(k, M4); }); im.computeBoundingSphere(); scene.add(im); return im; };
 
-  const floorTex = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#2e3033'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 6000; k++) { const v = 40 + Math.random() * 18; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  // ---- tuburile verticale de langa pista + grila de lampi + harta de umbre: din ele se calculeaza toata lumina
+  for (let i = 20, side = 1; i < N; i += 58, side = -side) {
+    const s = S[i]; if (s.y > 0.3) continue;
+    for (const sd of [side, -side]) { const x = s.x + s.rx * sd * (HW + 0.8), z = s.z + s.rz * sd * (HW + 0.8); if (nearAnyRoad(x, z, HW + 0.25)) continue; STICKS.push([x, 1.75, z]); break; }
+  }
+  LAMPS = lampGrid(hx0 + 3, hx1 - 3, hz0 + 3, hz1 - 3, (x, z, i, j) => {
+    const track = nearAnyRoad(x, z, HW + 5), park = z > z1 + 3 && x > px0 - 4 && x < px0 + 36;
+    if (!track && !park) return 0;
+    return ((i * 7 + j * 13) % 11 === 0 ? 0.35 : 1) * (0.88 + 0.24 * Math.abs(Math.sin(i * 3.7 + j * 9.1)));
   });
-  floorTex.repeat.set(wx / 10, wz / 10);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz, Math.ceil(wx / 1.5), Math.ceil(wz / 1.5)), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.0 }));
-  floor.userData.bake = true;
+  coverMap(hx0, hz0, wx, wz, ROAD_PTS, HW, STICKS);
+  lampShaders();
+
+  // ---- podeaua
+  const fl = new THREE.PlaneGeometry(wx, wz), fu = fl.attributes.uv; for (let i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) * wx / 7, fu.getY(i) * wz / 9);
+  const floorTex = (() => { const n = 512, a = tileFbm(n, n, 6, 6, 5, 61), p = [0, 0, 0]; return dataTex(n, n, (x, y) => { const v = 47 + (a[y * n + x] - 0.5) * 26 + (Math.random() - 0.5) * 12; p[0] = p[1] = v; p[2] = v + 2; return p; }, true); })();
+  const floor = new THREE.Mesh(fl, worn(new THREE.MeshStandardMaterial({ map: floorTex, normalMap: asphaltN, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.72 }), { k: 1.1 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); scene.add(floor);
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c1f23, roughness: 0.85, side: THREE.DoubleSide });
-  const addWall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, HH), wallMat); m.position.set(x, HH / 2, z); m.rotation.y = ry; scene.add(m); };
+  // ---- peretii: tabla cutata neagra
+  const ribN = (() => { const w = 256, H = new Float32Array(w * 8); for (let i = 0; i < H.length; i++) { const u = (i % w) / w * 8 % 1; H[i] = (u < 0.42 ? 1 : u < 0.52 ? 1 - (u - 0.42) * 10 : u < 0.9 ? 0 : (u - 0.9) * 10) * 7; } return normalTex(w, 8, H, 0.5); })();
+  const wallM = (w) => { const n = ribN.clone(); n.repeat.set(w / 2.2, 1); n.needsUpdate = true; return new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.5, metalness: 0.25, normalMap: n, side: THREE.DoubleSide }); };
+  const addWall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, HH), wallM(w)); m.position.set(x, HH / 2, z); m.rotation.y = ry; scene.add(m); };
   addWall(wx, cx, hz0, 0); addWall(wx, cx, hz1, Math.PI); addWall(wz, hx0, cz, Math.PI / 2); addWall(wz, hx1, cz, -Math.PI / 2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ color: 0x111316, roughness: 1 }));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.95 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, HH, cz); scene.add(ceil);
 
-  // banda LED rosie pe pereti
-  const led = new THREE.MeshBasicMaterial({ color: 0xff1a1a, name: 'hdr:3' });
-  const addLed = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.18), led); m.position.set(x, 3.2, z); m.rotation.y = ry; scene.add(m); };
-  addLed(wx, cx, hz0 + 0.05, 0); addLed(wx, cx, hz1 - 0.05, Math.PI); addLed(wz, hx0 + 0.05, cz, Math.PI / 2); addLed(wz, hx1 - 0.05, cz, -Math.PI / 2);
+  // ---- bannerele: print mat pe panza, trei desene
+  const streaks = (g, w, h, y0, n) => { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < n; k++) { const y = y0 + (Math.random() - 0.5) * h * 0.7, l = Math.random(), gr = g.createLinearGradient(0, 0, w, 0), a = 0.08 + Math.random() * 0.4; gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.25 + l * 0.5, `rgba(${200 + Math.random() * 55 | 0},${Math.random() * 60 | 0},${Math.random() * 30 | 0},${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.strokeStyle = gr; g.lineWidth = 1 + Math.random() ** 3 * 16; g.beginPath(); g.moveTo(0, y + h * 0.18); g.bezierCurveTo(w * 0.3, y, w * 0.65, y - h * 0.05, w, y - h * (0.1 + Math.random() * 0.2)); g.stroke(); } g.globalCompositeOperation = 'source-over'; };
+  const flag = (g, x, y, w, h) => { const n = 14, m = 9; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const wv = Math.sin(i * 0.5 + j * 0.2) * h * 0.04, sh = 0.72 + 0.28 * Math.sin(i * 0.75 + j * 0.25); g.fillStyle = (i + j) % 2 ? '#0b0b0c' : `rgb(${215 * sh | 0},${215 * sh | 0},${215 * sh | 0})`; g.fillRect(x + i * w / n, y + j * h / m + wv, w / n + 1, h / m + 1); } };
+  const ban = [0, 1, 2].map(kind => canvasTex(1536, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0b0b0c'); gr.addColorStop(0.6, '#170607'); gr.addColorStop(1, kind === 0 ? '#6b0a08' : '#1b0506'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    streaks(g, w, h, h * 0.45, kind === 2 ? 26 : 60);
+    if (kind === 2) flag(g, w * 0.04, h * 0.1, w * 0.36, h * 0.78);
+    wordmark(g, kind === 2 ? w * 0.7 : w * 0.5, h * 0.46, kind === 1 ? 210 : 170);
+    g.font = '700 34px Arial'; g.fillStyle = '#d8d8d4'; g.textAlign = 'center'; g.fillText('ELECTRIC INDOOR KARTING', kind === 2 ? w * 0.7 : w * 0.5, h * 0.74);
+  }, false));
+  const bMat = ban.map(t => new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.05 })), frameM = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.6 });
+  let bk = 0;
+  const addBanner = (x, z, ry, w = 13.5) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 3), bMat[bk++ % 3]), f = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, w / 3 + 0.16, 0.08), frameM); m.position.z = 0.05; g.add(m, f); g.position.set(x, 4.1, z); g.rotation.y = ry; scene.add(g); };
+  for (let k = 0; k < 4; k++) { addBanner(hx0 + wx * (0.14 + k * 0.24), hz0 + 0.14, 0); addBanner(hx0 + wx * (0.14 + k * 0.24), hz1 - 0.14, Math.PI); }
+  for (let k = 0; k < 6; k++) { addBanner(hx0 + 0.14, hz0 + wz * (0.1 + k * 0.16), Math.PI / 2); addBanner(hx1 - 0.14, hz0 + wz * (0.1 + k * 0.16), -Math.PI / 2); }
 
-  // bannere
-  const banner = canvasTex(1024, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#0a0a0a'); gr.addColorStop(0.55, '#1a0000'); gr.addColorStop(1, '#a00000');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,40,40,0.8)'; g.lineWidth = 10;
-    for (let k = 0; k < 8; k++) { g.beginPath(); g.moveTo(w * 0.55 + k * 60, h); g.lineTo(w * 0.7 + k * 60, 0); g.stroke(); }
-    g.font = 'italic 900 130px Arial Black, Arial'; g.textBaseline = 'middle';
-    g.fillStyle = '#e10600'; g.fillText('V', 40, h * 0.42);
-    g.fillStyle = '#fff'; g.fillText('MAX', 140, h * 0.42);
-    g.font = 'bold 34px Arial'; g.fillStyle = '#ddd'; g.fillText('ELECTRIC INDOOR KARTING', 46, h * 0.8);
+  // ---- tavanul: grinzi cu nervuri, conducte de ventilatie, sine cu tuburi LED agatate in cabluri
+  const beamM = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.62, metalness: 0.15 }), rows = [], ribs = [], cross = [], BZ = 12.5, BH = HH - 2.1;
+  for (let z = hz0 + 7; z < hz1 - 3; z += BZ) {
+    rows.push(z);
+    for (const [dy, h, d] of [[0.55, 1.1, 0.16], [0.03, 0.09, 0.62], [1.1, 0.09, 0.62]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(wx, h, d), beamM); b.position.set(cx, BH + dy, z); scene.add(b); }
+    for (let x = hx0 + 0.8; x < hx1; x += 1.6) ribs.push([x, BH + 0.56, z]);
+  }
+  inst(new THREE.BoxGeometry(0.05, 1.02, 0.56), beamM, ribs);
+  for (let x = hx0 + 2; x < hx1; x += 3.4) cross.push([x, HH - 0.32, cz]);
+  inst(new THREE.BoxGeometry(0.16, 0.3, wz), beamM, cross);
+  const ductM = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.42, metalness: 0.45 }), rings = [];
+  for (const x of [hx0 + wx * 0.27, hx0 + wx * 0.74]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, wz - 1, 20, 1, true), ductM); d.rotation.x = Math.PI / 2; d.position.set(x, BH - 0.45, cz); scene.add(d); for (let z = hz0 + 1; z < hz1; z += 2.4) rings.push([x, BH - 0.45, z]); }
+  const rg = new THREE.CylinderGeometry(0.45, 0.45, 0.06, 20); rg.rotateX(Math.PI / 2); inst(rg, ductM, rings);
+
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xf6faff, name: 'hdr:5' });
+  const tube = inst(new THREE.BoxGeometry(LG.hl * 2, 0.045, 0.085), lampMat, LAMPS.map(l => [l[0], l[1], l[2]])); tube.userData.lamp = true;
+  LAMPS.forEach((l, k) => tube.setColorAt(k, new THREE.Color().setScalar(Math.min(1, l[3]))));
+  inst(new THREE.BoxGeometry(LG.hl * 2 + 0.06, 0.05, 0.12), MAT.post, LAMPS.map(l => [l[0], l[1] + 0.05, l[2]]));
+  const wires = []; for (let j = 0; j < LG.nz; j++) { const z = LG.oz + j * LG.pz, r = new THREE.Mesh(new THREE.BoxGeometry(wx - 2, 0.055, 0.07), beamM); r.position.set(cx, LG.y + 0.1, z); scene.add(r); for (let x = hx0 + 2; x < hx1; x += 3) wires.push([x, (LG.y + HH) / 2, z]); }
+  inst(new THREE.BoxGeometry(0.014, HH - LG.y, 0.014), beamM, wires);
+
+  // ---- stalpii halei: beton vopsit negru, capitel evazat, imbracati in carouri; soclu negru
+  const wrap = canvasTex(256, 1024, (g, w, h) => {
+    g.fillStyle = '#101012'; g.fillRect(0, 0, w, h); const c = w / 5;
+    for (let y = -1; y < 22; y++) for (let x = -1; x < 6; x++) { const v = y * c / h, f = Math.min(1, Math.abs(v - 0.52) * 3.1 - 0.35); if (f <= 0 || (x + y) % 2) continue; const q = 214 * (0.75 + 0.25 * Math.sin(x * 1.7 + y)); g.fillStyle = `rgba(${q | 0},${q * 0.97 | 0},${q * 0.96 | 0},${f})`; g.save(); g.translate((x + 0.5) * c, (y + 0.5) * c); g.rotate(0.1); g.fillRect(-c / 2 - 1, -c / 2 - 1, c + 2, c + 2); g.restore(); }
+    g.save(); g.translate(w / 2, h * 0.53); g.rotate(-Math.PI / 2); wordmark(g, 0, 0, 92); g.restore(); scuffs(g, w, h, 0, h, 80);
   }, false);
-  const bMat = new THREE.MeshBasicMaterial({ map: banner });
-  const addBanner = (x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), bMat); m.position.set(x, 7.5, z); m.rotation.y = ry; scene.add(m); };
-  for (let k = 0; k < 4; k++) addBanner(hx0 + wx * (0.15 + k * 0.23), hz0 + 0.1, 0);
-  for (let k = 0; k < 4; k++) addBanner(hx0 + wx * (0.15 + k * 0.23), hz1 - 0.1, Math.PI);
-  addBanner(hx0 + 0.1, cz, Math.PI / 2); addBanner(hx1 - 0.1, cz, -Math.PI / 2);
-
-  // grinzi si corpuri de iluminat
-  const beamMat = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.6, metalness: 0.4 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'hdr:5' });
-  for (let z = hz0 + 8; z < hz1 - 4; z += 14) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(wx, 0.7, 0.5), beamMat); b.position.set(cx, HH - 1.2, z); scene.add(b);
-    for (let x = hx0 + 10; x < hx1 - 6; x += 15) {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 0.35), lampMat); l.position.set(x, HH - 1.65, z + 2.5); scene.add(l); LAMPS.push([x, HH - 1.65, z + 2.5]);
-    }
+  const colM = new THREE.MeshStandardMaterial({ color: 0x131315, roughness: 0.7 }), wrapM = new THREE.MeshStandardMaterial({ map: wrap, roughness: 0.5 }), cols = [];
+  for (const z of rows) for (let x = hx0 + 6; x < hx1 - 3; x += 8) for (const dx of [0, 1.5, -1.5, 3, -3]) {
+    const X = x + dx; if (nearAnyRoad(X, z, HW + 0.98) || STICKS.some(s => Math.hypot(s[0] - X, s[2] - z) < 1) || (z > z1 + 5 && X > px0 - 1 && X < px0 + 33)) continue;
+    if (!cols.some(c => c[2] === z && Math.abs(c[0] - X) < 5)) cols.push([X, 0, z]); break;
   }
-  // stalpii halei (doar unde nu e pista)
-  const colMat = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.7 });
-  const chkTex = canvasTex(64, 256, (g, w, h) => { const c = w / 4; for (let y = 0; y < h / c; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#eee'; g.fillRect(x * c, y * c, c, c); } }, false);
-  const chkMat = new THREE.MeshBasicMaterial({ map: chkTex });
-  for (let x = hx0 + 12; x < hx1 - 6; x += 22) for (let z = hz0 + 10; z < hz1 - 6; z += 20) {
-    if (nearAnyRoad(x, z, HW + 3)) continue;
-    const c = new THREE.Mesh(new THREE.BoxGeometry(1.1, HH, 1.1), colMat); c.position.set(x, HH / 2, z); scene.add(c);
-    const f = new THREE.Mesh(new THREE.BoxGeometry(1.14, 3, 1.14), chkMat); f.position.set(x, 4.5, z); scene.add(f);
+  if (cols.length) {
+    const cg = [new THREE.BoxGeometry(0.7, BH, 0.7).translate(0, BH / 2, 0)]; const cap = new THREE.CylinderGeometry(1.0, 0.5, 1.0, 4, 1); cap.rotateY(Math.PI / 4); cap.translate(0, BH - 0.5, 0); cg.push(cap);
+    inst(mergeGeo(cg), colM, cols); inst(new THREE.BoxGeometry(0.72, 4.2, 0.72).translate(0, 3.1, 0), wrapM, cols); inst(new THREE.BoxGeometry(0.86, 1.0, 0.86).translate(0, 0.5, 0), MAT.hex, cols);
   }
 
-  // parcarea de karturi (zona cu patrate de langa start)
-  const pz = z1 + 9, px0 = -14;
-  const pmat = new THREE.MeshBasicMaterial({ color: 0xdddddd });
-  const redm = new THREE.MeshBasicMaterial({ color: 0xc00000 });
+  // ---- tuburile verticale
+  if (STICKS.length) { inst(new THREE.BoxGeometry(0.07, 2.5, 0.07).translate(0, -0.5, 0), MAT.post, STICKS); inst(new THREE.CylinderGeometry(0.028, 0.028, 1.05, 10), new THREE.MeshBasicMaterial({ color: 0xf4f9ff, name: 'hdr:6' }), STICKS.map(s => [s[0], s[1] + 0.05, s[2]])); }
+
+  // ---- standurile: schela de aluminiu cu proiectoare, benzi rosii vopsite, locuri numerotate
+  const T = trussGeo(6), tr = [];
+  for (const x of [px0 - 0.6, px0 + 15.6, px0 + 31.8]) { const v = new THREE.Mesh(trussGeo(3.6), MAT.steel); v.rotation.z = Math.PI / 2; v.position.set(x, 0, pz - 2.3); v.castShadow = true; scene.add(v); const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 0.7), MAT.hex); b.position.set(x, 0.15, pz - 2.3); scene.add(b); }
+  for (let k = 0; k < 5; k++) tr.push([px0 - 0.6 + k * 6.48, 3.72, pz - 2.3, 1.08, 1, 1]);
+  inst(T, MAT.steel, tr);
+  const pmat = worn(new THREE.MeshStandardMaterial({ color: 0xc9c9c7, roughness: 0.55 }), { k: 0.5 }), redm = worn(new THREE.MeshStandardMaterial({ color: 0x8f0c08, roughness: 0.55 }), { k: 0.6 });
   for (let r = 0; r < 3; r++) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(12 * 2.6, 0.01, 0.12), redm); strip.position.set(px0 + 6 * 2.6, 0.02, pz - 1.6 + r * 3.4); scene.add(strip);
-    for (let c = 0; c <= 12; c++) {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.01, 2.9), pmat); l.position.set(px0 + c * 2.6, 0.02, pz + r * 3.4); scene.add(l);
-    }
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(12 * 2.6, 0.01, r ? 0.12 : 0.9), redm); strip.position.set(px0 + 6 * 2.6, 0.018, pz - (r ? 1.6 : 2.2) + r * 3.4); scene.add(strip);
+    for (let c = 0; c <= 12; c++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.01, 2.9), pmat); l.position.set(px0 + c * 2.6, 0.02, pz + r * 3.4); scene.add(l); }
   }
   BOUNDS.park = { px0, pz };
 }
 
+
 // ---------------- lumini
-const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x1a1a1a, 1.15); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x2a2826, 0.3); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(15, 40, 10); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xffe0e0, 0.35); fill.position.set(-30, 20, -40); scene.add(fill);
 
 // ============================================================ kartul 3D
-const shadowTex = canvasTex(128, 128, (g, w, h) => {
-  const gr = g.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w / 2);
-  gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+const shadowTex = canvasTex(256, 180, (g, w, h) => {               // umbra de contact: forma kartului, moale la margini
+  g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(0,0,0,.95)'; g.fillStyle = '#000';
+  for (const [b, m] of [[34, 40], [16, 34]]) { g.shadowBlur = b; g.shadowOffsetX = 1000; g.beginPath(); g.roundRect(m - 1000, m, w - 2 * m, h - 2 * m, 22); g.fill(); }
 }, false);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
 const KLED_W = new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'hdr:4' });
@@ -2364,10 +2613,14 @@ const G = {
   state: 'menu', karts: [], humans: [], player: null, time: 0, raceStart: 0, cd: 0, goAt: 0,
   camModes: [0, 0], paused: false, finishOrder: [], resultsAt: 0, touch: false,
 };
-window.__vmax = G;
-G.camera = camera;
+window.__vmax = G; G.S = S; G.camera = camera; G.renderer = renderer;
+G.draw = () => render();
 try { Object.assign(G.opts, JSON.parse(LS.get('vmax.opts2') || '{}')); } catch (e) { /* ignore */ }
-if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3)) G.opts.gfx = matchMedia('(pointer: coarse)').matches ? 1 : 2;
+const gpuName = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return ''; } })();
+if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3) || G.opts.gfxV !== 3) {   // prima pornire cu grafica noua: alegem dupa placa video
+  G.opts.gfxV = 3;
+  G.opts.gfx = matchMedia('(pointer: coarse)').matches ? 1 : /RTX|Radeon (RX|Pro)|RX \d{4}|GTX (1[06]|[2-9])\d0|Arc|Apple M\d/i.test(gpuName) ? 3 : 2;
+}
 if (QS.has('gfx')) G.opts.gfx = clamp(+QS.get('gfx') || 0, 0, 3);
 try { G.camModes = JSON.parse(LS.get('vmax.cams') || '[0,0]'); } catch (e) { /* ignore */ }
 const saveOpts = () => LS.set('vmax.opts2', JSON.stringify(G.opts));
@@ -2402,7 +2655,7 @@ function startRace() {
   const humanSlots = [m, m + 1].slice(0, nH);
   const freeSlots = [...Array(total).keys()].filter(sl => !humanSlots.includes(sl));
   // AI-ul conduce cu linia si ritmul turului de referinta, doar mai incet: 1 = perfect
-  const pace = [[0.59, 0.64], [0.655, 0.705], [0.74, 0.8]][o.diff], ref = REF_LAPS[clsNow()];
+  const pace = [[0.62, 0.66], [0.69, 0.735], [0.76, 0.81]][o.diff], ref = REF_LAPS[clsNow()];
   const line = physSpread(N, ref.e, -(HW - 0.95), HW - 0.95), pm = physSpread(N, ref.p, 0.5, 1.6);
   const mkProf = b => physProfile(PW, spec, line, b, 1).map((v, i) => Math.min(b ? spec.vboost + 1 : spec.vmax + 1, v * pm[i]));
   const prof = mkProf(false), profB = mkProf(true);
@@ -3012,15 +3265,15 @@ const dd = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2);
 const jget = (k, d) => { try { return JSON.parse(LS.get(k)) ?? d; } catch (e) { return d; } };
 const jset = (k, v) => LS.set(k, JSON.stringify(v));
 
-// ---------------- medalii: Titan e la 10% de turul de referinta al calculatorului; Bronz la Adult = pragul real
-const MEDALS = [['titan', 'Titan', 1.1], ['aur', 'Aur', 1.17], ['argint', 'Argint', 1.25], ['bronz', 'Bronz', 1.34]];
+// ---------------- medalii: Titan e la 11% de turul de referinta al calculatorului; Bronz la Adult = pragul real
+const MEDALS = [['titan', 'Titan', 1.11], ['aur', 'Aur', 1.16], ['argint', 'Argint', 1.21], ['bronz', 'Bronz', 1.258]];
 function medalTimes(c) {
   const ref = REF_LAPS[c].t;
   return MEDALS.map(([id, name, k]) => ({ id, name, t: c === 'adult' && id === 'bronz' ? UNLOCK_T : Math.ceil(ref * k * 20) / 20 }));
 }
 const medalFor = (c, t) => medalTimes(c).find(m => t <= m.t) || null;
 const nextMedal = (c, t) => medalTimes(c).reverse().find(m => t > m.t) || null;
-const board10 = c => jget('vmax.top3.' + fkey(c), []);
+const board10 = c => jget('vmax.top4.' + fkey(c), []);
 const bestOf = c => (board10(c)[0] || { t: Infinity }).t;
 const vmaxOpen = () => LS.get('vmax.open') === '1' || bestOf('adult') < UNLOCK_T;
 function getRecord() { return bestOf(clsNow()); }
@@ -3028,7 +3281,7 @@ function getRecord() { return bestOf(clsNow()); }
 // ---------------- fantome
 const GHOST_DT = 0.05;
 const ghost = { data: null, pb: null, cur: [], nextT: 0, vis: null, src: '' };
-const ghostKey = c => 'vmax.ghost6.' + fkey(c);
+const ghostKey = c => 'vmax.ghost7.' + fkey(c);
 // format scurt pentru link si pentru turul de referinta: 10 Hz, 3 octeti pe esantion (dx, dz, dh)
 const GQ = 0.0165, GH = 0.0045;
 function ghostPack(t, pts) {             // pts: [x, z, h] la fiecare 0,1 s
@@ -3146,8 +3399,8 @@ function lapDone(k, lt) {
   if (G.online || k !== G.player || split()) return;
   const c = clsNow(), top = board10(c), old = bestOf(c), was = vmaxOpen();
   const mOld = medalFor(c, old), m = medalFor(c, lt);
-  if (sec) { const b = jget('vmax.sec3.' + fkey(c), [Infinity, Infinity, Infinity]).map(v => v ?? Infinity); sec.forEach((v, i) => { if (v < b[i]) b[i] = v; }); jset('vmax.sec3.' + fkey(c), b); }
-  if (top.length < 10 || lt < top[top.length - 1].t) { top.push({ t: +lt.toFixed(4), d: Date.now(), s: sec && sec.map(v => +v.toFixed(3)) }); top.sort((a, b) => a.t - b.t); jset('vmax.top3.' + fkey(c), top.slice(0, 10)); }
+  if (sec) { const b = jget('vmax.sec4.' + fkey(c), [Infinity, Infinity, Infinity]).map(v => v ?? Infinity); sec.forEach((v, i) => { if (v < b[i]) b[i] = v; }); jset('vmax.sec4.' + fkey(c), b); }
+  if (top.length < 10 || lt < top[top.length - 1].t) { top.push({ t: +lt.toFixed(4), d: Date.now(), s: sec && sec.map(v => +v.toFixed(3)) }); top.sort((a, b) => a.t - b.t); jset('vmax.top4.' + fkey(c), top.slice(0, 10)); }
   if (taMode() && lt < old && ghost.cur.length > 60) { try { jset(ghostKey(c), { t: +lt.toFixed(4), d: ghost.cur }); } catch (e) { /* plin */ } }
   const cmp = ghostOn() ? compareData() : null;
   TA.split = { t: lt, d: cmp ? lt - cmp.t : null, sec: 'TUR', pb: lt < old }; TA.splitT = 3.2;
@@ -3213,7 +3466,7 @@ function rumble(k, gp, dt) {
 
 // ---------------- clasamentul local din meniu
 function renderBoard() {
-  const c = G.opts.cls, top = board10(c), sec = jget('vmax.sec3.' + fkey(c), null), ideal = sec ? sec.reduce((a, b) => a + (b ?? Infinity), 0) : Infinity;
+  const c = G.opts.cls, top = board10(c), sec = jget('vmax.sec4.' + fkey(c), null), ideal = sec ? sec.reduce((a, b) => a + (b ?? Infinity), 0) : Infinity;
   const mine = bestOf(c), rows = medalTimes(c).map(m => ({ ...m, k: 'm' })); if (isFinite(mine)) rows.push({ id: 'me', name: 'Tu', t: mine });
   rows.sort((a, b) => a.t - b.t);
   $('targets').innerHTML = rows.map(m => `<li class="${m.id}${m.k && mine <= m.t ? ' got' : ''}"><i></i><span>${m.name}</span><b class="mono">${t2(m.t)}</b></li>`).join('');
@@ -3249,45 +3502,16 @@ const LOOK = { screen: null, sctx: null, sT: 0, line: null, lineKey: '' };
     const a = PW.line[i], b = PW.line[(i + 1) % N], v0 = i * DS / 6, v1 = (i + 1) * DS / 6;
     qb.quad(P(i, a - hw, 0.034), P(i, a + hw, 0.034), P(i + 1, b + hw, 0.034), P(i + 1, b - hw, 0.034), [0, v0, 1, v0, 1, v1, 0, v1]);
   }
-  const m = qb.mesh(new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
+  const m = qb.mesh(new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: 0.75, depthWrite: false, roughness: 0.46, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
   m.renderOrder = 1; scene.add(m);
-}
-
-// ---------------- benzi LED pe muchia parapetului: rosu la parter, alb rece la etaj. Se vede din timp incotro coteste pista
-{
-  const mats = [new THREE.MeshBasicMaterial({ color: 0xff0a06, name: 'hdr:1.7', side: THREE.DoubleSide }), new THREE.MeshBasicMaterial({ color: 0xcfe2ff, name: 'hdr:1.9', side: THREE.DoubleSide })];
-  const qs = [new QB(), new QB()];
-  for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
-    const q = qs[ELEV(i) ? 1 : 0], d = side * (HW + 0.05);
-    q.quad(P(i, d, 0.665), P(i + 1, d, 0.665), P(i + 1, d, 0.71), P(i, d, 0.71));
-  }
-  qs.forEach((q, i) => { if (q.p.length) scene.add(q.mesh(mats[i])); });
-}
-
-// ---------------- sageti de franare pe parapetul exterior, inaintea virajelor stranse
-{
-  const tex = canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#d3150b';
-    for (let k = 0; k < 2; k++) { const x = 34 + k * 112; g.beginPath(); g.moveTo(x, 14); g.lineTo(x + 44, 14); g.lineTo(x + 92, h / 2); g.lineTo(x + 44, h - 14); g.lineTo(x, h - 14); g.lineTo(x + 48, h / 2); g.fill(); }
-  });
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const qb = new QB();
-  for (let i = 0; i < N; i++) {
-    const c = curvSm[i]; if (Math.abs(c) < 0.105) continue;
-    if (i % 5) continue;                                            // un panou la 2,5 m
-    const side = -Math.sign(c), d = side * (HW + 0.045), fw = side > 0 ? [0, 0, 1, 0, 1, 1, 0, 1] : [0, 0, 1, 0, 1, 1, 0, 1];
-    qb.quad(P(i, d, 0.14), P(i + 3, d, 0.14), P(i + 3, d, 0.62), P(i, d, 0.62), fw);
-  }
-  if (qb.p.length) scene.add(qb.mesh(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.18 })));
 }
 
 // ---------------- poarta de la linia de sosire, cu ecran care arata timpul tau in direct
 {
   const s = S[0], h = Math.atan2(s.tz, s.tx), g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = -h; scene.add(g);
-  const steel = new THREE.MeshStandardMaterial({ color: 0x22252a, metalness: 0.7, roughness: 0.35 });
-  const box = (x, y, z, px, py, pz, m = steel) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), m); o.position.set(px, py, pz); o.castShadow = true; g.add(o); return o; };
-  for (const z of [-1, 1]) { box(0.2, 4.4, 0.2, 0, 2.2, z * (HW + 0.62)); box(0.5, 0.1, 0.5, 0, 0.05, z * (HW + 0.62)); }
-  for (const y of [3.35, 4.35]) box(0.12, 0.12, HW * 2 + 1.4, 0, y, 0);
+  const box = (x, y, z, px, py, pz, m = MAT.hex) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), m); o.position.set(px, py, pz); o.castShadow = true; g.add(o); return o; };
+  for (const z of [-1, 1]) { const v = new THREE.Mesh(trussGeo(4.5), MAT.steel); v.rotation.z = Math.PI / 2; v.position.set(0, 0, z * (HW + 0.62)); v.castShadow = true; g.add(v); box(0.55, 0.3, 0.55, 0, 0.15, z * (HW + 0.62)); }
+  { const L = HW * 2 + 1.6, v = new THREE.Mesh(trussGeo(L), MAT.steel); v.rotation.y = -Math.PI / 2; v.position.set(0, 4.5, -L / 2); v.castShadow = true; g.add(v); }
   box(0.16, 0.92, 5.4, 0.02, 3.85, 0, new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.4 }));
   const c = document.createElement('canvas'); c.width = 768; c.height = 128; LOOK.sctx = c.getContext('2d');
   LOOK.screen = new THREE.CanvasTexture(c); LOOK.screen.colorSpace = THREE.SRGBColorSpace;
@@ -3343,23 +3567,9 @@ function aidUpdate(dt) {
   $('cue').className = AID.cue; setT($('cue'), { brk: 'Frânează', lift: 'Ia piciorul de pe gaz', go: 'Accelerează' }[AID.cue] || '');
 }
 
-// ---------------- conuri de lumina sub lampi (aerul din hala), foarte discrete
-const HAZE = (() => {
-  const tex = canvasTex(64, 256, (g, w, h) => {
-    const im = g.createImageData(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x / w - 0.5) * 2, v = y / h, sp = 0.35 + v * 0.65, a = Math.max(0, 1 - Math.abs(u) / sp) ** 1.5 * (1 - v) ** 1.6; im.data.set([220, 232, 255, a * 255], (y * w + x) * 4); }
-    g.putImageData(im, 0, 0);
-  }, false);
-  const geo = new THREE.PlaneGeometry(9, 11); geo.translate(0, -5.5, 0);
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.075, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), LAMPS.length);
-  const m = new THREE.Matrix4(); LAMPS.forEach((l, i) => { m.makeTranslation(l[0], l[1], l[2]); im.setMatrixAt(i, m); });
-  im.renderOrder = 3; im.frustumCulled = false; scene.add(im); return im;
-})();
-
 function lookUpdate(dt) {
   aidUpdate(dt);
   LOOK.sT -= dt; if (LOOK.sT <= 0) { LOOK.sT = 0.08; screenDraw(); }
-  HAZE.visible = FX.q >= 2;
 }
 
 // ---------------- meniul: kartul ales sta pe linia de start, camera se plimba incet in jurul lui
@@ -3457,7 +3667,7 @@ function updateHUD(dt) {
 // ============================================================ grafica realista
 // Calitate: 0 Scazuta (telefoane vechi) · 1 Medie (reflexii, urme, fum) · 2 Inalta (+ umbre reale, bloom)
 // · 3 Ultra (+ umbre fine, rezolutie maxima). Totul e procedural: nu se descarca nimic.
-const FX = { q: -1, composer: null, rp: null, bloom: null, env: null, maps: null, karts: new WeakMap(), focus: new THREE.Vector3(), hdr: [] };
+const FX = { q: -1, composer: null, rp: null, bloom: null, env: null, maps: null, karts: new WeakMap(), focus: new THREE.Vector3(), hdr: [], aoHide: [] };
 
 // daca jocul nu tine ~50 de cadre pe secunda, coboram rezolutia treptat (controlul fluid conteaza mai mult decat claritatea)
 const PERF = { s: 1, t: 0, n: 0, slow: 0 };
@@ -3465,7 +3675,7 @@ function fxPerf(ms) {
   if (document.hidden || ms > 400) { PERF.t = PERF.n = 0; return; }
   PERF.t += ms; PERF.n++; if (PERF.t < 1500) return;
   const avg = PERF.t / PERF.n; PERF.t = PERF.n = 0;
-  if (avg > 21 && PERF.s > 0.5) { if (++PERF.slow >= 2) { PERF.s = Math.max(0.5, PERF.s * 0.85); PERF.slow = 0; resize(); } } else PERF.slow = 0;
+  if (avg > 24 && PERF.s > 0.72) { if (++PERF.slow >= 3) { PERF.s = Math.max(0.72, PERF.s * 0.9); PERF.slow = 0; resize(); } } else PERF.slow = 0;
 }
 function fxPixelRatio() { return fxBaseRatio() * PERF.s; }
 function fxBaseRatio() {
@@ -3476,57 +3686,18 @@ function fxBaseRatio() {
   return big ? 1.5 : 2;
 }
 
-// ---------------- mediul reflectat: hala intunecata cu sirurile de lampi, banda LED rosie, bannere
+// ---------------- mediul reflectat: o fotografie a halei din joc, facuta din mijlocul pistei (fara tuburi: pe ele le adauga light.js)
 function fxBuildEnv() {
-  const es = new THREE.Scene();
-  const B = (c, mul = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(mul), side: THREE.DoubleSide });
-  const room = new THREE.Mesh(new THREE.BoxGeometry(170, 16, 120), B(0x0d0d10)); room.material.side = THREE.BackSide; room.position.y = 7; es.add(room);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(170, 120), B(0x141416)); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.9; es.add(fl);
-  const lamp = B(0xffffff, 7), lg = new THREE.BoxGeometry(6, 0.15, 0.5);
-  for (let x = -75; x <= 75; x += 15) for (let z = -52; z <= 52; z += 14) { const m = new THREE.Mesh(lg, lamp); m.position.set(x, 13.2, z); es.add(m); }
-  const red = B(0xff1010, 4);
-  for (const [w, x, z, ry] of [[170, 0, -59.5, 0], [170, 0, 59.5, 0], [120, -84.5, 0, Math.PI / 2], [120, 84.5, 0, Math.PI / 2]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.25), red); m.position.set(x, 2.3, z); m.rotation.y = ry; es.add(m);
-  }
-  const ban = B(0x8a0000, 1.6);
-  for (let k = 0; k < 4; k++) for (const z of [-59.4, 59.4]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), ban); m.position.set(-60 + k * 40, 6.5, z); es.add(m); }
-  const pm = new THREE.PMREMGenerator(renderer);
-  const rt = pm.fromScene(es, 0.02, 0.1, 400);
-  pm.dispose();
-  es.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-  return rt.texture;
-}
-
-// ---------------- relief si rugozitate pentru asfalt (normal map + roughness map, procedurale)
-function fxAsphaltMaps() {
-  const w = 256, h = 512, H = new Float32Array(w * h), R = Math.random;
-  for (let i = 0; i < H.length; i++) H[i] = R() * 0.5;                       // agregat fin
-  for (let k = 0; k < 2600; k++) {                                            // pietricele
-    const cx = R() * w, cy = R() * h, r = 0.8 + R() * 1.8, a = 0.6 + R() * 0.8;
-    for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) {
-      const d = Math.hypot(x, y) / r; if (d > 1) continue;
-      const px = ((cx + x) % w + w) % w | 0, py = ((cy + y) % h + h) % h | 0;
-      H[py * w + px] += a * (1 - d * d);
-    }
-  }
-  const nc = document.createElement('canvas'); nc.width = w; nc.height = h;
-  const rc = document.createElement('canvas'); rc.width = w; rc.height = h;
-  const nd = nc.getContext('2d').createImageData(w, h), rd = rc.getContext('2d').createImageData(w, h);
-  const at = (x, y) => H[((y + h) % h) * w + ((x + w) % w)];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (at(x + 1, y) - at(x - 1, y)) * 1.6, dy = (at(x, y + 1) - at(x, y - 1)) * 1.6;
-    const l = Math.hypot(dx, dy, 1), o = (y * w + x) * 4;
-    nd.data[o] = (-dx / l * 0.5 + 0.5) * 255; nd.data[o + 1] = (dy / l * 0.5 + 0.5) * 255; nd.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; nd.data[o + 3] = 255;
-    // rugozitate: asfalt mat; pe linia ideala cauciucul il lustruieste; vopseaua alba e mai neteda
-    const u = x / w, line = Math.exp(-(((u - 0.5) / 0.17) ** 2)), paint = (u > 0.035 && u < 0.049) || (u > 0.951 && u < 0.965);
-    let r = 0.92 - line * 0.32 - H[y * w + x] * 0.08 + (R() - 0.5) * 0.06;
-    if (paint) r = 0.5;
-    rd.data[o] = rd.data[o + 1] = rd.data[o + 2] = clamp(r, 0.3, 1) * 255; rd.data[o + 3] = 255;
-  }
-  nc.getContext('2d').putImageData(nd, 0, 0); rc.getContext('2d').putImageData(rd, 0, 0);
-  const mk = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAX_ANISO; return t; };
-  const normal = mk(nc); normal.repeat.set(3, 3);   // relief fin, repetat des
-  return { normal, rough: mk(rc) };
+  const hide = []; scene.traverse(o => { if (o.isMesh && (o.userData.lamp || o === FX.skids.mesh)) { hide.push([o, o.visible]); o.visible = false; } });
+  for (const k of G.karts) if (k.vis) { hide.push([k.vis.group, k.vis.group.visible]); k.vis.group.visible = false; }
+  const env0 = scene.environment, sh = renderer.shadowMap.enabled, h0 = hemi.intensity; scene.environment = null; hemi.intensity = 0.9;
+  const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const cam = new THREE.CubeCamera(0.1, 200, rt); let best = S[0], bd = 1e9;
+  const mx = (BOUNDS.x0 + BOUNDS.x1) / 2, mz = (BOUNDS.z0 + BOUNDS.z1) / 2; for (const s of S) { const d = Math.hypot(s.x - mx, s.z - mz) + (s.y > 0.1 ? 50 : 0); if (d < bd) { bd = d; best = s; } }
+  cam.position.set(best.x, 1.4, best.z); cam.update(renderer, scene);
+  const pm = new THREE.PMREMGenerator(renderer), out = pm.fromCubemap(rt.texture); pm.dispose(); rt.dispose();
+  for (const [o, v] of hide) o.visible = v; scene.environment = env0; hemi.intensity = h0; renderer.shadowMap.enabled = sh;
+  return out.texture;
 }
 
 // ---------------- urme de cauciuc pe asfalt (buffer circular de dreptunghiuri)
@@ -3617,61 +3788,6 @@ class Particles {
 }
 
 // ---------------- initializare si aplicarea calitatii
-// ---------------- lumina "coapta" a halei: pete de lumina sub lampi + umbra sub podurile pistei de sus
-// (se calculeaza o singura data, in culorile varfurilor; nu costa nimic in timpul jocului)
-function fxBakeLight() {
-  // grila cu punctele pistei, ca sa gasim repede ce e deasupra unui punct
-  const C = 4, grid = new Map(), key = (x, z) => Math.floor(x / C) + ',' + Math.floor(z / C);
-  for (const p of ROAD_PTS) { const k = key(p[0], p[2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
-  const R = HW + 2.2;
-  const cover = (x, y, z) => {           // 0 = liber, 1 = complet sub pod
-    let best = 1e9;
-    const gx = Math.floor(x / C), gz = Math.floor(z / C), n = Math.ceil(R / C);
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-      const arr = grid.get((gx + i) + ',' + (gz + j)); if (!arr) continue;
-      for (const p of arr) { if (p[1] < y + 1.6) continue; const d = Math.hypot(p[0] - x, p[2] - z); if (d < best) best = d; }
-    }
-    return 1 - clamp((best - (HW - 1.2)) / (R - (HW - 1.2)), 0, 1);
-  };
-  const lampAt = (x, y, z) => {          // lumina directa de la lampi (cos/d^2, adica h/d^3)
-    let L = 0;
-    for (const l of LAMPS) { const dx = l[0] - x, dy = l[1] - y, dz = l[2] - z, d2 = dx * dx + dy * dy + dz * dz; L += dy / (d2 * Math.sqrt(d2)); }
-    return L;
-  };
-  // media pe pista, ca sa normalizam
-  let avg = 0; for (let i = 0; i < ROAD_PTS.length; i += 7) avg += lampAt(ROAD_PTS[i][0], ROAD_PTS[i][1], ROAD_PTS[i][2]); avg /= Math.ceil(ROAD_PTS.length / 7);
-  const targets = new Set([MAT.road, MAT.paint, MAT.wall, MAT.wallTop]);
-  const meshes = []; const bad = new Set();
-  scene.traverse(o => {
-    if (!o.isMesh) return;
-    const m = o.material;
-    if (targets.has(m) || o.userData.bake) { if (o.isInstancedMesh || !o.geometry.attributes.position) bad.add(m); else meshes.push(o); }
-  });
-  const v = new THREE.Vector3();
-  for (const o of meshes) {
-    if (bad.has(o.material)) continue;
-    o.updateMatrixWorld(true);
-    const pos = o.geometry.attributes.position, n = pos.count;
-    let col = o.geometry.attributes.color;
-    const had = !!col;
-    if (!had) { col = new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3); o.geometry.setAttribute('color', col); }
-    const cache = new Map();
-    for (let i = 0; i < n; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-      const ck = (v.x * 4 | 0) + ',' + (v.y * 4 | 0) + ',' + (v.z * 4 | 0);
-      let f = cache.get(ck);
-      if (f === undefined) {
-        const pool = clamp(0.8 + 0.28 * (lampAt(v.x, v.y, v.z) / avg - 1) * 2.2, 0.7, 1.12);
-        f = pool * (1 - 0.6 * cover(v.x, v.y, v.z));
-        cache.set(ck, f);
-      }
-      col.setXYZ(i, col.getX(i) * f, col.getY(i) * f, col.getZ(i) * f);
-    }
-    col.needsUpdate = true;
-    o.material.vertexColors = true; o.material.needsUpdate = true;
-  }
-}
-
 // ---------------- efect de lentila: neclaritate de viteza la margini, aberatie cromatica, nuanta, vigneta, granulatie
 const FX_LENS = {
   uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) } },
@@ -3681,7 +3797,7 @@ const FX_LENS = {
     void main(){
       vec2 c = vUv - 0.5; float r = length(c * vec2(uRes.x / uRes.y, 1.0));
       float bl = uSpeed * smoothstep(0.22, 0.85, r) * 0.05;          // blur radial doar spre margini
-      float ca = 0.0035 * r * r;                                       // aberatie cromatica a lentilei
+      float ca = 0.0016 * r * r;                                       // aberatie cromatica a lentilei
       vec3 col = vec3(0.0);
       for (int i = 0; i < 8; i++) {
         float t = float(i) / 7.0, s = 1.0 - bl * t;
@@ -3691,7 +3807,7 @@ const FX_LENS = {
       }
       col /= 8.0;
       float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col *= mix(vec3(0.95, 0.99, 1.05), vec3(1.05, 1.0, 0.95), smoothstep(0.02, 0.5, lum));   // umbre reci, lumini calde
+      col *= mix(vec3(0.985, 0.995, 1.015), vec3(1.02, 1.0, 0.97), smoothstep(0.02, 0.5, lum));   // umbre reci, lumini calde
       col *= mix(1.0, 0.7, smoothstep(0.42, 1.0, r));                                           // vigneta
       col += (hash(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.02 * (col + 0.015);           // granulatie fina
       gl_FragColor = vec4(col, 1.0);
@@ -3705,7 +3821,7 @@ function fxInit() {
   FX.smoke = new Particles(400, false);
   FX.sparks = new Particles(300, true);
   // ce arunca umbra (parapete, poduri, stalpi, poarta) si ce o primeste (aproape tot)
-  const casters = new Set([MAT.wall, MAT.wallTop, MAT.bumper, MAT.post, MAT.deck, MAT.fascia, MAT.pillar, MAT.gate]);
+  const casters = new Set([...MAT.walls, MAT.wallTop, MAT.bumper, MAT.post, MAT.hex, MAT.deck, MAT.fascia, MAT.pillar, MAT.gate, MAT.steel]);
   scene.traverse(o => {
     if (o.material && o.material.name && o.material.name.startsWith('hdr:') && !FX.hdr.some(h => h.m === o.material)) FX.hdr.push({ m: o.material, c: o.material.color.clone(), k: +o.material.name.slice(4) });
     if (!o.isMesh || o === FX.skids.mesh) return;
@@ -3713,7 +3829,6 @@ function fxInit() {
     if (o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true;
   });
   for (const m of [KLED_W, KLED_R, KLED_DOT]) if (!FX.hdr.some(h => h.m === m)) FX.hdr.push({ m, c: m.color.clone(), k: +m.name.slice(4) });
-  try { fxBakeLight(); } catch (e) { console.warn('lumina coapta', e); }
   fxApply();
 }
 
@@ -3722,13 +3837,10 @@ function fxApply() {
   if (q === FX.q) return;
   const prev = FX.q; FX.q = q;
   rsx2Load(q);   // modelul 3D al kartului, la detaliul potrivit calitatii
-  // reflexii + relief pe asfalt
-  if (q >= 1 && !FX.env) { FX.env = fxBuildEnv(); FX.maps = fxAsphaltMaps(); }
+  lampQuality(q >= 2 ? 1 : q - 1);                       // 1 = reflexiile celor 9 tuburi din jur, 0 = doar tubul cel mai apropiat
+  if (q >= 1 && !FX.env) FX.env = fxBuildEnv();
   scene.environment = q >= 1 ? FX.env : null;
-  MAT.road.normalMap = q >= 1 ? FX.maps.normal : null; MAT.road.normalScale.set(0.4, 0.4);
-  MAT.road.roughnessMap = q >= 1 ? FX.maps.rough : null; MAT.road.roughness = q >= 1 ? 1 : 0.86;
-  MAT.road.envMapIntensity = 0.9;
-  hemi.intensity = q >= 1 ? 1.05 : 1.5;
+  hemi.intensity = q >= 1 ? 0.45 : 0.8;
   // umbre reale (lampile din tavan: lumina vine aproape de sus)
   const sh = q >= 2;
   renderer.shadowMap.enabled = sh; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3741,8 +3853,8 @@ function fxApply() {
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.shadow.radius = q >= 3 ? 4 : 3;
   }
-  sun.intensity = sh ? 2.1 : 1.6;
-  BLOB_MAT.opacity = sh ? 0.55 : 1;
+  sun.intensity = 1.1;
+  BLOB_MAT.opacity = sh ? 0.85 : 1;
   // post-procesare: bloom pe lampi/LED-uri, culori HDR, MSAA
   const post = q >= 2 && !!window.THREE_ADDONS && renderer.capabilities.isWebGL2;
   if (post && !FX.composer) {
@@ -3750,7 +3862,7 @@ function fxApply() {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     FX.composer = new A.EffectComposer(renderer, rt);
     FX.rp = new A.RenderPass(scene, camera); FX.composer.addPass(FX.rp);
-    FX.bloom = new A.UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.55, 1.0); FX.composer.addPass(FX.bloom);
+    FX.bloom = new A.UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.6, 1.0); FX.composer.addPass(FX.bloom);
     FX.lens = new A.ShaderPass(FX_LENS); FX.composer.addPass(FX.lens);
     FX.composer.addPass(new A.OutputPass());
   } else if (!post && FX.composer) { FX.composer.dispose(); FX.composer = null; FX.gtao = null; }
@@ -3762,6 +3874,11 @@ function fxApply() {
       FX.gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 16, distanceFallOff: 1 });
       FX.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
       FX.gtao.blendIntensity = 1;
+      // suprafetele transparente (sticla, umbra de sub kart, urmele) nu au voie sa creeze umbre de contact
+      const ov = FX.gtao.overrideVisibility.bind(FX.gtao);
+      FX.gtao.overrideVisibility = () => { ov(); scene.traverseVisible(o => { if (o.isMesh && (o.material.transparent || o.material === MAT.bumper)) FX.aoHide.push(o); }); for (const o of FX.aoHide) o.visible = false; };
+      const rv = FX.gtao.restoreVisibility.bind(FX.gtao);
+      FX.gtao.restoreVisibility = () => { for (const o of FX.aoHide) o.visible = true; FX.aoHide.length = 0; rv(); };
       FX.composer.insertPass(FX.gtao, 1);
     } else if (!wantAO && FX.gtao) { FX.composer.removePass(FX.gtao); FX.gtao.dispose(); FX.gtao = null; }
   }

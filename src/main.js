@@ -50,10 +50,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 1.25;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0d10);
-scene.fog = new THREE.Fog(0x0b0d10, 60, 210);
+scene.background = new THREE.Color(0x030304);
+scene.fog = new THREE.Fog(0x08090a, 30, 260);
 const camera = new THREE.PerspectiveCamera(66, 1, 0.05, 400);
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
@@ -77,8 +77,15 @@ function textTex(text, opts = {}) {
 
 // constructor de quad-uri (geometrie non-indexata)
 class QB {
-  constructor() { this.p = []; this.uv = []; this.c = []; }
-  quad(a, b, c, d, uv = [0, 0, 1, 0, 1, 1, 0, 1], col = null) {
+  constructor() { this.p = []; this.uv = []; this.c = []; this.n = []; }
+  // nr = [normala la a si d, normala la b si c]: suprafete curbe netede (altfel reflexiile se vad in trepte)
+  quad(a, b, c, d, uv = [0, 0, 1, 0, 1, 1, 0, 1], col = null, nr = null) {
+    if (nr) {
+      const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], q = nr[0];
+      const [na, nb] = nr, flip = (e[1] * f[2] - e[2] * f[1]) * q[0] + (e[2] * f[0] - e[0] * f[2]) * q[1] + (e[0] * f[1] - e[1] * f[0]) * q[2] < 0;
+      if (flip) { [b, d] = [d, b]; uv = [uv[0], uv[1], uv[6], uv[7], uv[4], uv[5], uv[2], uv[3]]; this.n.push(...na, ...na, ...nb, ...na, ...nb, ...nb); }
+      else this.n.push(...na, ...nb, ...nb, ...na, ...nb, ...na);
+    }
     this.p.push(...a, ...b, ...c, ...a, ...c, ...d);
     const u = uv; this.uv.push(u[0], u[1], u[2], u[3], u[4], u[5], u[0], u[1], u[4], u[5], u[6], u[7]);
     if (col) for (let k = 0; k < 6; k++) this.c.push(col[0], col[1], col[2]);
@@ -88,7 +95,7 @@ class QB {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     if (this.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.computeVertexNormals();
+    if (this.n.length === this.p.length) g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); else g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
 }
@@ -102,60 +109,7 @@ function laneHelpers(SS, closed) {
 }
 const { P, ELEV } = laneHelpers(S, true);
 
-const asphaltTex = canvasTex(512, 1024, (g, w, h) => {
-  // asfalt de hala: agregat fin, pete mari, linia ideala cauciucata, linii albe uzate
-  g.fillStyle = '#4b4c50'; g.fillRect(0, 0, w, h);
-  const R = Math.random, wrapDot = (x, y, r, col) => { g.fillStyle = col; for (const oy of [-h, 0, h]) { g.beginPath(); g.arc(x, y + oy, r, 0, 7); g.fill(); } };
-  for (let k = 0; k < 40; k++) { const v = R() < 0.5 ? '0,0,0' : '70,70,75'; const r = 30 + R() * 90; wrapDot(R() * w, R() * h, r, `rgba(${v},${0.05 + R() * 0.05})`); }
-  for (let k = 0; k < 70000; k++) {
-    const v = 58 + R() * 38 | 0; g.fillStyle = `rgb(${v},${v},${v + 2})`;
-    g.fillRect(R() * w, R() * h, 1 + R() * 1.4, 1 + R() * 1.4);
-  }
-  for (let k = 0; k < 1500; k++) { const v = 96 + R() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},0.8)`; g.fillRect(R() * w, R() * h, 1.6 + R() * 1.6, 1.4 + R() * 1.6); }
-  // linia ideala: dungi de cauciuc, mai dese spre mijloc
-  for (let k = 0; k < 220; k++) {
-    const c = 0.5 + ((R() + R() + R()) / 3 - 0.5) * 0.75, ww = 2 + R() * 14;
-    g.fillStyle = `rgba(8,8,9,${0.025 + R() * 0.05})`; g.fillRect(w * c - ww / 2, 0, ww, h);
-  }
-  // fisuri sigilate
-  g.strokeStyle = 'rgba(10,10,10,0.55)'; g.lineWidth = 1.5;
-  for (let k = 0; k < 5; k++) { let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 14; q++) { x += (R() - 0.5) * 26; y += 6 + R() * 10; g.lineTo(x, y); } g.stroke(); }
-  // linii albe de margine, usor uzate
-  g.fillStyle = '#e6e6e6'; g.fillRect(w * 0.035, 0, w * 0.014, h); g.fillRect(w * 0.951, 0, w * 0.014, h);
-  for (let k = 0; k < 1800; k++) {
-    const x = (R() < 0.5 ? w * 0.035 : w * 0.951) + R() * w * 0.014, v = 40 + R() * 60 | 0;
-    g.fillStyle = `rgba(${v},${v},${v},${0.3 + R() * 0.5})`; g.fillRect(x, R() * h, 1 + R() * 2, 1 + R() * 2);
-  }
-});
-const wallTex = canvasTex(1024, 128, (g, w, h) => {
-  g.fillStyle = '#0c0c0d'; g.fillRect(0, 0, w, h);
-  const top = h * 0.3, bh = h * 0.36, cs = bh / 3;
-  for (let x = 0; x < w / cs; x++) for (let y = 0; y < 3; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#eee'; g.fillRect(x * cs, top + y * cs, cs, cs); }
-  for (const cx of [w * 0.25, w * 0.75]) {
-    g.fillStyle = '#0c0c0d'; g.fillRect(cx - 120, top - 4, 240, bh + 8);
-    g.font = 'italic 900 40px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#e10600'; g.fillText('VMAX', cx - 10, top + bh / 2 + 2);
-    g.fillStyle = '#fff'; g.font = 'italic 900 22px Arial'; g.fillText('⚡', cx + 78, top + bh / 2);
-  }
-  g.fillStyle = '#c40000'; g.fillRect(0, h - 10, w, 10);
-});
-const gateTex = canvasTex(256, 64, (g, w, h) => {
-  for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#e10600' : '#f2f2f2'; g.beginPath(); g.moveTo(k * 40 - 20, h); g.lineTo(k * 40 + 20, 0); g.lineTo(k * 40 + 60, 0); g.lineTo(k * 40 + 20, h); g.fill(); }
-});
-const MAT = {
-  road: new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.86, metalness: 0.0, side: THREE.DoubleSide }),
-  paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
-  wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, side: THREE.DoubleSide }),
-  wallTop: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.6, side: THREE.DoubleSide }),
-  glass: new THREE.MeshStandardMaterial({ color: 0xaac4dd, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }),
-  bumper: new THREE.MeshStandardMaterial({ color: 0xe01410, roughness: 0.32, metalness: 0.25, emissive: 0x300302, side: THREE.DoubleSide }),
-  post: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.5, roughness: 0.4 }),
-  deck: new THREE.MeshStandardMaterial({ color: 0x1d1d22, roughness: 0.8, side: THREE.DoubleSide }),
-  underLight: new THREE.MeshBasicMaterial({ color: 0xf4f6ff }),
-  fascia: new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.5, side: THREE.DoubleSide }),
-  pillar: new THREE.MeshStandardMaterial({ color: 0x0e0e10, roughness: 0.6, metalness: 0.3 }),
-  gate: new THREE.MeshStandardMaterial({ map: gateTex, roughness: 0.5, side: THREE.DoubleSide }),
-};
+/*SURFACES*/
 // toate punctele de drum (tur + benzi inchise), ca stalpii sa nu cada pe asfalt
 const ROAD_PTS = S.map(s => [s.x, s.y, s.z]);
 function nearLowerRoad(x, z, r, maxY = 1.0) {
@@ -189,53 +143,56 @@ function buildLane(SS, closed) {
   const { n, get, P, ELEV } = laneHelpers(SS, closed);
   const segs = closed ? n : n - 1;
   const grp = new THREE.Group(); scene.add(grp);
+  const up = i => { const q = get(i), l = 1 / Math.hypot(1, q.slope || 0); return [-q.tx * (q.slope || 0) * l, l, -q.tz * (q.slope || 0) * l]; };
   // asfalt
   {
     const qb = new QB();
     for (let i = 0; i < segs; i++) {
-      const v0 = i * DS / 8, v1 = (i + 1) * DS / 8;
-      qb.quad(P(i, -HW, 0.03), P(i, HW, 0.03), P(i + 1, HW, 0.03), P(i + 1, -HW, 0.03), [0, v0, 1, v0, 1, v1, 0, v1]);
+      const v0 = i * DS / 9, v1 = (i + 1) * DS / 9, nu = [up(i), up(i + 1)];
+      qb.quad(P(i, -HW, 0.03), P(i + 1, -HW, 0.03), P(i + 1, HW, 0.03), P(i, HW, 0.03), [0, v0, 0, v1, 1, v1, 1, v0], null, nu);
     }
     grp.add(qb.mesh(MAT.road));
   }
-  // borduri rosu/alb si zone rosii (dupa curbura netezita)
+  // linia alba de margine + bordurile: rosu/alb la interiorul virajului, rosu plin la exterior.
+  // Bordura se ingusteaza la capete, iar linia alba ii urmeaza marginea (ca la pista reala)
+  const cs = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let o = -10; o <= 10; o++) { const q = 11 - Math.abs(o); a += get(i + o).curv * q; w += q; } cs[i] = a / w; }
+  const C = i => cs[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))];
   {
-    const cs = new Float32Array(n);
-    for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let o = -8; o <= 8; o++) { const q = 9 - Math.abs(o); a += get(i + o).curv * q; w += q; } cs[i] = a / w; }
-    const qb = new QB();
-    const RED = [0.78, 0.04, 0.06], WHITE = [0.92, 0.92, 0.92];
-    for (let i = 0; i < segs; i++) {
-      const c = cs[i];
-      if (Math.abs(c) < 1 / 22) continue;
-      const side = Math.sign(c);
-      const stripe = Math.floor(i * DS / 1.2) % 2 ? RED : WHITE;
-      const a = side * (HW - 0.95), b = side * (HW - 0.05);
-      const pts = side > 0 ? [P(i, a, 0.045), P(i, b, 0.045), P(i + 1, b, 0.045), P(i + 1, a, 0.045)] : [P(i, b, 0.045), P(i, a, 0.045), P(i + 1, a, 0.045), P(i + 1, b, 0.045)];
-      qb.quad(...pts, undefined, stripe);
-      const o1 = -side * (HW - 1.35), o2 = -side * (HW - 0.05);
-      const q = -side > 0 ? [P(i, o1, 0.04), P(i, o2, 0.04), P(i + 1, o2, 0.04), P(i + 1, o1, 0.04)] : [P(i, o2, 0.04), P(i, o1, 0.04), P(i + 1, o1, 0.04), P(i + 1, o2, 0.04)];
-      qb.quad(...q, undefined, RED);
+    const qb = new QB(), RED = [0.52, 0.016, 0.013], WHITE = [0.6, 0.6, 0.59], sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const kerb = (i, side) => { const c = C(i) * side; return c > 0 ? sm(1 / 30, 1 / 13, c) : 0.62 * sm(1 / 24, 1 / 11, -c); };
+    for (const side of [-1, 1]) for (let i = 0; i < segs; i++) {
+      const k0 = kerb(i, side), k1 = kerb(i + 1, side), e0 = side * (HW - 0.3 - 0.78 * k0), e1 = side * (HW - 0.3 - 0.78 * k1), lw = side * 0.11, nu = [up(i), up(i + 1)], v0 = i * DS / 4, v1 = (i + 1) * DS / 4;
+      qb.quad(P(i, e0 - lw, 0.042), P(i, e0, 0.042), P(i + 1, e1, 0.042), P(i + 1, e1 - lw, 0.042), [0, v0, 0.06, v0, 0.06, v1, 0, v1], WHITE, nu);
+      if (k0 < 0.02 && k1 < 0.02) continue;
+      const inner = C(i) * side > 0, col = inner ? (Math.floor(i * DS / 1.0) % 2 ? RED : WHITE) : RED, o = side * (HW - 0.06), g0 = e0 + side * 0.015, g1 = e1 + side * 0.015;
+      if (Math.abs(o) > Math.abs(g0)) qb.quad(P(i, g0, 0.041), P(i, o, 0.041), P(i + 1, o, 0.041), P(i + 1, g1, 0.041), [0.1, v0, 0.5, v0, 0.5, v1, 0.1, v1], col, nu);
     }
-    if (qb.p.length) grp.add(qb.mesh(MAT.paint));
+    grp.add(qb.mesh(MAT.paint));
   }
-  // parapete, sticla pe etaj
-  const H = 0.75, GH = 1.05;
+  // parapete: panou subtire de plastic negru; la etaj, sticla deasupra
+  const H = WALL_H, GH = 1.15, TH = 0.035;
   {
-    const qb = new QB(), qbTop = new QB(), qbGlass = new QB();
+    const qs = MAT.walls.map(() => new QB()), qbTop = new QB(), qbGlass = new QB();
     for (const side of [-1, 1]) {
-      const dIn = side * (HW + 0.06), dOut = side * (HW + 0.36);
+      const dIn = side * (HW + 0.05), dOut = side * (HW + 0.05 + TH), gl = side * (HW + 0.2);
+      const nrm = (i, q) => { const s = get(i); return [s.rx * side * q, 0, s.rz * side * q]; };
       for (let i = 0; i < segs; i++) {
-        const u0 = i * DS / 12, u1 = (i + 1) * DS / 12;
+        const u0 = i * DS / WALL_U, u1 = (i + 1) * DS / WALL_U, tight = -C(i) * side > 0.062;
+        const kind = tight ? 2 : Math.sin(Math.floor(i * DS / WALL_U / 4) * 12.9 + side * 4) > -0.25 ? 1 : 0;
         const inner = [P(i, dIn, 0), P(i + 1, dIn, 0), P(i + 1, dIn, H), P(i, dIn, H)];
         const outer = [P(i, dOut, 0), P(i + 1, dOut, 0), P(i + 1, dOut, H), P(i, dOut, H)];
         const fl = [-u0, 0, -u1, 0, -u1, 1, -u0, 1], nf = [u0, 0, u1, 0, u1, 1, u0, 1];
-        qb.quad(...inner, side > 0 ? fl : nf);   // ca textul VMAX sa nu apara in oglinda
-        qb.quad(...outer, side < 0 ? fl : nf);
+        qs[kind].quad(...inner, kind !== 2 && side > 0 ? fl : nf, null, [nrm(i, -1), nrm(i + 1, -1)]);   // ca textul sa nu apara in oglinda
+        qs[0].quad(...outer, side < 0 ? fl : nf, null, [nrm(i, 1), nrm(i + 1, 1)]);
         qbTop.quad(P(i, dIn, H), P(i + 1, dIn, H), P(i + 1, dOut, H), P(i, dOut, H));
-        if (ELEV(i)) qbGlass.quad(P(i, dOut - side * 0.1, H), P(i + 1, dOut - side * 0.1, H), P(i + 1, dOut - side * 0.1, H + GH), P(i, dOut - side * 0.1, H + GH));
+        if (ELEV(i)) {
+          qbGlass.quad(P(i, gl, H - 0.1), P(i + 1, gl, H - 0.1), P(i + 1, gl, H + GH), P(i, gl, H + GH), nf, null, [nrm(i, -1), nrm(i + 1, -1)]);
+          qbTop.quad(P(i, gl, H + GH), P(i + 1, gl, H + GH), P(i + 1, gl + side * 0.03, H + GH), P(i, gl + side * 0.03, H + GH));
+        }
       }
     }
-    grp.add(qb.mesh(MAT.wall)); grp.add(qbTop.mesh(MAT.wallTop));
+    qs.forEach((q, k) => { if (q.p.length) grp.add(q.mesh(MAT.walls[k])); }); grp.add(qbTop.mesh(MAT.wallTop));
     if (qbGlass.p.length) { const gl = qbGlass.mesh(MAT.glass); gl.renderOrder = 2; grp.add(gl); }
   }
   // capete inchise (bariera rosu/alb) pentru benzile care nu fac parte din tur
@@ -248,53 +205,49 @@ function buildLane(SS, closed) {
     }
     grp.add(qb.mesh(MAT.gate));
   }
-  // arcuri rosii IN SPATELE parapetului (ca la pistele reale: parapetul se impinge in ele la impact)
-  // + stalp de prindere in spatele fiecarui arc; + stalpi la balustrada de sus
+  // in spatele parapetului: arcuri rosii prinse in console negre, alternate cu blocuri hexagonale (ca in poze)
   {
-    const bumpers = [], anchors = [], posts = [];
-    // nu punem arcuri acolo unde in spatele parapetului e alta banda de pista (la acelasi nivel)
-    const blocked = (x, y, z) => ROAD_PTS.some(p => Math.abs(p[1] - y) < 1.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 < (HW + 0.3) ** 2);
+    const bumpers = [], hexes = [], posts = [];
+    const blocked = (x, y, z, r) => ROAD_PTS.some(p => Math.abs(p[1] - y) < 1.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 < (HW + r) ** 2);
     for (const side of [-1, 1]) {
-      for (let i = 0; i < n; i += Math.round(2.2 / DS)) {
+      let q = 0;
+      for (let i = 0; i < n; i += Math.round(1.5 / DS)) {
         const s = get(i);
         if (ELEV(i)) continue;
-        const at = d => ({ x: s.x + s.rx * side * d, y: s.y, z: s.z + s.rz * side * d });
-        const a = at(HW + 0.9);
-        if (blocked(a.x, s.y, a.z)) continue;
-        const m = at(HW + 0.58);
-        bumpers.push({ x: m.x, y: s.y + 0.36, z: m.z, h: Math.atan2(s.tz, s.tx) });
-        anchors.push({ x: a.x, y: s.y + 0.45, z: a.z, h: Math.atan2(s.tz, s.tx) });
+        const at = d => ({ x: s.x + s.rx * side * d, y: s.y, z: s.z + s.rz * side * d }), h = Math.atan2(s.tz, s.tx) + (side < 0 ? Math.PI : 0), hexRun = Math.floor(i * DS / 13) % 3 === 1;
+        if (hexRun) { const a = at(HW + 0.42); if (q++ % 2 === 0 && !blocked(a.x, s.y, a.z, 0.36)) hexes.push({ ...a, h }); continue; }
+        const a = at(HW + 0.62); if (blocked(a.x, s.y, a.z, 0.2)) continue;
+        bumpers.push({ x: s.x + s.rx * side * (HW + 0.09), y: s.y, z: s.z + s.rz * side * (HW + 0.09), h });
       }
-      for (let i = 0; i < n; i += Math.round(2.5 / DS)) {
+      for (let i = 0; i < n; i += Math.round(2.4 / DS)) {
         if (!ELEV(i)) continue; const s = get(i);
-        posts.push({ x: s.x + s.rx * side * (HW + 0.26), y: s.y + 0.75 + 0.55, z: s.z + s.rz * side * (HW + 0.26) });
+        posts.push({ x: s.x + s.rx * side * (HW + 0.24), y: s.y, z: s.z + s.rz * side * (HW + 0.24) });
       }
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+    const inst = (geo, mat, list) => {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((b, k) => { q.setFromAxisAngle(up, -(b.h || 0)); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); im.setMatrixAt(k, m4); });
+      im.computeBoundingSphere(); grp.add(im); return im;
+    };
     if (bumpers.length) {
-      const bGeo = springGeo();                                      // arc spiral, cu axa perpendiculara pe pista
-      const bm = new THREE.InstancedMesh(bGeo, MAT.bumper, bumpers.length);
-      bumpers.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); bm.setMatrixAt(k, m4); });
-      grp.add(bm);
-      for (const e of [-1, 1]) {                                     // talerele de la capete
-        const pGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.022, 14); pGeo.rotateX(Math.PI / 2); pGeo.translate(0, 0, e * 0.228);
-        const pl = new THREE.InstancedMesh(pGeo, MAT.post, bumpers.length); pl.instanceMatrix = bm.instanceMatrix; grp.add(pl);
-      }
-      const aGeo = new THREE.BoxGeometry(0.14, 0.9, 0.14);
-      const am = new THREE.InstancedMesh(aGeo, MAT.post, anchors.length);
-      anchors.forEach((b, k) => { q.setFromAxisAngle(up, -b.h); m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, sc); am.setMatrixAt(k, m4); });
-      grp.add(am);
+      inst(springGeo().translate(0, 0.33, 0.23), MAT.bumper, bumpers);                             // z = in afara pistei
+      for (const e of [0.008, 0.452]) { const pGeo = new THREE.CylinderGeometry(0.135, 0.135, 0.02, 16); pGeo.rotateX(Math.PI / 2); pGeo.translate(0, 0.33, e); inst(pGeo, MAT.post, bumpers); }
+      // consola: placa verticala cu contrafisa oblica, prinsa in podea
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0, 0.5); sh.lineTo(0.05, 0.5); sh.lineTo(0.26, 0.02); sh.lineTo(0.26, 0); sh.closePath();
+      const cGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }); cGeo.translate(0, 0, -0.1); cGeo.rotateY(-Math.PI / 2); cGeo.translate(0, 0, 0.465);
+      inst(cGeo, MAT.post, bumpers);
     }
-    if (posts.length) {
-      const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), MAT.post, posts.length);
-      posts.forEach((p, k) => { m4.makeTranslation(p.x, p.y, p.z); pm.setMatrixAt(k, m4); });
-      grp.add(pm);
+    if (hexes.length) {
+      const pr = [[0, 0], [0.285, 0], [0.285, 0.36], [0.235, 0.42], [0, 0.42]].map(p => new THREE.Vector2(...p)), hg = new THREE.LatheGeometry(pr, 6).toNonIndexed(); hg.computeVertexNormals();
+      inst(hg, MAT.hex, hexes);
     }
+    if (posts.length) inst(new THREE.BoxGeometry(0.055, WALL_H + 1.25, 0.055).translate(0, (WALL_H + 1.25) / 2, 0), MAT.post, posts);
   }
   // structura etajului: placa, fata laterala, stalpi
   {
     const qbB = new QB(), qbF = new QB();
-    const E = HW + 0.5, T = 0.55;
+    const E = HW + 0.32, T = 0.5;
     for (let i = 0; i < segs; i++) {
       if (!ELEV(i) && !ELEV(i + 1)) continue;
       qbB.quad(P(i, -E, -T), P(i, E, -T), P(i + 1, E, -T), P(i + 1, -E, -T));
@@ -306,7 +259,7 @@ function buildLane(SS, closed) {
     const lamps = [];
     for (let i = 0; i < n; i += Math.round(5 / DS)) { const s = get(i); if (s.y > 2.5) lamps.push(s); }
     if (lamps.length) {
-      const lg = new THREE.BoxGeometry(1.8, 0.05, 0.16);
+      const lg = new THREE.BoxGeometry(1.5, 0.05, 0.07);
       const lm = new THREE.InstancedMesh(lg, MAT.underLight, lamps.length);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
       lamps.forEach((s, k) => { q.setFromAxisAngle(up, -Math.atan2(s.tz, s.tx) + Math.PI / 2); m4.compose(new THREE.Vector3(s.x, s.y - T - 0.04, s.z), q, one); lm.setMatrixAt(k, m4); });
@@ -371,7 +324,7 @@ for (const d of DECOR) buildLane(d, false);
   scene.add(qb.mesh(new THREE.MeshStandardMaterial({ map: chk, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })));
 
   // pozitii de start: "[" alb + numar
-  const white = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.6 });
+  const white = worn(new THREE.MeshStandardMaterial({ color: 0xc4c4c1, roughness: 0.6 }), { k: 0.7 });
   const lineGeo = new THREE.BoxGeometry(1, 0.01, 1);
   for (let k = 0; k < 16; k++) {
     const { idx, lat } = gridSlot(k);
@@ -386,14 +339,14 @@ for (const d of DECOR) buildLane(d, false);
     mk(1.0, lat, 0.09, 1.3);                       // linia din fata
     mk(0.55, lat + Math.sign(lat) * 0.65, 0.95, 0.09); // latura exterioara
     const num = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
-      new THREE.MeshBasicMaterial({ map: textTex(String(k + 1), { w: 128, h: 128, font: 'bold 90px Arial' }), transparent: true }));
+      new THREE.MeshStandardMaterial({ map: textTex(String(k + 1), { w: 128, h: 128, color: '#c4c4c1', font: 'bold 90px Arial' }), roughness: 0.6, transparent: true }));
     num.rotation.set(-Math.PI / 2, 0, -h - Math.PI / 2);
     num.position.set(s.x + s.tx * 0.4 + s.rx * (lat + Math.sign(lat) * 1.35), s.y + 0.05, s.z + s.tz * 0.4 + s.rz * (lat + Math.sign(lat) * 1.35));
     scene.add(num);
   }
   // text VMAX pictat pe linia dreapta
   const vt = textTex('VMAX', { w: 512, h: 160, color: 'rgba(235,235,235,0.85)', font: 'italic 900 140px Arial Black, Arial' });
-  const vm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), new THREE.MeshBasicMaterial({ map: vt, transparent: true, depthWrite: false }));
+  const vm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), new THREE.MeshStandardMaterial({ map: vt, roughness: 0.6, transparent: true, depthWrite: false }));
   const si = Math.round(LEN * 0.5 / DS) % N; // zona dupa linie
   const at = (idx) => { const s = S[idx]; return s; };
   const s = at(Math.round(7 / DS));
@@ -407,95 +360,16 @@ function gridSlot(k) {
   return { idx: (N - Math.round(back / DS)) % N, lat: k % 2 === 0 ? -1.75 : 1.75 };
 }
 
-// ---------------- hala
-let BOUNDS;
-const LAMPS = [];   // pozitiile lampilor din tavan (pentru lumina coapta in fx.js)
-{
-  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-  for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
-  BOUNDS = { x0, x1, z0, z1 };
-  const hx0 = x0 - 14, hx1 = x1 + 14, hz0 = z0 - 14, hz1 = z1 + 28, HH = 15;
-  const cx = (hx0 + hx1) / 2, cz = (hz0 + hz1) / 2, wx = hx1 - hx0, wz = hz1 - hz0;
-
-  const floorTex = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#2e3033'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 6000; k++) { const v = 40 + Math.random() * 18; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-  });
-  floorTex.repeat.set(wx / 10, wz / 10);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz, Math.ceil(wx / 1.5), Math.ceil(wz / 1.5)), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.0 }));
-  floor.userData.bake = true;
-  floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); scene.add(floor);
-
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c1f23, roughness: 0.85, side: THREE.DoubleSide });
-  const addWall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, HH), wallMat); m.position.set(x, HH / 2, z); m.rotation.y = ry; scene.add(m); };
-  addWall(wx, cx, hz0, 0); addWall(wx, cx, hz1, Math.PI); addWall(wz, hx0, cz, Math.PI / 2); addWall(wz, hx1, cz, -Math.PI / 2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ color: 0x111316, roughness: 1 }));
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, HH, cz); scene.add(ceil);
-
-  // banda LED rosie pe pereti
-  const led = new THREE.MeshBasicMaterial({ color: 0xff1a1a, name: 'hdr:3' });
-  const addLed = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.18), led); m.position.set(x, 3.2, z); m.rotation.y = ry; scene.add(m); };
-  addLed(wx, cx, hz0 + 0.05, 0); addLed(wx, cx, hz1 - 0.05, Math.PI); addLed(wz, hx0 + 0.05, cz, Math.PI / 2); addLed(wz, hx1 - 0.05, cz, -Math.PI / 2);
-
-  // bannere
-  const banner = canvasTex(1024, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#0a0a0a'); gr.addColorStop(0.55, '#1a0000'); gr.addColorStop(1, '#a00000');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,40,40,0.8)'; g.lineWidth = 10;
-    for (let k = 0; k < 8; k++) { g.beginPath(); g.moveTo(w * 0.55 + k * 60, h); g.lineTo(w * 0.7 + k * 60, 0); g.stroke(); }
-    g.font = 'italic 900 130px Arial Black, Arial'; g.textBaseline = 'middle';
-    g.fillStyle = '#e10600'; g.fillText('V', 40, h * 0.42);
-    g.fillStyle = '#fff'; g.fillText('MAX', 140, h * 0.42);
-    g.font = 'bold 34px Arial'; g.fillStyle = '#ddd'; g.fillText('ELECTRIC INDOOR KARTING', 46, h * 0.8);
-  }, false);
-  const bMat = new THREE.MeshBasicMaterial({ map: banner });
-  const addBanner = (x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), bMat); m.position.set(x, 7.5, z); m.rotation.y = ry; scene.add(m); };
-  for (let k = 0; k < 4; k++) addBanner(hx0 + wx * (0.15 + k * 0.23), hz0 + 0.1, 0);
-  for (let k = 0; k < 4; k++) addBanner(hx0 + wx * (0.15 + k * 0.23), hz1 - 0.1, Math.PI);
-  addBanner(hx0 + 0.1, cz, Math.PI / 2); addBanner(hx1 - 0.1, cz, -Math.PI / 2);
-
-  // grinzi si corpuri de iluminat
-  const beamMat = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.6, metalness: 0.4 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'hdr:5' });
-  for (let z = hz0 + 8; z < hz1 - 4; z += 14) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(wx, 0.7, 0.5), beamMat); b.position.set(cx, HH - 1.2, z); scene.add(b);
-    for (let x = hx0 + 10; x < hx1 - 6; x += 15) {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 0.35), lampMat); l.position.set(x, HH - 1.65, z + 2.5); scene.add(l); LAMPS.push([x, HH - 1.65, z + 2.5]);
-    }
-  }
-  // stalpii halei (doar unde nu e pista)
-  const colMat = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.7 });
-  const chkTex = canvasTex(64, 256, (g, w, h) => { const c = w / 4; for (let y = 0; y < h / c; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#eee'; g.fillRect(x * c, y * c, c, c); } }, false);
-  const chkMat = new THREE.MeshBasicMaterial({ map: chkTex });
-  for (let x = hx0 + 12; x < hx1 - 6; x += 22) for (let z = hz0 + 10; z < hz1 - 6; z += 20) {
-    if (nearAnyRoad(x, z, HW + 3)) continue;
-    const c = new THREE.Mesh(new THREE.BoxGeometry(1.1, HH, 1.1), colMat); c.position.set(x, HH / 2, z); scene.add(c);
-    const f = new THREE.Mesh(new THREE.BoxGeometry(1.14, 3, 1.14), chkMat); f.position.set(x, 4.5, z); scene.add(f);
-  }
-
-  // parcarea de karturi (zona cu patrate de langa start)
-  const pz = z1 + 9, px0 = -14;
-  const pmat = new THREE.MeshBasicMaterial({ color: 0xdddddd });
-  const redm = new THREE.MeshBasicMaterial({ color: 0xc00000 });
-  for (let r = 0; r < 3; r++) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(12 * 2.6, 0.01, 0.12), redm); strip.position.set(px0 + 6 * 2.6, 0.02, pz - 1.6 + r * 3.4); scene.add(strip);
-    for (let c = 0; c <= 12; c++) {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.01, 2.9), pmat); l.position.set(px0 + c * 2.6, 0.02, pz + r * 3.4); scene.add(l);
-    }
-  }
-  BOUNDS.park = { px0, pz };
-}
+/*HALL*/
 
 // ---------------- lumini
-const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x1a1a1a, 1.15); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x2a2826, 0.3); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(15, 40, 10); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xffe0e0, 0.35); fill.position.set(-30, 20, -40); scene.add(fill);
 
 // ============================================================ kartul 3D
-const shadowTex = canvasTex(128, 128, (g, w, h) => {
-  const gr = g.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w / 2);
-  gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+const shadowTex = canvasTex(256, 180, (g, w, h) => {               // umbra de contact: forma kartului, moale la margini
+  g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(0,0,0,.95)'; g.fillStyle = '#000';
+  for (const [b, m] of [[34, 40], [16, 34]]) { g.shadowBlur = b; g.shadowOffsetX = 1000; g.beginPath(); g.roundRect(m - 1000, m, w - 2 * m, h - 2 * m, 22); g.fill(); }
 }, false);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
 const KLED_W = new THREE.MeshBasicMaterial({ color: 0xffffff, name: 'hdr:4' });
@@ -729,10 +603,14 @@ const G = {
   state: 'menu', karts: [], humans: [], player: null, time: 0, raceStart: 0, cd: 0, goAt: 0,
   camModes: [0, 0], paused: false, finishOrder: [], resultsAt: 0, touch: false,
 };
-window.__vmax = G;
-G.camera = camera;
+window.__vmax = G; G.S = S; G.camera = camera; G.renderer = renderer;
+G.draw = () => render();
 try { Object.assign(G.opts, JSON.parse(LS.get('vmax.opts2') || '{}')); } catch (e) { /* ignore */ }
-if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3)) G.opts.gfx = matchMedia('(pointer: coarse)').matches ? 1 : 2;
+const gpuName = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return ''; } })();
+if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3) || G.opts.gfxV !== 3) {   // prima pornire cu grafica noua: alegem dupa placa video
+  G.opts.gfxV = 3;
+  G.opts.gfx = matchMedia('(pointer: coarse)').matches ? 1 : /RTX|Radeon (RX|Pro)|RX \d{4}|GTX (1[06]|[2-9])\d0|Arc|Apple M\d/i.test(gpuName) ? 3 : 2;
+}
 if (QS.has('gfx')) G.opts.gfx = clamp(+QS.get('gfx') || 0, 0, 3);
 try { G.camModes = JSON.parse(LS.get('vmax.cams') || '[0,0]'); } catch (e) { /* ignore */ }
 const saveOpts = () => LS.set('vmax.opts2', JSON.stringify(G.opts));
@@ -767,7 +645,7 @@ function startRace() {
   const humanSlots = [m, m + 1].slice(0, nH);
   const freeSlots = [...Array(total).keys()].filter(sl => !humanSlots.includes(sl));
   // AI-ul conduce cu linia si ritmul turului de referinta, doar mai incet: 1 = perfect
-  const pace = [[0.59, 0.64], [0.655, 0.705], [0.74, 0.8]][o.diff], ref = REF_LAPS[clsNow()];
+  const pace = [[0.62, 0.66], [0.69, 0.735], [0.76, 0.81]][o.diff], ref = REF_LAPS[clsNow()];
   const line = physSpread(N, ref.e, -(HW - 0.95), HW - 0.95), pm = physSpread(N, ref.p, 0.5, 1.6);
   const mkProf = b => physProfile(PW, spec, line, b, 1).map((v, i) => Math.min(b ? spec.vboost + 1 : spec.vmax + 1, v * pm[i]));
   const prof = mkProf(false), profB = mkProf(true);

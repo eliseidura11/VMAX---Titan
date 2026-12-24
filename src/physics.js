@@ -14,7 +14,7 @@ const PG = 9.81;
 // Masele si puterile sunt estimari pentru karturi electrice de inchiriat, reglate dupa pragul real de 51 s.
 export const KART_SPECS = {
   rsx2: { name: 'Sodi RSX2', vmax: 60 / 3.6, vboost: 70 / 3.6, boost: 6, main: 0xd40d12, accent: 0xffffff, num: '10',
-    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1750, P: 16500, FmaxB: 2150, PB: 24000, brake: 2600, mu: 2.3 },
+    m: 238, h: 0.27, L: 1.05, wf: 0.42, tf: 1.02, tr: 1.12, Iz: 27, Fmax: 1650, P: 8500, FmaxB: 2150, PB: 20000, brake: 2600, mu: 2.0 },
   lrx: { name: 'Sodi LRX', vmax: 40 / 3.6, vboost: 40 / 3.6, boost: 0, main: 0xd7e400, accent: 0x111111, num: '96',
     m: 178, h: 0.25, L: 0.98, wf: 0.42, tf: 0.95, tr: 1.05, Iz: 18, Fmax: 980, P: 7600, FmaxB: 980, PB: 7600, brake: 1900, mu: 2.15 },
 };

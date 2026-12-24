@@ -17,45 +17,16 @@ const LOOK = { screen: null, sctx: null, sT: 0, line: null, lineKey: '' };
     const a = PW.line[i], b = PW.line[(i + 1) % N], v0 = i * DS / 6, v1 = (i + 1) * DS / 6;
     qb.quad(P(i, a - hw, 0.034), P(i, a + hw, 0.034), P(i + 1, b + hw, 0.034), P(i + 1, b - hw, 0.034), [0, v0, 1, v0, 1, v1, 0, v1]);
   }
-  const m = qb.mesh(new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
+  const m = qb.mesh(new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: 0.75, depthWrite: false, roughness: 0.46, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
   m.renderOrder = 1; scene.add(m);
-}
-
-// ---------------- benzi LED pe muchia parapetului: rosu la parter, alb rece la etaj. Se vede din timp incotro coteste pista
-{
-  const mats = [new THREE.MeshBasicMaterial({ color: 0xff0a06, name: 'hdr:1.7', side: THREE.DoubleSide }), new THREE.MeshBasicMaterial({ color: 0xcfe2ff, name: 'hdr:1.9', side: THREE.DoubleSide })];
-  const qs = [new QB(), new QB()];
-  for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
-    const q = qs[ELEV(i) ? 1 : 0], d = side * (HW + 0.05);
-    q.quad(P(i, d, 0.665), P(i + 1, d, 0.665), P(i + 1, d, 0.71), P(i, d, 0.71));
-  }
-  qs.forEach((q, i) => { if (q.p.length) scene.add(q.mesh(mats[i])); });
-}
-
-// ---------------- sageti de franare pe parapetul exterior, inaintea virajelor stranse
-{
-  const tex = canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#d3150b';
-    for (let k = 0; k < 2; k++) { const x = 34 + k * 112; g.beginPath(); g.moveTo(x, 14); g.lineTo(x + 44, 14); g.lineTo(x + 92, h / 2); g.lineTo(x + 44, h - 14); g.lineTo(x, h - 14); g.lineTo(x + 48, h / 2); g.fill(); }
-  });
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const qb = new QB();
-  for (let i = 0; i < N; i++) {
-    const c = curvSm[i]; if (Math.abs(c) < 0.105) continue;
-    if (i % 5) continue;                                            // un panou la 2,5 m
-    const side = -Math.sign(c), d = side * (HW + 0.045), fw = side > 0 ? [0, 0, 1, 0, 1, 1, 0, 1] : [0, 0, 1, 0, 1, 1, 0, 1];
-    qb.quad(P(i, d, 0.14), P(i + 3, d, 0.14), P(i + 3, d, 0.62), P(i, d, 0.62), fw);
-  }
-  if (qb.p.length) scene.add(qb.mesh(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.18 })));
 }
 
 // ---------------- poarta de la linia de sosire, cu ecran care arata timpul tau in direct
 {
   const s = S[0], h = Math.atan2(s.tz, s.tx), g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = -h; scene.add(g);
-  const steel = new THREE.MeshStandardMaterial({ color: 0x22252a, metalness: 0.7, roughness: 0.35 });
-  const box = (x, y, z, px, py, pz, m = steel) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), m); o.position.set(px, py, pz); o.castShadow = true; g.add(o); return o; };
-  for (const z of [-1, 1]) { box(0.2, 4.4, 0.2, 0, 2.2, z * (HW + 0.62)); box(0.5, 0.1, 0.5, 0, 0.05, z * (HW + 0.62)); }
-  for (const y of [3.35, 4.35]) box(0.12, 0.12, HW * 2 + 1.4, 0, y, 0);
+  const box = (x, y, z, px, py, pz, m = MAT.hex) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), m); o.position.set(px, py, pz); o.castShadow = true; g.add(o); return o; };
+  for (const z of [-1, 1]) { const v = new THREE.Mesh(trussGeo(4.5), MAT.steel); v.rotation.z = Math.PI / 2; v.position.set(0, 0, z * (HW + 0.62)); v.castShadow = true; g.add(v); box(0.55, 0.3, 0.55, 0, 0.15, z * (HW + 0.62)); }
+  { const L = HW * 2 + 1.6, v = new THREE.Mesh(trussGeo(L), MAT.steel); v.rotation.y = -Math.PI / 2; v.position.set(0, 4.5, -L / 2); v.castShadow = true; g.add(v); }
   box(0.16, 0.92, 5.4, 0.02, 3.85, 0, new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.4 }));
   const c = document.createElement('canvas'); c.width = 768; c.height = 128; LOOK.sctx = c.getContext('2d');
   LOOK.screen = new THREE.CanvasTexture(c); LOOK.screen.colorSpace = THREE.SRGBColorSpace;
@@ -111,23 +82,9 @@ function aidUpdate(dt) {
   $('cue').className = AID.cue; setT($('cue'), { brk: 'Frânează', lift: 'Ia piciorul de pe gaz', go: 'Accelerează' }[AID.cue] || '');
 }
 
-// ---------------- conuri de lumina sub lampi (aerul din hala), foarte discrete
-const HAZE = (() => {
-  const tex = canvasTex(64, 256, (g, w, h) => {
-    const im = g.createImageData(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x / w - 0.5) * 2, v = y / h, sp = 0.35 + v * 0.65, a = Math.max(0, 1 - Math.abs(u) / sp) ** 1.5 * (1 - v) ** 1.6; im.data.set([220, 232, 255, a * 255], (y * w + x) * 4); }
-    g.putImageData(im, 0, 0);
-  }, false);
-  const geo = new THREE.PlaneGeometry(9, 11); geo.translate(0, -5.5, 0);
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.075, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), LAMPS.length);
-  const m = new THREE.Matrix4(); LAMPS.forEach((l, i) => { m.makeTranslation(l[0], l[1], l[2]); im.setMatrixAt(i, m); });
-  im.renderOrder = 3; im.frustumCulled = false; scene.add(im); return im;
-})();
-
 function lookUpdate(dt) {
   aidUpdate(dt);
   LOOK.sT -= dt; if (LOOK.sT <= 0) { LOOK.sT = 0.08; screenDraw(); }
-  HAZE.visible = FX.q >= 2;
 }
 
 // ---------------- meniul: kartul ales sta pe linia de start, camera se plimba incet in jurul lui

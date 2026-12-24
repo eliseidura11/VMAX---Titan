@@ -8,8 +8,9 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
 - Fizică (`src/physics.js`): 4 roți, 480 de pași pe secundă, punte spate rigidă, frână doar pe spate, transfer de greutate, aderență mai mare pe linia cauciucată. Timpul se ia exact la trecerea liniei. Masele, puterile și aderența sunt estimări, reglate după pragul de 51 s; se schimbă în `KART_SPECS`.
 - Turul de referință: `node tools/reflap.mjs <cale>/three.module.js adult 600 1 adult.json` (la fel `vmax`, `junior`), apoi `node tools/pack.mjs adult.json vmax.json junior.json`. Refă-l după orice schimbare de fizică: din el ies medaliile, fantoma și ritmul AI-ului.
 - Online 2–10 jucători: unul creează o cameră și primește un cod din 5 cifre, ceilalți intră cu codul (sau cu link-ul de invitație). Doar oameni, fără AI. Gazda e centrul: primește pozițiile tuturor și le trimite mai departe. Legătură directă (WebRTC prin PeerJS) sau, dacă rețeaua o blochează, printr-un releu public MQTT; modul online cere internet, restul jocului merge și offline.
-- Grafică realistă, cu setarea „Grafică” din meniu (Scăzută / Medie / Înaltă / Ultra; pe telefon pornește pe Medie, pe calculator pe Înaltă):
-  - reflexii ale halei (lămpile din tavan, banda LED) pe asfalt, pe karturi și pe căști;
+- Hala e refăcută după pozele de la VMAX Titan: tavan și grinzi negre, tuburi LED suspendate, stâlpi îmbrăcați în carouri, parapete din plastic negru cu arcuri roșii și blocuri hexagonale, schelă de aluminiu la standuri (`src/hall.js`, `src/surfaces.js`). Lumina tuburilor și reflexiile lor se calculează pe fiecare pixel (`src/light.js`).
+- Setarea „Grafică” din meniu: Scăzută / Medie / Înaltă / Ultra. Pe telefon pornește pe Medie; pe calculator pe Ultra dacă placa video e puternică, altfel pe Înaltă:
+  - reflexii ale halei (tuburile LED, bannerele) pe asfalt, pe karturi și pe căști;
   - asfalt cu relief fin, mai lucios pe linia ideală, unde cauciucul l-a lustruit;
   - umbre reale de la lumina din tavan, pentru karturi, parapete și poduri;
   - lămpi și LED-uri care strălucesc (bloom), plus antialiasing;
