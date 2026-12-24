@@ -109,64 +109,67 @@ function kartTextTex(text) {
   }, false));
 }
 
-// volanul: totul in planul y-z (axa coloanei = x); pilotul il vede dinspre -x, dreapta lui = +z
+// volanul: sculptat (tools/driver), in planul y-z (axa coloanei = x); pilotul il vede dinspre -x, dreapta lui = +z
+const DASH = { c: null, t: null, v: '' };                          // ecranul mic de pe volan: viteza si boost-ul, in direct
+function dashDraw(spd, boost, on) {
+  if (!DASH.c) { DASH.c = document.createElement('canvas'); DASH.c.width = 256; DASH.c.height = 128; DASH.t = new THREE.CanvasTexture(DASH.c); DASH.t.colorSpace = THREE.SRGBColorSpace; DASH.t.anisotropy = 8; }
+  const v = spd + '_' + Math.round(boost * 24) + '_' + on; if (v === DASH.v) return; DASH.v = v;
+  const g = DASH.c.getContext('2d'); g.fillStyle = '#05080a'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#eaf6ff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 92px "Saira Condensed", Arial'; g.fillText(String(spd), 128, 56); for (let i = 0; i < 6; i++) { g.fillStyle = '#16303c'; g.fillRect(14 + i * 38.5, 104, 35, 14); const f = Math.max(0, Math.min(1, boost * 6 - i)); g.fillStyle = on ? '#ffffff' : '#6fd6ff'; g.fillRect(14 + i * 38.5, 104, 35 * f, 14); }
+  DASH.t.needsUpdate = true;
+}
 function kartSteeringWheel(parent) {
-  if (!KART_GEO.swPlate) {
-    // conturul placii (z, y) si cele 4 ferestre dintre bratele X-ului
-    const W = 0.152, T = 0.09, B = -0.088, R = 0.035;
-    const sh = new THREE.Shape();
-    sh.moveTo(-W + R, B); sh.lineTo(W - R, B); sh.quadraticCurveTo(W, B, W, B + R); sh.lineTo(W, T - R);
-    sh.quadraticCurveTo(W, T, W - R, T); sh.lineTo(-W + R, T); sh.quadraticCurveTo(-W, T, -W, T - R); sh.lineTo(-W, B + R);
-    sh.quadraticCurveTo(-W, B, -W + R, B);
-    const hole = (...p) => { const h = new THREE.Path(); h.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) h.lineTo(p[i], p[i + 1]); h.closePath(); sh.holes.push(h); };
-    hole(-0.088, 0.074, 0.088, 0.074, 0.024, 0.034, -0.024, 0.034);                       // sus
-    hole(0.088, -0.072, -0.088, -0.072, -0.024, -0.036, 0.024, -0.036);                   // jos
-    for (const s2 of [1, -1]) hole(s2 * 0.128, 0.05, s2 * 0.128, -0.052, s2 * 0.05, -0.018, s2 * 0.05, 0.014); // laterale
-    const pg = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 6 });
-    // UV planar pentru textura de carbon
-    const pos = pg.attributes.position, uv = pg.attributes.uv;
-    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) * 6 + 0.5, pos.getY(i) * 6 + 0.5);
-    pg.translate(0, 0, -0.006); pg.rotateY(Math.PI / 2); pg.computeVertexNormals();
-    KART_GEO.swPlate = pg;
-    // manerele laterale groase (unde tii mainile) si barele de sus/jos, mai subtiri
-    KART_GEO.swGripR = kartTube('swGripR', [[0, 0.07, 0.128], [0, 0.088, 0.148], [0, 0.04, 0.156], [0, -0.03, 0.156], [0, -0.075, 0.146], [0, -0.086, 0.12]], 0.02);
-    KART_GEO.swGripL = kartTube('swGripL', [[0, 0.07, -0.128], [0, 0.088, -0.148], [0, 0.04, -0.156], [0, -0.03, -0.156], [0, -0.075, -0.146], [0, -0.086, -0.12]], 0.02);
-    KART_GEO.swTop = kartTube('swTop', [[0, 0.084, -0.13], [0, 0.092, -0.06], [0, 0.093, 0], [0, 0.092, 0.06], [0, 0.084, 0.13]], 0.012);
-    KART_GEO.swBot = kartTube('swBot', [[0, -0.084, -0.125], [0, -0.09, -0.05], [0, -0.094, 0], [0, -0.09, 0.05], [0, -0.084, 0.125]], 0.012);
-    KART_GEO.bolt = new THREE.CylinderGeometry(0.0095, 0.011, 0.012, 14); KART_GEO.bolt.rotateZ(Math.PI / 2);
-  }
-  if (!KART_TEX.carbon) {
-    KART_TEX.carbon = canvasTex(128, 128, (g, w, h) => {           // tesatura twill de carbon
-      for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) {
-        const on = ((x / 4 + y / 4) % 4) < 2; const v = on ? 34 : 20;
-        g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(x, y, 4, 4);
-        g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x, y, on ? 4 : 1, on ? 1 : 4);
-      }
-    });
-    KART_TEX.swText = canvasTex(256, 48, (g, w, h) => {
-      g.font = 'bold italic 34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = '#f2f2f2'; g.fillText('TEKNEEX', w / 2, h / 2 + 2);
-    }, false);
-    KART_TEX.swLogo = canvasTex(128, 64, (g, w, h) => {
-      g.font = 'italic 900 40px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = '#ff7a1a'; g.fillText('Sodi', w / 2, h / 2 + 2);
-    }, false);
-  }
-  const mats = KART_TEX.swMats ||= {
-    plate: new THREE.MeshStandardMaterial({ map: KART_TEX.carbon, roughness: 0.28, metalness: 0.25 }),
-    grip: new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.88 }),
-    bolt: new THREE.MeshStandardMaterial({ color: 0x8e9196, roughness: 0.36, metalness: 0.9 }),
-    green: new THREE.MeshStandardMaterial({ color: 0x0c7a2c, emissive: 0x10a040, emissiveIntensity: 0.25, roughness: 0.4 }),
-    text: new THREE.MeshBasicMaterial({ map: KART_TEX.swText, transparent: true, depthWrite: false }),
-    logo: new THREE.MeshBasicMaterial({ map: KART_TEX.swLogo, transparent: true, depthWrite: false }),
-  };
+  const l = matchMedia('(pointer: coarse)').matches ? 1 : 0, G0 = drvGeos(), M = drvBase(); dashDraw(0, 1, false);
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
-  add(KART_GEO.swPlate, mats.plate, 0, 0, 0);
-  for (const k of ['swGripR', 'swGripL', 'swTop', 'swBot']) add(KART_GEO[k], mats.grip, 0, 0, 0);
-  for (const [y, z] of [[0.02, 0], [-0.013, -0.02], [-0.013, 0.02], [0.048, -0.1], [0.012, 0.118]]) add(KART_GEO.bolt, mats.bolt, -0.012, y, z);
-  add(KART_GEO.bolt, mats.green, -0.014, 0.068, -0.122).scale.set(1.2, 1.25, 1.25);
-  const t = add(new THREE.PlaneGeometry(0.075, 0.014), mats.text, -0.0105, -0.005, 0.086); t.rotation.set(0, -Math.PI / 2, 0.32);
-  const l = add(new THREE.PlaneGeometry(0.036, 0.018), mats.logo, -0.0105, 0.034, 0.058); l.rotation.set(0, -Math.PI / 2, 0.5);
+  add(G0.grip[l], M.grip, 0, 0, 0); add(G0.plate[l], M.plate, 0, 0, 0);
+  const mats = KART_TEX.swMats ||= {
+    bolt: new THREE.MeshStandardMaterial({ color: 0x9a9da2, roughness: 0.32, metalness: 0.95 }), hole: new THREE.MeshStandardMaterial({ color: 0x060607, roughness: 0.8 }),
+    green: new THREE.MeshPhysicalMaterial({ color: 0x0a6e27, emissive: 0x10a040, emissiveIntensity: 0.18, roughness: 0.35, clearcoat: 0.6 }), red: new THREE.MeshPhysicalMaterial({ color: 0x8e0c08, roughness: 0.35, clearcoat: 0.6 }),
+    dash: new THREE.MeshBasicMaterial({ map: DASH.t }),
+  };
+  if (!KART_GEO.bolt) {
+    KART_GEO.bolt = new THREE.CylinderGeometry(0.0046, 0.0052, 0.005, 18).rotateZ(Math.PI / 2); KART_GEO.hex = new THREE.CylinderGeometry(0.0023, 0.0023, 0.0052, 6).rotateZ(Math.PI / 2);
+    KART_GEO.btn = new THREE.LatheGeometry([[0, -0.006], [0.0098, -0.006], [0.0098, 0], [0.0086, 0.0012], [0.0072, 0.0012], [0.0072, 0.0046], [0.006, 0.006], [0, 0.0066]].map(p => new THREE.Vector2(...p)), 24).rotateZ(Math.PI / 2);
+  }
+  const bolts = []; for (const [y, z] of [[0.0595, 0.079], [0.0595, -0.079], [-0.056, 0.079], [-0.056, -0.079]]) bolts.push([y, z]);
+  for (const [y, z] of bolts) { add(KART_GEO.bolt, mats.bolt, -0.0055, y, z); add(KART_GEO.hex, mats.hole, -0.0058, y, z); }
+  add(KART_GEO.btn, mats.green, -0.0042, 0.0375, -0.052).scale.setScalar(0.9); add(KART_GEO.btn, mats.red, -0.0042, 0.0375, 0.052).scale.setScalar(0.9);
+  add(new THREE.PlaneGeometry(0.069, 0.0345), mats.dash, -0.0212, 0.004, 0).rotation.y = -Math.PI / 2;
+}
+
+// ---------------- roata: anvelopa slick cu flanc marcat, janta turnata de 5 inci, butuc cu piulita
+function kartWheelGeo(front) {
+  const key = 'whl' + front; if (KART_GEO[key]) return KART_GEO[key];
+  const r = front ? 0.1447 : 0.1514, w = front ? 0.132 : 0.178, h = w / 2, ri = 0.066, seg = matchMedia('(pointer: coarse)').matches ? 32 : 72, half = [[ri, h * 0.80], [ri + 0.004, h * 0.90], [ri + 0.010, h * 0.955], [ri + 0.024, h * 0.995], [ri + 0.040, h], [r - 0.027, h * 0.985], [r - 0.016, h * 0.95], [r - 0.0075, h * 0.885], [r - 0.0025, h * 0.80], [r - 0.0006, h * 0.68], [r, h * 0.3], [r, 0]];
+  const pts = [...half.map(([a, b]) => [a, -b]), ...half.slice(0, -1).reverse()], L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const tire = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), seg), uv = tire.attributes.uv; for (let i = 0; i <= seg; i++) for (let j = 0; j < pts.length; j++) uv.setXY(i * pts.length + j, i / seg, L[j] / L[L.length - 1]);
+  tire.rotateX(Math.PI / 2);
+  const M = [], lathe = (p, s = seg) => M.push(new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), s));
+  for (const sd of [1, -1]) {                                        // butoiul jantei: buza rulata, treapta, fund
+    const q = [[0.0675, h * 0.80], [0.0700, h * 0.865], [0.0685, h * 0.885], [0.0655, h * 0.87], [0.0630, h * 0.80], [0.0600, h * 0.55], [0.0560, h * 0.30], [0.0545, h * 0.12]].map(([a, b]) => [a, b * sd]); lathe(sd > 0 ? q : q.reverse());
+  }
+  const disc = new THREE.Shape(); disc.absarc(0, 0, 0.0555, 0, Math.PI * 2);                                                                             // discul cu 6 decupaje
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, p = new THREE.Path(), R1 = 0.030, R2 = 0.0475, d1 = 0.27, d2 = 0.36; p.moveTo(Math.cos(a - d1) * R1, Math.sin(a - d1) * R1); p.absarc(0, 0, R1, a - d1, a + d1, false); p.lineTo(Math.cos(a + d2) * R2, Math.sin(a + d2) * R2); p.absarc(0, 0, R2, a + d2, a - d2, true); disc.holes.push(p); }
+  const dg = new THREE.ExtrudeGeometry(disc, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.0018, bevelSize: 0.0016, bevelSegments: 2, curveSegments: 18 }); dg.translate(0, 0, h * 0.18); dg.rotateX(-Math.PI / 2);
+  const dg2 = dg.clone(); dg2.rotateX(Math.PI); M.push(dg, dg2);
+  M.push(new THREE.CylinderGeometry(0.0235, 0.0235, w * 0.60, 28), new THREE.CylinderGeometry(0.0125, 0.0125, w * 0.78, 6), new THREE.CylinderGeometry(0.0075, 0.0075, w * 0.88, 16));
+  for (let k = 0; k < 3; k++) for (const sd of [1, -1]) { const a = k * Math.PI * 2 / 3 + 0.52; M.push(new THREE.CylinderGeometry(0.0052, 0.0052, 0.007, 6).translate(Math.cos(a) * 0.0185, sd * w * 0.305, Math.sin(a) * 0.0185)); }
+  M.push(new THREE.CylinderGeometry(0.0028, 0.0028, 0.016, 10).rotateX(0.5).translate(0, h * 0.62, 0.052));
+  const rim = mergeGeo(M); rim.rotateX(Math.PI / 2);
+  return (KART_GEO[key] = { tire, rim });
+}
+function kartWheelMats() {
+  if (KART_TEX.whl) return KART_TEX.whl;
+  // de-a curmezisul: flanc, umar, banda de rulare lustruita, umar, flanc
+  const map = canvasTex(2048, 512, (g, w, h) => {
+    g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, 0, h); for (const [p, c] of [[0, '#565656'], [0.2, '#6a6a6a'], [0.27, '#8a8a88'], [0.33, '#a9a8a4'], [0.5, '#9b9a96'], [0.67, '#a9a8a4'], [0.73, '#8a8a88'], [0.8, '#6a6a6a'], [1, '#565656']]) gr.addColorStop(p, c); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${Math.random() < 0.6 ? '20,20,20' : '190,186,178'},${Math.random() * 0.16})`; g.fillRect(Math.random() * w, h * (0.27 + Math.random() * 0.46), 20 + Math.random() * 260, 1 + Math.random() * 2.5); }   // granulatie in directia de mers
+    g.textBaseline = 'middle'; g.textAlign = 'center';
+    for (const sd of [0, 1]) for (let k = 0; k < 3; k++) { g.save(); g.translate(w * (k + 0.5) / 3, h * (sd ? 0.872 : 0.128)); if (sd) g.scale(1, 1); else g.rotate(Math.PI); g.scale(-1, 1); g.fillStyle = '#d9d6cc'; g.font = 'italic 900 62px "Arial Black", Arial'; g.fillText('VMAX', -120, 2); g.fillStyle = '#a5a39c'; g.font = '700 25px Arial'; g.fillText('SLICK  10x4.50-5', 116, 2); g.restore(); }
+    for (const y of [0.055, 0.2, 0.8, 0.945]) { g.fillStyle = 'rgba(20,20,20,.55)'; g.fillRect(0, h * y, w, 3); g.fillStyle = 'rgba(200,200,200,.25)'; g.fillRect(0, h * y + 3, w, 2); }
+  });
+  map.wrapS = THREE.RepeatWrapping;
+  return (KART_TEX.whl = { tire: photo(new THREE.MeshStandardMaterial({ map, color: 0x2a2a2b, roughness: 0.88 }), { t: 'rubber', s: 3.2, k: 0.7, n: 1, r: 0.08, obj: true }), rim: photo(new THREE.MeshStandardMaterial({ color: 0x9a9da1, metalness: 0.92, roughness: 0.36 }), { t: 'steel', s: 5, k: 0.35, n: 0.6, r: 0.25, obj: true }) });
 }
 
 function makeKart(main, accent, num, helmetColor, suit = 0x1a1a1c) {
@@ -243,7 +246,7 @@ function makeKart(main, accent, num, helmetColor, suit = 0x1a1a1c) {
   // pilotul (src/driver.js)
   const drv = makeDriver(suit, helmetColor), driver = drv.group, head = drv.head, torso = new THREE.Group(); kg.add(driver);
   // roti: fata Ø262 x 130, spate Ø291 x 200 (ascunse in mare parte de bara)
-  const rubber = photo(M(0x161617, { roughness: 0.82 }), { t: 'asphalt', s: 3, k: 0.7, b: 0.0008, r: 0.1, obj: true }), alloy = M(0x8d9096, { metalness: 0.85, roughness: 0.3 });
+  const rubber = photo(M(0x161617, { roughness: 0.82 }), { t: 'rubber', s: 3, k: 0.7, r: 0.1, obj: true }), alloy = M(0x8d9096, { metalness: 0.85, roughness: 0.3 });
   const wheel = (r, w) => {
     const piv = new THREE.Group(); const spin = new THREE.Group(); piv.add(spin);
     spin.add(new THREE.Mesh(kartTire(r, w), rubber));
@@ -331,7 +334,25 @@ function rsx2Material(main, num, ghost) {
         diffuseColor.rgb = mix(diffuseColor.rgb, uMain * clamp(diffuseColor.r / 0.73, 0.0, 1.3), red); diffuseColor.rgb *= 0.72;
       }`);
   });
-  photo(m, { t: 'grime', s: 1.7, k: 1, b: 0.00025, r: -0.9, obj: true });
+  patchMat(m, 'rsxmat', sh => {
+    sh.uniforms.uGr = PHOTO.grime; sh.uniforms.uWl = PHOTO.wall; sh.uniforms.uSt = PHOTO.steel;
+    sh.vertexShader = GL_OBJ_V[0] + sh.vertexShader.replace('#include <begin_vertex>', GL_OBJ_V[1]);
+    sh.fragmentShader = 'varying vec3 vObjP, vObjN; varying mat3 vN3; uniform sampler2D uGr, uWl, uSt; vec3 gPg; float gBody, gPlas, gDirt;\n' + sh.fragmentShader
+      .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + GL_PHOTO)
+      .replace('#include <normalmap_pars_fragment>', '#include <normalmap_pars_fragment>')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      { vec3 pn = normalize(vObjN); float lum = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), sw = step(vMapUv.y, 0.4995), blk = 1.0 - smoothstep(0.03, 0.06, lum), met = texture2D(metalnessMap, vMapUv).b;
+        gPlas = sw * blk * (1.0 - step(0.5, met)); gBody = 1.0 - sw;
+        vec4 D = P4(uGr, vObjP * 1.9, pn), Wl = P4(uWl, vObjP * vec3(1.5, 1.9, 1.5), pn), Mt = P4(uSt, vObjP * 3.0, pn); gDirt = clamp(1.0 - D.x, 0.0, 1.0);
+        float low = 1.0 - smoothstep(0.05, 0.34, vObjP.y);                                                      // praf si urme de lovituri jos, unde ating parapetele
+        vec3 cP = vec3(0.0125) * mix(1.0, Wl.x, 0.9) + vec3(0.010, 0.0095, 0.009) * low;                          // plastic negru mat
+        vec3 cB = diffuseColor.rgb * mix(1.0, clamp(D.x, 0.25, 1.05), 0.85) + vec3(0.006) * low * Wl.x; vec3 cM = diffuseColor.rgb * mix(1.0, Mt.x, 0.35);
+        diffuseColor.rgb = mix(mix(cB, cM, step(0.5, met)), cP, gPlas);
+        gPg = mix(mix(D.yzw * 0.05, Mt.yzw * 0.18, step(0.5, met)), Wl.yzw * 0.24, gPlas);
+        roughnessFactor = mix(mix(0.27 + gDirt * 0.75 + low * 0.12, clamp(roughnessFactor + (Mt.x - 1.0) * 0.2, 0.2, 1.0), step(0.5, met)), 0.58 + (Wl.x - 1.0) * 0.16, gPlas); roughnessFactor = clamp(roughnessFactor, 0.16, 1.0); }`)
+      .replace('#include <normal_fragment_maps>', 'normal = bumpG(normal, vN3 * gPg);');
+  });
+  for (const k of ['map', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) { m[k].anisotropy = MAX_ANISO; }
   m.emissiveIntensity = 2.2;
   if (ghost) { m.transparent = true; m.opacity = 0.32; m.depthWrite = false; }
   return m;
@@ -345,11 +366,12 @@ function rsx2Attach(vis) {
   const mesh = (geo, parent) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; };
   mesh(P.Root.geo, model).position.copy(P.Root.pos);
   const wheels = [];
+  const WM = kartWheelMats();
   for (const n of ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) {
     if (!P[n]) continue;
-    const piv = new THREE.Group(), spin = new THREE.Group(); piv.position.copy(P[n].pos); piv.add(spin); model.add(piv);
-    mesh(P[n].geo, spin);
-    wheels.push({ piv, spin, front: n[6] === 'F' ? 1 : 0 });
+    const front = n[6] === 'F' ? 1 : 0, piv = new THREE.Group(), spin = new THREE.Group(), W = kartWheelGeo(front); piv.position.copy(P[n].pos); piv.add(spin); model.add(piv);
+    for (const [geo, mt] of [[W.tire, WM.tire], [W.rim, WM.rim]]) { let q = mt; if (vis.ghost) { q = mt.clone(); q.transparent = true; q.opacity = 0.32; q.depthWrite = false; } const o = new THREE.Mesh(geo, q); o.castShadow = true; spin.add(o); }
+    wheels.push({ piv, spin, front });
   }
   // volanul Tekneex (ca in poza), pe coloana de directie a modelului; se roteste in jurul ei
   const steerG = new THREE.Group(); steerG.position.copy(P.Steering.pos); steerG.quaternion.setFromUnitVectors(_kX, P.axis); model.add(steerG);

@@ -25,7 +25,12 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
 - `src/` – codul sursă. Pentru rebuild: `node build.mjs <cale>/node_modules/three/build/three.module.min.js <cale>/node_modules/peerjs/dist/peerjs.min.js`. Folosește three.js 0.170 și PeerJS 1.5; în același `node_modules` trebuie să fie și `esbuild`, `@fontsource/saira`, `@fontsource/saira-condensed`, care împachetează post-procesarea din `three/examples`.
 - `unreal/` – pista exportată pentru Unreal Engine 5 (`VMAX_Pista.glb`, linia de centru) și pașii de import în `unreal/CITESTE-MA.md`.
 
+### Interfața și ghidajul
+- HUD-ul (`src/hud.js`, stilurile în `src/index.template.html`) se măsoară în `--u`, o unitate care crește cu ecranul. Sus: timpul, sectoarele și bara de diferență (capătul barei = o secundă). Dreapta jos: viteza, pedalele și boost-ul, o celulă = o secundă.
+- Linia ajutătoare (`aidPlan` în `src/look.js`) calculează din viteza ta de acum și din boost-ul rămas: verde = accelerează, albastru = boost, galben = ridică piciorul, roșu = frânează. Zonele de boost vin din turul de referință și apar și pe hartă.
+
 ### Texturi foto și pilot
+- Relieful texturilor se calculează la pornire din poze (`src/photo.js`), ca pante pe pixel de textură, deci rămâne neted și de aproape.
 - `assets/tex/*.jpg`: texturi fotografice (generate), incluse în `index.html` de `build.mjs`; se aplică din `src/photo.js` și `src/surfaces.js`.
 - Asfaltul oglindește scena (`fxMirror` în `src/fx.js`), doar pe Înaltă și Ultra.
 - Pilotul e sculptat în `tools/driver` (`sculpt.c` + `mesh.py`), iar rezultatul e în `src/driverdata.js`; scheletul brațelor e în `src/driver.js`.

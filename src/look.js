@@ -44,8 +44,11 @@ function screenDraw() {
 }
 
 // ---------------- linia ajutatoare: sageti pe asfalt, calculate pentru viteza TA de acum, plus un cuvant pe ecran
-// verde = accelerezi, galben = ridici piciorul de pe gaz, rosu = franezi
-const AID = { step: 3, n: 26, cue: '', cueT: 0 };
+// verde = accelerezi, albastru = aici merita boost-ul, galben = ridici piciorul de pe gaz, rosu = franezi
+const AID = { step: 3, n: 30, cue: '', cueT: 0 }, AID_COL = { go: [0.1, 0.9, 0.42], boost: [0.16, 0.72, 1], lift: [1, 0.7, 0.05], brk: [1, 0.1, 0.06] };
+// zonele de boost din turul de referinta: [metrul de start, lungimea]
+const boostZones = () => (vmaxMode() ? [[0, LEN]] : (REF_LAPS[clsNow()].b || []));
+const inBoostZone = s => boostZones().some(([a, l]) => { const d = (s - a + LEN) % LEN; return d < l; });
 function lineAid() {
   const on = !!G.opts.line && G.player && !split();
   if (on && !LOOK.line) {
@@ -55,32 +58,47 @@ function lineAid() {
     LOOK.line = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, side: THREE.DoubleSide }));
     LOOK.line.frustumCulled = false; LOOK.line.renderOrder = 2; scene.add(LOOK.line);
   }
-  if (on && LOOK.lineKey !== clsNow()) { LOOK.lineKey = clsNow(); AID.prof = physProfile(PW, G.player.spec, PW.line, vmaxMode(), 0.84); }
+  // profilul e limitat doar de aderenta si de viteza maxima CU boost; pe drept nu cere niciodata frana doar pentru ca esti pe boost
+  if (on && LOOK.lineKey !== clsNow()) { LOOK.lineKey = clsNow(); AID.prof = physProfile(PW, G.player.spec, PW.line, !!G.player.spec.boost, 1.0, 60); }      // doar limita virajelor; franarea o socotim mai jos, din viteza ta
   if (LOOK.line) LOOK.line.visible = !!on;
   if (!on) $('cue').className = 'hide';
+}
+// ce ai de facut in fiecare punct din fata; merge si fara desen, ca sa poata fi testat
+function aidPlan(k) {
+  const prof = AID.prof, sp = k.spec, st = AID.step * DS, BR = 6.8, vm = vmaxMode(), out = [];
+  // cat de tare ar trebui sa incetinesti din punctul i, la viteza v, ca sa prinzi toate virajele din fata
+  const need = (i, v) => { let m = 0; for (let o = 2; o < Math.ceil(42 / DS); o += 3) { const p = prof[(i + o) % N], q = v - 0.8; if (p < q) m = Math.max(m, (q * q - p * p) / (2 * Math.max(3, o * DS))); } return m; };
+  // kartul franeaza cu ~7 m/s2: rosu cand mai ai doar rezerva mica pana acolo, galben chiar inainte
+  const kind = a => (a > 5.6 ? 'brk' : a > 4.3 ? 'lift' : 'go');
+  let v = Math.max(3, k.vF || 0), left = vm ? 99 : k.boost || 0; const i0 = Math.ceil((k.idx + Math.round((1.6 + v * 0.1) / DS)) / AID.step) * AID.step;
+  const now = need(k.idx + Math.round(v * 0.12 / DS), v), can = sp.boost && left > 0.05 && k.lap >= 0;
+  let cue = kind(now); if (cue === 'go' && can && !k.boosting && inBoostZone(S[k.idx].s)) cue = 'boost';
+  for (let q = 0; q < AID.n; q++) {
+    const i = (i0 + q * AID.step) % N; let c = kind(need(i, v)); const b = c === 'go' && sp.boost && left > 0.05 && k.lap >= 0 && (inBoostZone(S[i].s) || (k.boosting && q < 3));
+    if (b) { c = 'boost'; left -= vm ? 0 : st / v; }
+    // viteza cu care vei ajunge in punctul urmator: aceleasi forte ca in fizica, cu sau fara boost
+    const F = Math.min(b ? sp.FmaxB : sp.Fmax, (b ? sp.PB : sp.P) / v) / sp.m - 0.35, top = b ? sp.vboost : sp.vmax, a = c === 'brk' ? -BR : c === 'lift' ? -1.4 : v < top ? F : -0.9;
+    v = Math.sqrt(Math.max(9, v * v + 2 * a * st)); if (a > 0) v = Math.min(v, top); out.push([i, c, v]);
+  }
+  return { cue, out };
 }
 function aidUpdate(dt) {
   if (!LOOK.line || !LOOK.line.visible) return;
   const k = G.player, live = G.state === 'race' && k && !k.finished && !G.paused; LOOK.line.visible = true;
   if (!live) { $('cue').className = 'hide'; return; }
-  const pa = LOOK.line.geometry.attributes.position, ca = LOOK.line.geometry.attributes.color, prof = AID.prof, BR = 5.2;
-  // cat de tare ar trebui sa incetinesti din punctul i, la viteza v, ca sa prinzi toate virajele din fata
-  const need = (i, v) => { let m = 0; for (let o = 2; o < 72; o += 3) { const p = prof[(i + o) % N]; const q = v - 0.7; if (p < q) m = Math.max(m, (q * q - p * p) / (2 * Math.max(3, o * DS))); } return m; };
-  let v = Math.max(3, k.vF || 0); const i0 = Math.ceil((k.idx + Math.round((1.6 + v * 0.1) / DS)) / AID.step) * AID.step; let now = need(k.idx + Math.round(v * 0.12 / DS), v);
-  for (let q = 0; q < AID.n; q++) {
-    const i = (i0 + q * AID.step) % N, a = need(i, v), c = a > 3.4 ? [1, 0.1, 0.06] : a > 1.1 ? [1, 0.7, 0.05] : [0.1, 0.9, 0.42];
-    v = Math.sqrt(Math.max(9, v * v + 2 * (a > 3.4 ? -BR : a > 1.1 ? -1.4 : v < k.spec.vmax ? 2.6 : 0) * AID.step * DS));
-    const d = PW.line[i], w = 0.3, f = 1.1, al = 0.85 * Math.min(1, (AID.n - q) / 7);
+  const pa = LOOK.line.geometry.attributes.position, ca = LOOK.line.geometry.attributes.color, { cue, out } = aidPlan(k);
+  out.forEach(([i, kind], q) => {
+    const c = AID_COL[kind], d = PW.line[i], w = 0.27, f = 1.0, al = 0.8 * Math.min(1, (AID.n - q) / 9);
     // sageata: doua brate care se unesc in fata
     const A = P(i, d - w, 0.055), B = P((i + 1) % N, d, 0.055), C = P(i, d + w, 0.055), s = S[i], bk = p => [p[0] - s.tx * f * 0.35, p[1] - s.slope * f * 0.35, p[2] - s.tz * f * 0.35];
     const tri = [A, B, bk(B), A, bk(B), bk(A), C, bk(B), B, C, bk(C), bk(B)];
     tri.forEach((p, j) => { pa.setXYZ(q * 12 + j, p[0], p[1], p[2]); ca.setXYZW(q * 12 + j, c[0], c[1], c[2], al); });
-  }
+  });
   pa.needsUpdate = ca.needsUpdate = true;
-  const cue = now > 3.4 ? 'brk' : now > 1.1 ? 'lift' : 'go';
   if (cue !== AID.cue) { AID.cueT += dt; if (AID.cueT > (cue === 'brk' ? 0.03 : 0.12)) { AID.cue = cue; AID.cueT = 0; } } else AID.cueT = 0;
-  $('cue').className = AID.cue; setT($('cue'), { brk: 'Frânează', lift: 'Ia piciorul de pe gaz', go: 'Accelerează' }[AID.cue] || '');
+  $('cue').className = AID.cue; setT($('cue'), { brk: 'Frânează', lift: 'Ia piciorul de pe gaz', go: 'Accelerează', boost: 'Boost' }[AID.cue] || '');
 }
+G.aidPlan = aidPlan;
 
 function lookUpdate(dt) {
   aidUpdate(dt);
@@ -101,9 +119,9 @@ function heroClear() { if (HERO.k) { scene.remove(HERO.k.group); rsx2Forget(HERO
 function menuCamera(dt) {
   heroSync(); HERO.a += dt * 0.07;
   const p = HERO.k.group.position, w = innerWidth, h = innerHeight, base = -HERO.k.group.rotation.y, wide = w > 860;
-  const a = base + 0.75 + Math.sin(HERO.a) * 0.5, r = wide ? 3.5 : 4.4;
+  const a = base + 0.75 + Math.sin(HERO.a) * 0.5, r = wide ? 3.75 : 4.4;
   camera.position.set(p.x + Math.cos(a) * r, p.y + 0.95 + Math.sin(HERO.a * 0.7) * 0.22, p.z + Math.sin(a) * r);
   camera.aspect = w / h; camera.fov = portraitFov(38, camera.aspect);
-  if (wide) camera.setViewOffset(w, h, -Math.min(430, w * 0.36) / 2 - 10, h * 0.09, w, h); else camera.setViewOffset(w, h, 0, h * 0.24, w, h);
+  if (wide) camera.setViewOffset(w, h, -Math.min(430, w * 0.36) / 2 + 14, h * 0.13, w, h); else camera.setViewOffset(w, h, 0, h * 0.24, w, h);
   camera.updateProjectionMatrix(); camera.lookAt(p.x, p.y + 0.5, p.z);
 }

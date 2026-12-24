@@ -3,9 +3,9 @@
 // recordurile se tin separat pe caracterul kartului, ca timpii sa fie comparabili
 const fkey = c => c + (G.opts.feel === 'agil' ? '' : '.' + G.opts.feel);
 const CLS = {
-  junior: { kart: 'lrx', boost: 'normal', name: 'Junior', kmh: 40, info: 'Sodi LRX, fără boost' },
-  adult: { kart: 'rsx2', boost: 'normal', name: 'Adult', kmh: 60, info: 'Sodi RSX2, 6 s de boost pe tur' },
-  vmax: { kart: 'rsx2', boost: 'vmax', name: 'VMAX', kmh: 70, info: 'Sodi RSX2, boost permanent' },
+  junior: { kart: 'lrx', boost: 'normal', name: 'Junior', kmh: 40, info: 'Sodi LRX, fără boost', spec: 'Până la 40 km/h' },
+  adult: { kart: 'rsx2', boost: 'normal', name: 'Adult', kmh: 60, info: 'Sodi RSX2, 6 s de boost pe tur', spec: 'Până la 60 km/h, 70 cu boost' },
+  vmax: { kart: 'rsx2', boost: 'vmax', name: 'VMAX', kmh: 70, info: 'Sodi RSX2, boost permanent', spec: 'Până la 70 km/h, boost fără limită' },
 };
 const clsNow = () => (G.opts.kart === 'lrx' ? 'junior' : vmaxMode() ? 'vmax' : 'adult');
 const UNLOCK_T = 51;                     // pragul real de la VMAX Titan pentru sesiunile VMAX
@@ -155,7 +155,7 @@ function lapDone(k, lt) {
   TA.split = { t: lt, d: cmp ? lt - cmp.t : null, sec: 'TUR', pb: lt < old }; TA.splitT = 3.2;
   const newMedal = m && (!mOld || MEDALS.findIndex(x => x[0] === m.id) < MEDALS.findIndex(x => x[0] === mOld.id));
   if (c === 'adult' && lt < UNLOCK_T) LS.set('vmax.open', '1');
-  if (c === 'adult' && !was && lt < UNLOCK_T) flash('AI DEBLOCAT CLASA VMAX', 'Tur sub 51 de secunde, ca în realitate', 4);
+  if (c === 'adult' && !was && lt < UNLOCK_T) flash('Ai deblocat clasa VMAX', 'Tur sub 51 de secunde, ca în realitate', 4);
   else if (newMedal) flash('Medalia ' + m.name, t2(lt), 3);
     if (lt < old) { beep(1200, 0.12, 0.2); setTimeout(() => beep(1500, 0.2, 0.2), 130); }
   loadGhost(); TA.bars = [];
@@ -221,7 +221,7 @@ function renderBoard() {
   $('targets').innerHTML = rows.map(m => `<li class="${m.id}${m.k && mine <= m.t ? ' got' : ''}"><i></i><span>${m.name}</span><b class="mono">${t2(m.t)}</b></li>`).join('');
   $('topBody').innerHTML = top.length ? `<ol class="top">${top.map((r, i) => { const m = medalFor(c, r.t); return `<li><em>${i + 1}</em><i class="md ${m ? m.id : ''}"></i><b class="mono">${t2(r.t)}</b><span class="mono">${r.s ? r.s.map(v => v.toFixed(2)).join('  ') : ''}</span><small>${new Date(r.d).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</small></li>`; }).join('')}</ol>` : '<p class="note">Niciun tur încă la clasa asta. Primul tur complet apare aici.</p>';
   $('topIdeal').textContent = isFinite(ideal) && isFinite(mine) && mine - ideal > 0.005 ? `Turul tău ideal, din cele mai bune sectoare: ${t2(ideal)}. Mai ai ${Math.max(0, mine - ideal).toFixed(2)} s de câștigat.` : '';
-  $('btnChallenge').classList.toggle('hide', !jget(ghostKey(c), null));
+  $('chalBox').classList.toggle('hide', !jget(ghostKey(c), null));
   $('topCls').textContent = CLS[c].name;
 }
 $('btnChallenge').onclick = async () => {

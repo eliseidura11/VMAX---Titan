@@ -59,21 +59,21 @@ function worn(mat, o = {}) {                                        // o.k = cat
 // podeaua: fotografia asfaltului in coordonatele halei (doua scari rotite, ca sa nu se vada repetitia) + oglindirea reala a scenei
 const MIRROR = { uMirT: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirOn: { value: 0 }, uMirPx: { value: new THREE.Vector2(1, 1) } };
 function ground(mat, o = {}) {
-  const { kind = 0, bump = 0.0006 } = o, avg = glf(PHOTO.asphalt.value.userData.avg);
+  const { kind = 0, bump = 1 } = o;
   return patchMat(mat, 'ground' + kind + '_' + bump, sh => {
-    Object.assign(sh.uniforms, MIRROR, { uAsf: PHOTO.asphalt, uRed: PHOTO.red, uWht: PHOTO.white });
-    sh.fragmentShader = `uniform sampler2D uAsf, uRed, uWht, uMirT; uniform mat4 uMirM; uniform float uMirOn; uniform vec2 uMirPx; float gH;\n` + sh.fragmentShader
-      .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + GL_BUMP)
+    Object.assign(sh.uniforms, MIRROR, { uAsf: PHOTO.asphalt, uRed: PHOTO_RGB.red, uWht: PHOTO_RGB.white, uRedP: PHOTO.red, uWhtP: PHOTO.white });
+    sh.fragmentShader = `uniform sampler2D uAsf, uRed, uWht, uRedP, uWhtP, uMirT; uniform mat4 uMirM; uniform float uMirOn; uniform vec2 uMirPx; vec3 gGr;\n` + sh.fragmentShader
+      .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + GL_PHOTO)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       { vec2 q = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz; mat2 R = mat2(0.819, 0.574, -0.574, 0.819);
-        float a = texture2D(uAsf, q * 0.62).r / ${avg}, b = texture2D(uAsf, R * q * 0.41 + 0.4).r / ${avg}, m = smoothstep(0.35, 0.65, texture2D(uNoi, q * 0.11).r), h = mix(a, b, m);
-        gH = h;
+        vec4 A = P2(uAsf, q * 0.62), B = P2(uAsf, R * q * 0.41 + 0.4), F = P2(uAsf, R * q * 2.3); float m = smoothstep(0.35, 0.65, texture2D(uNoi, q * 0.11).r), h = mix(A.x, B.x, m) * mix(1.0, F.x, 0.35);
+        vec2 gb = vec2(B.y, B.w) * R, gf = vec2(F.y, F.w) * R; gGr = (mix(vec3(A.y, 0.0, A.w), vec3(gb.x, 0.0, gb.y), m) + vec3(gf.x, 0.0, gf.y) * 0.6) * ${glf(RELIEF.asphalt * 0.42 * bump)};
         ${kind === 0 ? `diffuseColor.rgb *= clamp(h, 0.2, 4.0); roughnessFactor = clamp(roughnessFactor + (h - 1.0) * 0.04, 0.25, 1.0);`
     : `vec3 base = diffuseColor.rgb; float red = step(base.g * 3.0, base.r);                 // bordurile: vopsea adevarata, tocita, prin care se vede asfaltul
         vec3 pr = texture2D(uRed, vMapUv * vec2(1.7, 1.35)).rgb * vec3(0.66, 0.5, 0.5), pw = vec3(texture2D(uWht, vMapUv * vec2(2.1, 1.35) + 0.2).r) * vec3(0.62, 0.61, 0.585);
-        diffuseColor.rgb = mix(pw, pr, red) * mix(1.0, clamp(h, 0.4, 1.5), 0.45) * clamp(1.0 + gWear * 0.5, 0.5, 1.25); gH = dot(diffuseColor.rgb, vec3(1.2)) * 0.8 + h * 0.35; roughnessFactor = clamp(0.5 + (1.0 - h) * 0.12 + gWear * 0.12, 0.3, 1.0);`} }`)
+        diffuseColor.rgb = mix(pw, pr, red) * mix(1.0, clamp(h, 0.4, 1.5), 0.45) * clamp(1.0 + gWear * 0.5, 0.5, 1.25); vec4 G1 = P2(uRedP, vMapUv * vec2(1.7, 1.35)), G2 = P2(uWhtP, vMapUv * vec2(2.1, 1.35) + 0.2); gGr = gGr * 0.45 + mix(vec3(G2.y, 0.0, G2.w), vec3(G1.y, 0.0, G1.w), red) * 0.22; roughnessFactor = clamp(0.5 + (1.0 - h) * 0.12 + gWear * 0.12, 0.3, 1.0);`} }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      normal = bumpN(normal, gH, ${glf(bump)});`)
+      normal = bumpG(normal, (viewMatrix * vec4(gGr, 0.0)).xyz);`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       if (uMirOn > 0.5) {
         vec3 wp0 = cameraPosition - vViewPosition * mat3(viewMatrix); float lvl = 1.0 - smoothstep(0.10, 0.45, wp0.y);
@@ -156,21 +156,21 @@ const gateTex = canvasTex(256, 64, (g, w, h) => {
   scuffs(g, w, h, 0, h, 60);
 });
 const wallMat = kind => new THREE.MeshStandardMaterial({ map: wallTexOf(kind), normalMap: WALL_MAPS.normal, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: WALL_MAPS.rough, roughness: 1, envMapIntensity: 1.8, side: THREE.DoubleSide });
-for (const p of Object.values(PHOTO)) p.value.anisotropy = MAX_ANISO;
-const std = o => new THREE.MeshStandardMaterial(o), blackSteel = (o, s = 0.7) => photo(std({ color: 0x1a1a1c, roughness: 0.55, metalness: 0.15, ...o }), { t: 'steel', s, k: 0.4, b: 0.0008, r: 0.25 });
+for (const p of [...Object.values(PHOTO), ...Object.values(PHOTO_RGB)]) p.value.anisotropy = MAX_ANISO;
+const std = o => new THREE.MeshStandardMaterial(o), blackSteel = (o, s = 0.7) => photo(std({ color: 0x1a1a1c, roughness: 0.55, metalness: 0.15, ...o }), { t: 'steel', s, k: 0.4, r: 0.25 });
 const MAT = {
   road: ground(worn(std({ map: asphaltTex, roughnessMap: asphaltR, roughness: 0.70, color: 0xc4c4c4, side: THREE.DoubleSide }), { k: 0.8 })),
-  paint: ground(worn(std({ map: paintTex, vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), { k: 0.4, rough: 0.1 }), { kind: 1, bump: 0.0011 }),
-  walls: [0, 1, 2].map(k => photo(wallMat(k), { t: 'grime', s: 0.7, k: 0.7, b: 0.0005, r: -0.5 })),
-  wallTop: photo(std({ color: 0x141415, roughness: 0.5, side: THREE.DoubleSide }), { t: 'grime', s: 1.1, k: 0.8, b: 0.0005, r: -0.4 }),
+  paint: ground(worn(std({ map: paintTex, vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), { k: 0.4, rough: 0.1 }), { kind: 1 }),
+  walls: [0, 1, 2].map(k => photo(wallMat(k), { t: 'grime', s: 0.7, k: 0.7, r: -0.5 })),
+  wallTop: photo(std({ color: 0x141415, roughness: 0.5, side: THREE.DoubleSide }), { t: 'grime', s: 1.1, k: 0.8, r: -0.4 }),
   glass: std({ color: 0x0b0d0e, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, roughness: 0.08, metalness: 0, normalMap: WALL_MAPS.normal, normalScale: new THREE.Vector2(0.06, 0.06), side: THREE.DoubleSide, depthWrite: false }),
-  bumper: photo(std({ color: 0x9c1509, roughness: 0.45, side: THREE.DoubleSide }), { t: 'steel', s: 2.5, k: 0.5, b: 0.0006, r: 0.2 }),
+  bumper: photo(std({ color: 0x9c1509, roughness: 0.45, side: THREE.DoubleSide }), { t: 'steel', s: 2.5, k: 0.5, r: 0.2 }),
   post: blackSteel({}, 1.6),
-  hex: photo(std({ color: 0x131314, roughness: 0.6 }), { t: 'wall', s: 0.8, k: 0.5, b: 0.0006, r: 0.25 }),
+  hex: photo(std({ color: 0x131314, roughness: 0.6 }), { t: 'wall', s: 0.8, k: 0.5, r: 0.25 }),
   deck: blackSteel({ side: THREE.DoubleSide }, 0.45),
   underLight: new THREE.MeshBasicMaterial({ color: 0xf2f7ff, name: 'hdr:5' }),
   fascia: blackSteel({ side: THREE.DoubleSide, roughness: 0.75 }, 0.5),
   pillar: blackSteel({}, 0.8),
-  gate: photo(std({ map: gateTex, roughness: 0.5, side: THREE.DoubleSide }), { t: 'steel', s: 0.8, k: 0.4, b: 0.0008, r: 0.2 }),
-  steel: photo(std({ color: 0xa2a6ab, metalness: 0.9, roughness: 0.4 }), { t: 'steel', s: 1.8, k: 0.35, b: 0.0004, r: 0.25 }),
+  gate: photo(std({ map: gateTex, roughness: 0.5, side: THREE.DoubleSide }), { t: 'steel', s: 0.8, k: 0.4, r: 0.2 }),
+  steel: photo(std({ color: 0xa2a6ab, metalness: 0.9, roughness: 0.4 }), { t: 'steel', s: 1.8, k: 0.35, r: 0.25 }),
 };

@@ -47,7 +47,7 @@ function trussGeo(L, w = 0.29) {
 
   // ---- peretii: tabla cutata neagra
   const ribN = (() => { const w = 256, H = new Float32Array(w * 8); for (let i = 0; i < H.length; i++) { const u = (i % w) / w * 8 % 1; H[i] = (u < 0.42 ? 1 : u < 0.52 ? 1 - (u - 0.42) * 10 : u < 0.9 ? 0 : (u - 0.9) * 10) * 7; } return normalTex(w, 8, H, 0.5); })();
-  const wallM = (w) => { const n = ribN.clone(); n.repeat.set(w / 2.2, 1); n.needsUpdate = true; return photo(new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.55, metalness: 0.2, normalMap: n, side: THREE.DoubleSide }), { t: 'concrete', s: 0.16, k: 1, b: 0.003, r: 0.25 }); };
+  const wallM = (w) => { const n = ribN.clone(); n.repeat.set(w / 2.2, 1); n.needsUpdate = true; return photo(new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.55, metalness: 0.2, normalMap: n, side: THREE.DoubleSide }), { t: 'concrete', s: 0.16, k: 1, r: 0.25 }); };
   const addWall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, HH), wallM(w)); m.position.set(x, HH / 2, z); m.rotation.y = ry; scene.add(m); };
   addWall(wx, cx, hz0, 0); addWall(wx, cx, hz1, Math.PI); addWall(wz, hx0, cz, Math.PI / 2); addWall(wz, hx1, cz, -Math.PI / 2);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.95 }));
@@ -74,8 +74,11 @@ function trussGeo(L, w = 0.29) {
     L(wx - 1, cx, hz0 + 0.2, 0); L(wx - 1, cx, hz1 - 0.2, 0); L(wz - 1, hx0 + 0.2, cz, Math.PI / 2); L(wz - 1, hx1 - 0.2, cz, Math.PI / 2); }
 
   // ---- tavanul: grinzi cu nervuri, conducte de ventilatie, sine cu tuburi LED agatate in cabluri
-  const beamM = photo(new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.62, metalness: 0.15 }), { t: 'steel', s: 0.4, k: 1, b: 0.002, r: 0.25 }), rows = [], ribs = [], cross = [], BZ = 12.5, BH = HH - 2.1;
-  for (let z = hz0 + 7; z < hz1 - 3; z += BZ) {
+  const beamM = photo(new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.62, metalness: 0.15 }), { t: 'steel', s: 0.4, k: 1, r: 0.25 }), rows = [], ribs = [], cross = [], BZ = 12.5, BX = 11.5, BH = HH - 2.1;
+  // grila stalpilor: pas constant pe ambele directii, ca intr-o hala adevarata; decalajul se alege ca sa ramana cat mai multi in picioare
+  const colFree = (X, z) => !(nearAnyRoad(X, z, HW + 0.95) || STICKS.some(s => Math.hypot(s[0] - X, s[2] - z) < 1) || (z > z1 + 5 && X > px0 - 1 && X < px0 + 33)), grid = { n: -1, x: 6, z: 7 };
+  for (let oz = 3.5; oz < 3.5 + BZ; oz += 0.75) for (let ox = 3; ox < 3 + BX; ox += 0.75) { let n = 0; for (let z = hz0 + oz; z < hz1 - 3; z += BZ) for (let x = hx0 + ox; x < hx1 - 2.5; x += BX) if (colFree(x, z)) n++; if (n > grid.n) { grid.n = n; grid.x = ox; grid.z = oz; } }
+  for (let z = hz0 + grid.z; z < hz1 - 3; z += BZ) {
     rows.push(z);
     for (const [dy, h, d] of [[0.55, 1.1, 0.16], [0.03, 0.09, 0.62], [1.1, 0.09, 0.62]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(wx, h, d), beamM); b.position.set(cx, BH + dy, z); scene.add(b); }
     for (let x = hx0 + 0.8; x < hx1; x += 1.6) ribs.push([x, BH + 0.56, z]);
@@ -100,15 +103,24 @@ function trussGeo(L, w = 0.29) {
     for (let y = -1; y < 22; y++) for (let x = -1; x < 6; x++) { const v = y * c / h, f = Math.min(1, Math.abs(v - 0.52) * 3.1 - 0.35); if (f <= 0 || (x + y) % 2) continue; const q = 214 * (0.75 + 0.25 * Math.sin(x * 1.7 + y)); g.fillStyle = `rgba(${q | 0},${q * 0.97 | 0},${q * 0.96 | 0},${f})`; g.save(); g.translate((x + 0.5) * c, (y + 0.5) * c); g.rotate(0.1); g.fillRect(-c / 2 - 1, -c / 2 - 1, c + 2, c + 2); g.restore(); }
     g.save(); g.translate(w / 2, h * 0.53); g.rotate(-Math.PI / 2); wordmark(g, 0, 0, 92); g.restore(); scuffs(g, w, h, 0, h, 80);
   }, false);
-  const colM = photo(new THREE.MeshStandardMaterial({ color: 0x232326, roughness: 0.75 }), { t: 'concrete', s: 0.35, k: 1, b: 0.003, r: 0.2 }), wrapM = photo(new THREE.MeshStandardMaterial({ map: wrap, color: 0xc8c8c4, roughness: 0.6 }), { t: 'grime', s: 0.5, k: 0.9, b: 0.0008, r: -0.4 }), cols = [];
-  for (const z of rows) for (let x = hx0 + 6; x < hx1 - 3; x += 8) for (const dx of [0, 1.5, -1.5, 3, -3]) {
-    const X = x + dx; if (nearAnyRoad(X, z, HW + 0.98) || STICKS.some(s => Math.hypot(s[0] - X, s[2] - z) < 1) || (z > z1 + 5 && X > px0 - 1 && X < px0 + 33)) continue;
-    if (!cols.some(c => c[2] === z && Math.abs(c[0] - X) < 5)) cols.push([X, 0, z]); break;
-  }
+  const colM = photo(new THREE.MeshStandardMaterial({ color: 0x2a2a2d, roughness: 0.78 }), { t: 'concrete', s: 0.35, k: 1, r: 0.2 }), wrapM = photo(new THREE.MeshStandardMaterial({ map: wrap, color: 0xc8c8c4, roughness: 0.55 }), { t: 'grime', s: 0.5, k: 0.9, r: -0.4 }), cols = [];
+  const padM = photo(new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.55 }), { t: 'vinyl', s: 0.9, k: 0.8, n: 1, r: 0.25 }), padR = photo(new THREE.MeshStandardMaterial({ color: 0x9c100c, roughness: 0.5 }), { t: 'vinyl', s: 0.9, k: 0.7, n: 1, r: 0.25 });
+  for (const z of rows) for (let x = hx0 + grid.x; x < hx1 - 2.5; x += BX) if (colFree(x, z)) cols.push([x, 0, z]);
   if (cols.length) {
-    const cg = [new THREE.BoxGeometry(0.7, BH, 0.7).translate(0, BH / 2, 0)]; const cap = new THREE.CylinderGeometry(1.0, 0.5, 1.0, 4, 1); cap.rotateY(Math.PI / 4); cap.translate(0, BH - 0.5, 0); cg.push(cap);
-    inst(mergeGeo(cg), colM, cols); inst(new THREE.BoxGeometry(0.72, 4.2, 0.72).translate(0, 3.1, 0), wrapM, cols); inst(new THREE.BoxGeometry(0.86, 1.0, 0.86).translate(0, 0.5, 0), MAT.hex, cols);
+    // prisma cu muchii tesite: a = latura, c = tesitura
+    const prism = (a, c, y0, y1, bev = 0) => { const h = a / 2, s = new THREE.Shape(); s.moveTo(-h + c, -h); s.lineTo(h - c, -h); s.lineTo(h, -h + c); s.lineTo(h, h - c); s.lineTo(h - c, h); s.lineTo(-h + c, h); s.lineTo(-h, h - c); s.lineTo(-h, -h + c); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: y1 - y0 - bev * 2, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: 3 }); g.rotateX(-Math.PI / 2); g.translate(0, y0 + bev, 0); return g; };
+    const cap = new THREE.CylinderGeometry(0.80, 0.44, 0.62, 4, 1); cap.rotateY(Math.PI / 4); cap.translate(0, BH - 0.42, 0);
+    inst(mergeGeo([prism(0.6, 0.055, 0, BH - 0.1), cap, prism(1.2, 0.03, BH - 0.11, BH)]), colM, cols);
+    inst(mergeGeo([prism(0.92, 0.03, 0, 0.035), prism(0.665, 0.02, 1.47, 1.53), prism(0.665, 0.02, 4.52, 4.58)]), MAT.steel, cols);   // placa de baza si coliere metalice
+    inst(new THREE.BoxGeometry(0.625, 3.0, 0.625).translate(0, 3.025, 0), wrapM, cols);
+    inst(mergeGeo([prism(0.86, 0.12, 0.05, 0.62, 0.03), prism(0.86, 0.12, 0.63, 1.2, 0.03)]), padM, cols); inst(prism(0.865, 0.12, 1.21, 1.42, 0.025), padR, cols);                 // saltele de protectie, din doua bucati, cu capac rosu
+    const strap = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.7 }); inst(mergeGeo([prism(0.872, 0.12, 0.31, 0.36), prism(0.872, 0.12, 0.89, 0.94)]), strap, cols);
+    inst(mergeGeo([0.335, 0.915].map(y => new THREE.BoxGeometry(0.09, 0.065, 0.89).translate(0.18, y, 0))), MAT.steel, cols);        // catarame
+    // umbra de contact de la baza
+    const sh = canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, w * 0.2, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.35, 'rgba(0,0,0,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }, false);
+    const sp = new THREE.PlaneGeometry(2.3, 2.3); sp.rotateX(-Math.PI / 2); const sm = inst(sp, new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), cols.map(c => [c[0], 0.012, c[2]])); sm.castShadow = false; sm.receiveShadow = false;
   }
+  window.__hallCols = cols;
 
   // ---- tuburile verticale
   if (STICKS.length) { inst(new THREE.BoxGeometry(0.07, 2.5, 0.07).translate(0, -0.5, 0), MAT.post, STICKS); inst(new THREE.CylinderGeometry(0.028, 0.028, 1.05, 10), new THREE.MeshBasicMaterial({ color: 0xf4f9ff, name: 'hdr:6' }), STICKS.map(s => [s[0], s[1] + 0.05, s[2]])); }

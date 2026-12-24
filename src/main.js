@@ -273,15 +273,20 @@ function buildLane(SS, closed) {
       for (const side of [-1, 1]) {
         const x = s.x + s.rx * side * (HW + 0.62), z = s.z + s.rz * side * (HW + 0.62);
         if (nearLowerRoad(x, z, HW + 0.45)) continue;
-        pillars.push({ x, z, h: s.y - T });
+        pillars.push({ x, z, h: s.y - T, a: -Math.atan2(s.tz, s.tx) });
       }
     }
     if (pillars.length) {
-      const pg = new THREE.BoxGeometry(0.32, 1, 0.32); pg.translate(0, 0.5, 0);
-      const pm = new THREE.InstancedMesh(pg, MAT.pillar, pillars.length);
-      const m4 = new THREE.Matrix4();
-      pillars.forEach((p, k) => { m4.makeScale(1, p.h, 1); m4.setPosition(p.x, 0, p.z); pm.setMatrixAt(k, m4); });
-      grp.add(pm);
+      // stalpii podului: profil H din otel, placa de baza cu suruburi, placa sus si o manta de protectie la nivelul kartului
+      const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), W = 0.3, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      const beam = mergeGeo([bx(W, 1, 0.024, 0, 0.5, W / 2 - 0.012), bx(W, 1, 0.024, 0, 0.5, -W / 2 + 0.012), bx(0.018, 1, W - 0.04, 0, 0.5, 0)]);
+      const foot = mergeGeo([bx(0.5, 0.03, 0.5, 0, 0.015, 0), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => new THREE.CylinderGeometry(0.024, 0.024, 0.035, 6).translate(i * 0.2, 0.045, j * 0.2)), bx(0.016, 0.16, 0.1, 0, 0.11, W / 2 + 0.05), bx(0.016, 0.16, 0.1, 0, 0.11, -W / 2 - 0.05)]);
+      const top = bx(0.46, 0.03, 0.46, 0, -0.015, 0), pad = new THREE.CylinderGeometry(0.245, 0.245, 0.95, 20).translate(0, 0.52, 0);
+      for (const [geo, mat, f] of [[beam, MAT.pillar, p => [0, p.h]], [foot, MAT.steel, () => [0, 1]], [top, MAT.pillar, p => [p.h, 1]], [pad, MAT.hex, () => [0, 1]]]) {
+        const pm = new THREE.InstancedMesh(geo, mat, pillars.length);
+        pillars.forEach((p, k) => { const [y, sy] = f(p); m4.compose(new THREE.Vector3(p.x, y, p.z), q.setFromAxisAngle(up, p.a), new THREE.Vector3(1, sy, 1)); pm.setMatrixAt(k, m4); });
+        grp.add(pm);
+      }
     }
   }
   return grp;
@@ -962,8 +967,8 @@ function updateCamera(h, dt) {
   if (cock) {
     k.vis.group.updateMatrixWorld();
     const g = k.vis.group;
-    const p = new THREE.Vector3(-0.37, 1.0, 0).applyMatrix4(g.matrixWorld);   // ochii pilotului
-    const l = new THREE.Vector3(7, -0.75, 0).applyMatrix4(g.matrixWorld);      // privire usor in jos: se vede volanul
+    const p = new THREE.Vector3(-0.43, 1.03, 0).applyMatrix4(g.matrixWorld);   // ochii pilotului
+    const l = new THREE.Vector3(7, -1.6, 0).applyMatrix4(g.matrixWorld);      // privire usor in jos: se vede volanul
     cam.position.copy(p); cam.position.y += sy * 0.3; cam.lookAt(l.x + sx, l.y, l.z);
     cs.h = k.h; cs.pos.copy(p); cs.look.copy(l);
     fxCamera(k, cam, true, dt);
@@ -990,7 +995,7 @@ function flash(t, sub = '', dur = 2.2) { showMsg(t); msgTimer = dur; setSub(sub,
 const mm = $('minimap'), mctx = mm.getContext('2d');
 let mmBase;
 const MM = (() => {
-  const pad = 10, w = mm.width - pad * 2, h = mm.height - pad * 2;
+  const pad = 26, w = mm.width - pad * 2, h = mm.height - pad * 2;
   const sx = w / (BOUNDS.x1 - BOUNDS.x0), sz = h / (BOUNDS.z1 - BOUNDS.z0), sc = Math.min(sx, sz);
   const ox = pad + (w - (BOUNDS.x1 - BOUNDS.x0) * sc) / 2, oz = pad + (h - (BOUNDS.z1 - BOUNDS.z0) * sc) / 2;
   return { f: (x, z) => [ox + (x - BOUNDS.x0) * sc, oz + (z - BOUNDS.z0) * sc], sc };
@@ -1007,33 +1012,40 @@ const MM = (() => {
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const d of DECOR) {
     g.beginPath(); d.forEach((s, i) => { const [x, y] = MM.f(s.x, s.z); i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.strokeStyle = '#2c2c30'; g.lineWidth = 6; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 9; g.stroke();
   }
-  path(s => s.y <= 2.5); g.strokeStyle = '#000'; g.lineWidth = 9; g.stroke(); g.strokeStyle = '#5a5a5e'; g.lineWidth = 6; g.stroke();
-  path(s => s.y > 2.5); g.strokeStyle = '#000'; g.lineWidth = 10; g.stroke(); g.strokeStyle = '#9a9aa0'; g.lineWidth = 6; g.stroke();
-  const s0 = S[0]; const [fx, fy] = MM.f(s0.x, s0.z);
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx - s0.rx * 6, fy - s0.rz * 6); g.lineTo(fx + s0.rx * 6, fy + s0.rz * 6); g.stroke();
+  for (const up of [false, true]) { path(s => (s.y > 2.5) === up); g.strokeStyle = 'rgba(6,7,9,.92)'; g.lineWidth = 24; g.stroke(); g.strokeStyle = up ? '#f4f5f3' : '#aab1b6'; g.lineWidth = 12; g.stroke(); }
+  const tick = (s, w, c, lw) => { const [x, y] = MM.f(s.x, s.z), r = Math.hypot(s.rx, s.rz); g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x - s.rx / r * w, y - s.rz / r * w); g.lineTo(x + s.rx / r * w, y + s.rz / r * w); g.stroke(); };
+  tick(S[0], 19, '#e10600', 7);
   mmBase = c;
+}
+// zonele de boost se deseneaza peste harta, dupa clasa
+function mmZones() {
+  const key = clsNow(); if (MM.key === key) return; MM.key = key; const c = MM.top = document.createElement('canvas'); c.width = mm.width; c.height = mm.height; const g = c.getContext('2d'); g.drawImage(mmBase, 0, 0);
+  if (vmaxMode()) return;
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#6fd6ff'; g.lineWidth = 12;
+  for (const [a, l] of boostZones()) { g.beginPath(); for (let d = 0; d <= l; d += 1) { const s = S[Math.floor(((a + d) % LEN) / DS) % N], [x, y] = MM.f(s.x, s.z); d ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
 }
 const hexCol = c => '#' + c.toString(16).padStart(6, '0');
 function drawMinimap() {
-  mctx.clearRect(0, 0, mm.width, mm.height); mctx.drawImage(mmBase, 0, 0);
+  if ($('mapWrap').offsetParent === null && !split()) return;
+  mmZones(); mctx.clearRect(0, 0, mm.width, mm.height); mctx.drawImage(MM.top, 0, 0);
   if (ghost.vis.group.visible) {
     const [x, y] = MM.f(ghost.vis.group.position.x, ghost.vis.group.position.z);
-    mctx.fillStyle = 'rgba(102,217,255,.8)'; mctx.beginPath(); mctx.arc(x, y, 3.5, 0, 7); mctx.fill();
+    mctx.fillStyle = 'rgba(102,217,255,.8)'; mctx.beginPath(); mctx.arc(x, y, 10, 0, 7); mctx.fill();
   }
   for (const k of G.karts) {
     if (k.isPlayer || k.remote) continue;
     const [x, y] = MM.f(k.x, k.z); mctx.fillStyle = hexCol(k.helmet ?? 0xffffff);
-    mctx.beginPath(); mctx.arc(x, y, 3.2, 0, 7); mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke();
+    mctx.beginPath(); mctx.arc(x, y, 9, 0, 7); mctx.fill(); mctx.strokeStyle = '#08090b'; mctx.lineWidth = 3.5; mctx.stroke();
   }
   const arrows = G.humans.map(h => [h.kart, h.i === 0 ? '#ff2020' : '#3b82ff']);
   for (const r of G.remotes) arrows.unshift([r, hexCol(r.helmet ?? 0x3b82ff)]);
   for (const [p, col] of arrows) {
     const [x, y] = MM.f(p.x, p.z);
     mctx.save(); mctx.translate(x, y); mctx.rotate(p.h);
-    mctx.fillStyle = col; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
-    mctx.beginPath(); mctx.moveTo(7, 0); mctx.lineTo(-5, 4.5); mctx.lineTo(-3, 0); mctx.lineTo(-5, -4.5); mctx.closePath(); mctx.fill(); mctx.stroke();
+    mctx.fillStyle = col; mctx.strokeStyle = '#fff'; mctx.lineWidth = 4; mctx.lineJoin = 'round';
+    mctx.beginPath(); mctx.moveTo(19, 0); mctx.lineTo(-13, 13); mctx.lineTo(-7, 0); mctx.lineTo(-13, -13); mctx.closePath(); mctx.fill(); mctx.stroke();
     mctx.restore();
   }
 }
@@ -1090,7 +1102,8 @@ function syncMenu() {
   $('optGhost').classList.toggle('hide', !pr || G.opts.players === 2);
   document.querySelector('#optGhost [data-v="3"]').classList.toggle('hide', !(CHALLENGE && CHALLENGE.cls === c));
   $('keys2').classList.toggle('hide', G.opts.players !== 2);
-  $('clsNote').textContent = CLS[c].info + ', până la ' + CLS[c].kmh + ' km/h.';
+  $('clsNote').textContent = CLS[c].info + (c === 'adult' && !vmaxOpen() ? '. Sub 51 s deblochezi VMAX.' : '.'); setT($('specN'), KART_SPECS[CLS[c].kart].name); setT($('specT'), CLS[c].spec);
+  { const b = bestOf(c), nx = nextMedal(c, b); $('recLine').classList.toggle('hide', !pr); setT($('recTxt'), !isFinite(b) ? 'Prima țintă: ' + nx.name : nx ? `Recordul tău. Până la ${nx.name}: ${(b - nx.t).toFixed(2)} s` : 'Recordul tău. Ai toate medaliile.'); setT($('recT'), isFinite(b) ? t2(b) : t2(nx.t)); }
   document.querySelector('[data-k=cls] [data-v=vmax]').classList.toggle('lock', !vmaxOpen());
   $('chalBar').classList.toggle('hide', !(CHALLENGE && CHALLENGE.cls === c));
   if (CHALLENGE) $('chalBar').textContent = `${CHALLENGE.name} te-a provocat: ${t2(CHALLENGE.t)}. Fantoma lui e pe pistă.`;
@@ -1138,7 +1151,8 @@ function updateKartVisual(k, dt) {
   k.steerVis += ((k.delta !== undefined && !k.remote ? k.delta / 0.36 : (k.inp.steer || 0)) - k.steerVis) * Math.min(1, dt * 25);
   k.wheelRot += (k.w && !k.remote ? k.w : (k.vF || 0) / 0.137) * dt;
   for (const w of k.vis.wheels) { w.spin.rotation.z = -k.wheelRot; if (w.front) w.piv.rotation.y = -clamp(k.steerVis, -1.3, 1.3) * 0.36; }
-  k.vis.steerSpin.rotation.x = clamp(k.steerVis, -1.3, 1.3) * 1.05;
+  k.steerW = (k.steerW || 0) + (clamp(k.steerVis, -1.3, 1.3) * 0.64 - (k.steerW || 0)) * (1 - Math.exp(-dt * 15));       // volanul de kart e direct: maini linistite, umeri ficsi
+  k.vis.steerSpin.rotation.x = k.steerW;
   kartArms(k.vis); drvLod(k.vis.drv, FX.q >= 2 && camera.position.distanceToSquared(g.position) < 90 ? 0 : 1);
   // flacara albastra de boost
   const on = !!k.boosting;
@@ -1229,6 +1243,7 @@ function frameBody(now) {
   updateGhost(dt);
   for (const h of G.humans) updateCamera(h, dt);
   if (G.humans.length) updateAudio(G.humans.reduce((a, b) => Math.abs(b.kart.vF) > Math.abs(a.kart.vF) ? b : a).kart);
+  { const p = G.humans[0].kart; dashDraw(Math.round(Math.abs(p.vF || 0) * 3.6), p.spec.boost ? (vmaxMode() ? 1 : p.boost / p.spec.boost) : 0, !!p.boosting); }
   updateHUD(dt); lookUpdate(dt);
   drawMinimap();
   render();

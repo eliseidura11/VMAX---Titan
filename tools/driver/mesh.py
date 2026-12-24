@@ -2,17 +2,17 @@ import numpy as np,subprocess,os,sys,json,base64
 from skimage.measure import marching_cubes
 import fast_simplification as fs
 env=dict(os.environ,SX='.0676',SY='.543',ST='.45')
-P=[('suit',(-.56,.04,-.43),(.62,.92,.43),.0036,17000,3800),('hand',(-.14,.42,-.33),(.14,.68,.33),.0020,7000,1200),('boot',(.40,.03,-.19),(.68,.32,.19),.0024,2600,700),('helmet',(-.57,.82,-.16),(-.17,1.17,.16),.0019,9000,2200),('visor',(-.57,.90,-.16),(-.17,1.08,.16),.0019,1500,500)]
+P=[('suit',(-.56,.04,-.43),(.62,.92,.43),.0032,22000,4200),('hand',(-.16,.42,-.33),(.14,.68,.33),.0015,15000,1800),('boot',(.40,.03,-.19),(.68,.32,.19),.0024,3000,700),('helmet',(-.57,.82,-.16),(-.17,1.17,.16),.0019,9000,2200),('visor',(-.57,.90,-.16),(-.17,1.08,.16),.0019,1500,500),('grip',(-.04,-.125,-.19),(.04,.125,.19),.0014,9000,1400),('plate',(-.03,-.105,-.165),(.02,.105,.165),.0010,7000,1200)]
 SH=np.array([-.385,.725,.19]);EL=np.array([-.215,.545,.30]);HD=np.array([.0676,.543,.152])
 def seg(p,a,b):
     ba=b-a;t=np.clip(((p-a)@ba)/(ba@ba),0,1);return np.linalg.norm(p-a-t[:,None]*ba,axis=1),t
 def weights(name,v):
     n=len(v);I=np.zeros((n,4),np.uint8);W=np.zeros((n,4),np.float32);W[:,0]=1
-    if name in('helmet','visor','boot'):return I,W
+    if name in('helmet','visor','boot','grip','plate'):return I,W
     side=v[:,2]>0;q=v.copy();q[:,2]=abs(q[:,2]);base=np.where(side,4,1)
     sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
     if name=='hand':
-        d=EL-HD;d=d/np.linalg.norm(d);s=(q-HD)@d;f=sm(.05,.10,s) # antebrat spre manseta
+        d=EL-HD;d=d/np.linalg.norm(d);s=(q-HD)@d;f=sm(.088,.135,s) # antebrat spre manseta
         I[:,0]=base+2;I[:,1]=base+1;W[:,0]=1-f;W[:,1]=f;return I,W
     # combinezon: corp / brat / antebrat
     ax=EL-SH;L=np.linalg.norm(ax);t=((q-SH)@ax)/(L*L)

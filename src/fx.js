@@ -311,11 +311,13 @@ function fxKart(k, dt) {
   const yawLat = fwd * (k.yawVel || 0);                          // acceleratia laterala din viraj
   const latG = Math.abs(yawLat) > 0.01 ? yawLat : st.lat;
   // ruliu si tangaj (sasiul de kart e rigid: unghiuri mici) + pilotul se apleaca in viraj
-  st.roll += (clamp(-latG * 0.0045, -0.06, 0.06) - st.roll) * Math.min(1, dt * 8);
-  st.pitch += (clamp(st.lon * 0.0035, -0.04, 0.04) - st.pitch) * Math.min(1, dt * 8);
+  st.roll += (clamp(-latG * 0.0018, -0.022, 0.022) - st.roll) * Math.min(1, dt * 8);
+  st.pitch += (clamp(st.lon * 0.0016, -0.014, 0.014) - st.pitch) * Math.min(1, dt * 8);
   const g = k.vis.group;
   g.rotation.x = st.roll; g.rotation.z += st.pitch;
-  k.vis.head.rotation.x = clamp(-latG * 0.012, -0.2, 0.2);
+  // pilotul sta prins in scaun: trunchiul nu se misca, doar capul priveste putin spre interiorul virajului
+  st.yaw = (st.yaw || 0) + (clamp((k.yawVel || 0) * 0.13, -0.2, 0.2) - (st.yaw || 0)) * (1 - Math.exp(-dt * 5));
+  k.vis.head.rotation.set(clamp(st.roll * 1.2, -0.03, 0.03), -st.yaw, 0);
   if (G.state === 'menu' || k.ghostVis) return;
   // alunecare: viteza laterala; franare puternica: deceleratie mare
   const slip = Math.abs(side), brake = fwd > 4 && st.lon < -7;

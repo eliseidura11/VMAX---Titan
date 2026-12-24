@@ -222,7 +222,7 @@ function physWalls(W, k) {
 
 // ---------------- pilotul automat: linie + profil de viteza calculat din aceeasi aderenta
 // line: decalajul lateral pe esantion; g: cat din aderenta foloseste; intoarce viteza tinta pe esantion
-export function physProfile(W, spec, line, boost, g = 1) {
+export function physProfile(W, spec, line, boost, g = 1, brk = 5.0) {
   const { S, N } = W, X = new Float64Array(N), Z = new Float64Array(N), k = new Float64Array(N), dl = new Float64Array(N), v = new Float32Array(N);
   for (let i = 0; i < N; i++) { X[i] = S[i].x + S[i].rx * line[i]; Z[i] = S[i].z + S[i].rz * line[i]; }
   const o = 4;
@@ -235,7 +235,7 @@ export function physProfile(W, spec, line, boost, g = 1) {
   const vm = boost ? spec.vboost : spec.vmax, lat = spec.mu * PG * 0.9 * g;
   for (let i = 0; i < N; i++) v[i] = Math.min(vm, Math.sqrt(Math.max(4, lat * (1 + W.vcurv[i] * 8) / Math.max(1e-4, Math.abs(k[i])))));
   for (let p = 0; p < 2; p++) for (let i = N - 1; i >= 0; i--) {
-    const n = (i + 1) % N, used = Math.min(1, v[n] * v[n] * Math.abs(k[n]) / lat), br = 5.0 * g * Math.sqrt(1 - used * used * 0.96) + PG * S[i].slope;
+    const n = (i + 1) % N, used = Math.min(1, v[n] * v[n] * Math.abs(k[n]) / lat), br = brk * g * Math.sqrt(1 - used * used * 0.96) + PG * S[i].slope;
     v[i] = Math.min(v[i], Math.sqrt(v[n] * v[n] + 2 * Math.max(0.3, br) * dl[i]));
   }
   return v;
