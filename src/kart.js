@@ -271,12 +271,14 @@ function makeKart(main, accent, num, helmetColor, suit = 0x1a1a1c) {
   kg.traverse(o => { if (o.isMesh && o !== sh && o !== flame && o !== flameCore) o.castShadow = true; });
   RSX2.list.add(vis);
   if (RSX2.parts) rsx2Attach(vis);
+  pilotAttach(vis);
   return vis;
 }
 
 // mainile se prind de manerele volanului (se rotesc cu el)
 function kartUseSteer(vis, src) {
   vis.steerSrc = src; vis.steerSpin = src.steerSpin; vis.wheels = src.wheels;
+  if (PILOT.data && vis.drv.pil && !src.own) pilotWheel(vis, src);
   kartArms(vis);
 }
 const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _kY = new THREE.Vector3(0, 1, 0), _kX = new THREE.Vector3(1, 0, 0);
@@ -376,7 +378,7 @@ function rsx2Attach(vis) {
   // volanul Tekneex (ca in poza), pe coloana de directie a modelului; se roteste in jurul ei
   const steerG = new THREE.Group(); steerG.position.copy(P.Steering.pos); steerG.quaternion.setFromUnitVectors(_kX, P.axis); model.add(steerG);
   const steerSpin = new THREE.Group(); steerG.add(steerSpin);
-  kartSteeringWheel(steerSpin);
+  if (!PILOT.data) kartSteeringWheel(steerSpin);
   if (vis.ghost) steerSpin.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.32; o.material.depthWrite = false; } });
   steerSpin.traverse(o => { if (o.isMesh) o.castShadow = true; });
   vis.proc.visible = false;

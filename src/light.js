@@ -84,7 +84,7 @@ float lampSpec(vec3 wp, vec3 n, vec3 v, float rough, float rings) {
   float lq = texelFetch(uLampT, ivec2(0), 0).r;
   vec3 wp = cameraPosition - vViewPosition * mat3(viewMatrix), wn = geometryNormal * mat3(viewMatrix), wv = geometryViewDir * mat3(viewMatrix);
   vec4 cv = texture2D(uCoverT, (wp.xz - vec2(${f(LG.x0)}, ${f(LG.z0)})) / vec2(${f(LG.wx)}, ${f(LG.wz)}));
-  float low = 1.0 - smoothstep(2.4, 3.2, wp.y), under = cv.r * low, open = 1.0 - under * 0.93;
+  float low = 1.0 - smoothstep(2.4, 3.2, wp.y), under = cv.r * low, open = 1.0 - under * 0.86;
   float y0 = wp.y; wp.y *= 0.35;                 // la etaj tuburile nu ard mai tare decat la parter
   float ao = 1.0 - cv.g * 0.62 * (1.0 - smoothstep(0.0, 0.5, y0));
   vec3 lampC = vec3(0.955, 0.985, 1.0); float dif = 0.0;
@@ -105,7 +105,7 @@ float lampSpec(vec3 wp, vec3 n, vec3 v, float rough, float rings) {
     #endif
   }
   // lampile de sub pod si tuburile verticale: lumina difuza, aproape fara directie
-  float fillL = under * (0.55 + 0.45 * max(wn.y, 0.0)) * 0.75 + cv.b * low * (0.6 + 0.4 * wn.y) * 2.2;
+  float fillL = under * (0.6 + 0.4 * max(wn.y, 0.0)) * 1.55 + cv.b * low * (0.6 + 0.4 * wn.y) * 2.2;
   reflectedLight.directDiffuse += (dif + fillL) * ao * lampC * material.diffuseColor * RECIPROCAL_PI;
   reflectedLight.indirectDiffuse *= ao * (1.0 - under * 0.35); reflectedLight.indirectSpecular *= mix(1.0, ao, 0.8) * (1.0 - under * 0.4);
 }

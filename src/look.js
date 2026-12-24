@@ -17,7 +17,7 @@ const LOOK = { screen: null, sctx: null, sT: 0, line: null, lineKey: '' };
     const a = PW.line[i], b = PW.line[(i + 1) % N], v0 = i * DS / 6, v1 = (i + 1) * DS / 6;
     qb.quad(P(i, a - hw, 0.034), P(i, a + hw, 0.034), P(i + 1, b + hw, 0.034), P(i + 1, b - hw, 0.034), [0, v0, 1, v0, 1, v1, 0, v1]);
   }
-  const m = qb.mesh(new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: 0.75, depthWrite: false, roughness: 0.46, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
+  const m = qb.mesh(new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
   m.renderOrder = 1; scene.add(m);
 }
 
@@ -98,7 +98,7 @@ function aidUpdate(dt) {
   if (cue !== AID.cue) { AID.cueT += dt; if (AID.cueT > (cue === 'brk' ? 0.03 : 0.12)) { AID.cue = cue; AID.cueT = 0; } } else AID.cueT = 0;
   $('cue').className = AID.cue; setT($('cue'), { brk: 'Frânează', lift: 'Ia piciorul de pe gaz', go: 'Accelerează', boost: 'Boost' }[AID.cue] || '');
 }
-G.aidPlan = aidPlan;
+G.aidPlan = aidPlan; G.kartArms = kartArms;
 
 function lookUpdate(dt) {
   aidUpdate(dt);
@@ -112,12 +112,12 @@ function heroSync() {
   heroClear(); HERO.key = key;
   const lk = HUMAN_LOOK[key][0], v = makeKart(lk.main, lk.accent, lk.num, lk.helmet, 0x1a1a1c), i = (N - Math.round(5 / DS)) % N, s = S[i];
   v.group.position.set(s.x + s.rx * 0.6, s.y + 0.03, s.z + s.rz * 0.6); v.group.rotation.set(0, -Math.atan2(s.tz, s.tx) , 0); scene.add(v.group);
-  for (const w of v.wheels) if (w.front) w.piv.rotation.y = -0.3; v.steerSpin.rotation.x = 1; kartArms(v);
+  for (const w of v.wheels) if (w.front) w.piv.rotation.y = -0.3; v.steerSpin.rotation.x = 0.55; kartArms(v);
   HERO.k = v; HERO.s = s;
 }
 function heroClear() { if (HERO.k) { scene.remove(HERO.k.group); rsx2Forget(HERO.k); HERO.k = null; HERO.key = ''; } }
 function menuCamera(dt) {
-  heroSync(); HERO.a += dt * 0.07;
+  heroSync(); HERO.a += dt * 0.07; HERO.k.steerSpin.rotation.x = 0.55; drvLod(HERO.k.drv, FX.q >= 2 ? 0 : 1);
   const p = HERO.k.group.position, w = innerWidth, h = innerHeight, base = -HERO.k.group.rotation.y, wide = w > 860;
   const a = base + 0.75 + Math.sin(HERO.a) * 0.5, r = wide ? 3.75 : 4.4;
   camera.position.set(p.x + Math.cos(a) * r, p.y + 0.95 + Math.sin(HERO.a * 0.7) * 0.22, p.z + Math.sin(a) * r);

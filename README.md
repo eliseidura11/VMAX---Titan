@@ -25,6 +25,11 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
 - `src/` – codul sursă. Pentru rebuild: `node build.mjs <cale>/node_modules/three/build/three.module.min.js <cale>/node_modules/peerjs/dist/peerjs.min.js`. Folosește three.js 0.170 și PeerJS 1.5; în același `node_modules` trebuie să fie și `esbuild`, `@fontsource/saira`, `@fontsource/saira-condensed`, care împachetează post-procesarea din `three/examples`.
 - `unreal/` – pista exportată pentru Unreal Engine 5 (`VMAX_Pista.glb`, linia de centru) și pașii de import în `unreal/CITESTE-MA.md`.
 
+### Pilotul 3D și volanul
+- `assets/pilot/`: pilotul VMAX (schelet de 15 oase) și volanul RSX2 cu placă de carbon, în trei niveluri de detaliu, pregătite din modelele Blender cu `tools/pilot/export.py`.
+- `src/pilot.js` le încarcă, le îmbracă și ține mâinile pe mânere când se rotește volanul. Deschis ca fișier local, jocul folosește pilotul sculptat, mai simplu.
+- Asfaltul e mat, fără oglindire (`ground` din `src/surfaces.js`).
+
 ### Interfața și ghidajul
 - HUD-ul (`src/hud.js`, stilurile în `src/index.template.html`) se măsoară în `--u`, o unitate care crește cu ecranul. Sus: timpul, sectoarele și bara de diferență (capătul barei = o secundă). Dreapta jos: viteza, pedalele și boost-ul, o celulă = o secundă.
 - Linia ajutătoare (`aidPlan` în `src/look.js`) calculează din viteza ta de acum și din boost-ul rămas: verde = accelerează, albastru = boost, galben = ridică piciorul, roșu = frânează. Zonele de boost vin din turul de referință și apar și pe hartă.

@@ -12,7 +12,7 @@ function drvGeos() {
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3, true)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1, true));
     if (m.s !== undefined) { const w = new Uint8Array(B, m.s, m.c * 6), si = new Uint8Array(m.c * 4), sw = new Uint8Array(m.c * 4); for (let i = 0; i < m.c; i++) for (let k = 0; k < 3; k++) { si[i * 4 + k] = w[i * 6 + k]; sw[i * 4 + k] = w[i * 6 + 3 + k]; } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); }
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(B, m.i, m.t), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.55, 0), 1.0);
-    (G0[m.n] ||= [])[m.l] = g;
+    G0[m.n] = [g, g];
   }
   return (DRV.geo = G0);
 }
@@ -120,22 +120,24 @@ function drvMats(suit, helmet) {
 }
 const _dv = Array.from({ length: 8 }, () => new THREE.Vector3()), _dq = new THREE.Quaternion(), _dq0 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), DRV_TILT);   // inversa inclinarii din pozitia de repaus
 function makeDriver(suit, helmetColor) {
-  const G0 = drvGeos(), M = drvMats(suit, helmetColor), driver = new THREE.Group(), head = new THREE.Group(), lods = [new THREE.Group(), new THREE.Group()], heads = [];
+  const G0 = drvGeos(), M = drvMats(suit, helmetColor), driver = new THREE.Group(), head = new THREE.Group(), lods = [new THREE.Group()], heads = [];
   const J = [[0, 0, 0]]; for (const s of [-1, 1]) for (const j of [DRV_SH, DRV_EL, DRV_HD]) J.push([j[0], j[1], j[2] * s]);
   const bones = J.map(j => { const b = new THREE.Bone(); b.position.set(...j); driver.add(b); return b; });
   const sk = new THREE.Skeleton(bones, J.map(j => new THREE.Matrix4().makeTranslation(-j[0], -j[1], -j[2])));
-  for (const l of [0, 1]) {
+  for (const l of [0]) {
     for (const [n, m] of [['suit', M.suit], ['hand', M.glove]]) { const o = new THREE.SkinnedMesh(G0[n][l], m); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.55, 0), 1.1); o.bind(sk, new THREE.Matrix4()); lods[l].add(o); }
     lods[l].add(new THREE.Mesh(G0.boot[l], M.boot)); driver.add(lods[l]);
     const h = new THREE.Group(); h.add(new THREE.Mesh(G0.helmet[l], M.helmet), new THREE.Mesh(G0.visor[l], M.visor)); head.add(h); heads.push(h);
   }
   const pivot = new THREE.Group(); pivot.position.set(-0.385, 0.84, 0); head.position.set(0.385, -0.84, 0); pivot.add(head); driver.add(pivot);
-  const d = { group: driver, head: pivot, bones, lods, heads, arms: [-1, 1].map((s, i) => ({ s, i, S: new THREE.Vector3(...J[1 + i * 3]), E: new THREE.Vector3(...J[2 + i * 3]), H: new THREE.Vector3(...J[3 + i * 3]) })) };
+  const d = { group: driver, helmet: helmetColor, head: pivot, bones, lods, heads, arms: [-1, 1].map((s, i) => ({ s, i, S: new THREE.Vector3(...J[1 + i * 3]), E: new THREE.Vector3(...J[2 + i * 3]), H: new THREE.Vector3(...J[3 + i * 3]) })) };
   drvLod(d, 0); return d;
 }
-function drvLod(d, l) { if (d.lod === l) return; d.lod = l; for (const k of [0, 1]) d.lods[k].visible = d.heads[k].visible = k === l; }
+// l = nivelul de detaliu al pilotului (0 = de aproape, 2 = departe); rezerva sculptata are unul singur
+function drvLod(d, l) { if (d.lod === l || !d.pil) return; d.lod = l; for (const k of [0, 1, 2]) for (const o of d.pil.lods[k]) o.visible = k === l; }
 // mainile urmeaza volanul (steerG = coloana, th = unghiul); coatele se rezolva din lungimile bratului
 function drvArms(d, steerG, th) {
+  if (d.pil) { pilotArms(d.pil, steerG, th); return; }
   const [T, dir, pole, E, a, b] = _dv;
   for (const m of d.arms) {
     T.set(0, 0, 0.152 * m.s).applyAxisAngle(_kX, th).applyQuaternion(steerG.quaternion).add(steerG.position);

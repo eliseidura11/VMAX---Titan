@@ -57,37 +57,25 @@ function worn(mat, o = {}) {                                        // o.k = cat
   });
 }
 // podeaua: fotografia asfaltului in coordonatele halei (doua scari rotite, ca sa nu se vada repetitia) + oglindirea reala a scenei
-const MIRROR = { uMirT: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirOn: { value: 0 }, uMirPx: { value: new THREE.Vector2(1, 1) } };
 function ground(mat, o = {}) {
   const { kind = 0, bump = 1 } = o;
   return patchMat(mat, 'ground' + kind + '_' + bump, sh => {
-    Object.assign(sh.uniforms, MIRROR, { uAsf: PHOTO.asphalt, uRed: PHOTO_RGB.red, uWht: PHOTO_RGB.white, uRedP: PHOTO.red, uWhtP: PHOTO.white });
-    sh.fragmentShader = `uniform sampler2D uAsf, uRed, uWht, uRedP, uWhtP, uMirT; uniform mat4 uMirM; uniform float uMirOn; uniform vec2 uMirPx; vec3 gGr;\n` + sh.fragmentShader
+    Object.assign(sh.uniforms, { uAsf: PHOTO.asphalt, uRed: PHOTO_RGB.red, uWht: PHOTO_RGB.white, uRedP: PHOTO.red, uWhtP: PHOTO.white });
+    sh.fragmentShader = `uniform sampler2D uAsf, uRed, uWht, uRedP, uWhtP; vec3 gGr;\n` + sh.fragmentShader
       .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + GL_PHOTO)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       { vec2 q = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz; mat2 R = mat2(0.819, 0.574, -0.574, 0.819);
         vec4 A = P2(uAsf, q * 0.62), B = P2(uAsf, R * q * 0.41 + 0.4), F = P2(uAsf, R * q * 2.3); float m = smoothstep(0.35, 0.65, texture2D(uNoi, q * 0.11).r), h = mix(A.x, B.x, m) * mix(1.0, F.x, 0.35);
         vec2 gb = vec2(B.y, B.w) * R, gf = vec2(F.y, F.w) * R; gGr = (mix(vec3(A.y, 0.0, A.w), vec3(gb.x, 0.0, gb.y), m) + vec3(gf.x, 0.0, gf.y) * 0.6) * ${glf(RELIEF.asphalt * 0.42 * bump)};
-        ${kind === 0 ? `diffuseColor.rgb *= clamp(h, 0.2, 4.0); roughnessFactor = clamp(roughnessFactor + (h - 1.0) * 0.04, 0.25, 1.0);`
+        ${kind === 0 ? `diffuseColor.rgb *= clamp(h, 0.2, 4.0) * 2.0; roughnessFactor = clamp(0.93 + (roughnessFactor - 0.7) * 0.2 + (h - 1.0) * 0.05, 0.8, 1.0);`
     : `vec3 base = diffuseColor.rgb; float red = step(base.g * 3.0, base.r);                 // bordurile: vopsea adevarata, tocita, prin care se vede asfaltul
         vec3 pr = texture2D(uRed, vMapUv * vec2(1.7, 1.35)).rgb * vec3(0.66, 0.5, 0.5), pw = vec3(texture2D(uWht, vMapUv * vec2(2.1, 1.35) + 0.2).r) * vec3(0.62, 0.61, 0.585);
-        diffuseColor.rgb = mix(pw, pr, red) * mix(1.0, clamp(h, 0.4, 1.5), 0.45) * clamp(1.0 + gWear * 0.5, 0.5, 1.25); vec4 G1 = P2(uRedP, vMapUv * vec2(1.7, 1.35)), G2 = P2(uWhtP, vMapUv * vec2(2.1, 1.35) + 0.2); gGr = gGr * 0.45 + mix(vec3(G2.y, 0.0, G2.w), vec3(G1.y, 0.0, G1.w), red) * 0.22; roughnessFactor = clamp(0.5 + (1.0 - h) * 0.12 + gWear * 0.12, 0.3, 1.0);`} }`)
+        diffuseColor.rgb = mix(pw, pr, red) * mix(1.0, clamp(h, 0.4, 1.5), 0.45) * clamp(1.0 + gWear * 0.5, 0.5, 1.25); vec4 G1 = P2(uRedP, vMapUv * vec2(1.7, 1.35)), G2 = P2(uWhtP, vMapUv * vec2(2.1, 1.35) + 0.2); gGr = gGr * 0.45 + mix(vec3(G2.y, 0.0, G2.w), vec3(G1.y, 0.0, G1.w), red) * 0.22; roughnessFactor = clamp(0.74 + (1.0 - h) * 0.12 + gWear * 0.1, 0.6, 1.0);`} }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = bumpG(normal, (viewMatrix * vec4(gGr, 0.0)).xyz);`)
+      // asfalt uscat, de interior: aproape fara luciu, doar o stralucire foarte stearsa sub tuburi
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      if (uMirOn > 0.5) {
-        vec3 wp0 = cameraPosition - vViewPosition * mat3(viewMatrix); float lvl = 1.0 - smoothstep(0.10, 0.45, wp0.y);
-        if (lvl > 0.0) {
-          vec4 c0 = uMirM * vec4(wp0.x, 0.03, wp0.z, 1.0); vec2 uv = c0.xy / c0.w; vec3 wn = normal * mat3(viewMatrix), wv = normalize(vViewPosition) * mat3(viewMatrix);
-          float rg = material.roughness, D = length(vViewPosition), nv = clamp(wv.y, 0.0, 1.0);
-          uv += wn.xz * vec2(0.035, 0.05);                                                      // neregularitatile sparg oglindirea
-          float sp = rg * rg * (0.055 + 0.16 * (1.0 - nv)), lod = 1.0 + rg * 3.6; vec3 acc = vec3(0.0); float ws = 0.0;
-          float jit = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))));
-          for (int i = 0; i < 9; i++) { float t = (float(i) + jit - 4.5) / 4.5, w = exp(-t * t * 2.2); vec2 o = vec2(t * 0.16 * sp * (mod(float(i), 2.0) * 2.0 - 1.0), t * sp); acc += min(textureLod(uMirT, clamp(uv + o, 0.002, 0.998), lod).rgb, vec3(6.0)) * w; ws += w; }
-          float fr = 0.045 + 0.955 * pow(1.0 - nv, 5.0); fr *= mix(1.0, 0.42, smoothstep(0.35, 0.95, rg));
-          reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, acc / ws * fr * 1.5, lvl);
-        }
-      }`);
+      reflectedLight.directSpecular *= ${kind ? '0.4' : '0.22'}; reflectedLight.indirectSpecular *= ${kind ? '0.35' : '0.2'};`);
   });
 }
 
