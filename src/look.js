@@ -92,7 +92,7 @@ const HERO = { k: null, key: '', a: 0.6 };
 function heroSync() {
   const key = G.opts.kart; if (HERO.key === key && HERO.k) return;
   heroClear(); HERO.key = key;
-  const lk = HUMAN_LOOK[key][0], v = makeKart(lk.main, lk.accent, lk.num, lk.helmet, 0x1b1d22), i = (N - Math.round(5 / DS)) % N, s = S[i];
+  const lk = HUMAN_LOOK[key][0], v = makeKart(lk.main, lk.accent, lk.num, lk.helmet, 0x1a1a1c), i = (N - Math.round(5 / DS)) % N, s = S[i];
   v.group.position.set(s.x + s.rx * 0.6, s.y + 0.03, s.z + s.rz * 0.6); v.group.rotation.set(0, -Math.atan2(s.tz, s.tx) , 0); scene.add(v.group);
   for (const w of v.wheels) if (w.front) w.piv.rotation.y = -0.3; v.steerSpin.rotation.x = 1; kartArms(v);
   HERO.k = v; HERO.s = s;

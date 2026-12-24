@@ -17,7 +17,7 @@ const NET_LOOKS = [
   { main: 0xd7e400, accent: 0x111111, helmet: 0xffcc00 }, { main: 0x22aa55, accent: 0xffffff, helmet: 0x22aa55 },
   { main: 0xff7a00, accent: 0x111111, helmet: 0xff7a00 }, { main: 0x7a2bd8, accent: 0xffffff, helmet: 0xaa33cc },
   { main: 0x00b5c8, accent: 0x111111, helmet: 0x00b5c8 }, { main: 0xff3b6b, accent: 0xffffff, helmet: 0xff3b6b },
-  { main: 0x1b1d22, accent: 0xd40d12, helmet: 0x111111 }, { main: 0x9aa0a8, accent: 0x111111, helmet: 0xeeeeee },
+  { main: 0x1a1a1c, accent: 0xd40d12, helmet: 0x111111 }, { main: 0x9aa0a8, accent: 0x111111, helmet: 0xeeeeee },
 ];
 const netLook = pid => NET_LOOKS[((pid % NET_MAX) + NET_MAX) % NET_MAX];
 const NET = {
@@ -495,7 +495,7 @@ function netMakeRemotes(type) {
   NET.race.forEach((p, slot) => {
     if (p.pid === NET.myPid) return;
     const lk = netLook(p.pid);
-    const r = new Kart({ type, isPlayer: false, remote: true, pid: p.pid, name: p.name, num: String(10 + p.pid), main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1b1d22 });
+    const r = new Kart({ type, isPlayer: false, remote: true, pid: p.pid, name: p.name, num: String(10 + p.pid), main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1a1a1c });
     const gs = gridSlot(slot); r.place(gs.idx, gs.lat);
     G.karts.push(r); G.remotes.push(r); netAddTag(r);
   });

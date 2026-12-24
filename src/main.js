@@ -52,8 +52,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x030304);
-scene.fog = new THREE.Fog(0x08090a, 30, 260);
+scene.background = new THREE.Color(0x0c0d0f);
+scene.fog = new THREE.FogExp2(0x1a1c20, 0.0085);
 const camera = new THREE.PerspectiveCamera(66, 1, 0.05, 400);
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
@@ -173,7 +173,7 @@ function buildLane(SS, closed) {
   // parapete: panou subtire de plastic negru; la etaj, sticla deasupra
   const H = WALL_H, GH = 1.15, TH = 0.035;
   {
-    const qs = MAT.walls.map(() => new QB()), qbTop = new QB(), qbGlass = new QB();
+    const qs = MAT.walls.map(() => new QB()), qbTop = new QB(), qbGlass = new QB(), qbRail = new QB();
     for (const side of [-1, 1]) {
       const dIn = side * (HW + 0.05), dOut = side * (HW + 0.05 + TH), gl = side * (HW + 0.2);
       const nrm = (i, q) => { const s = get(i); return [s.rx * side * q, 0, s.rz * side * q]; };
@@ -188,11 +188,12 @@ function buildLane(SS, closed) {
         qbTop.quad(P(i, dIn, H), P(i + 1, dIn, H), P(i + 1, dOut, H), P(i, dOut, H));
         if (ELEV(i)) {
           qbGlass.quad(P(i, gl, H - 0.1), P(i + 1, gl, H - 0.1), P(i + 1, gl, H + GH), P(i, gl, H + GH), nf, null, [nrm(i, -1), nrm(i + 1, -1)]);
-          qbTop.quad(P(i, gl, H + GH), P(i + 1, gl, H + GH), P(i + 1, gl + side * 0.03, H + GH), P(i, gl + side * 0.03, H + GH));
+          for (let a = 0; a < 8; a++) { const A = a * Math.PI / 4, B = A + Math.PI / 4, r = 0.026, c = H + GH + 0.02, R = i2 => [Math.cos(A) * side, Math.sin(A)].concat([Math.cos(B) * side, Math.sin(B)]), n0 = (i2, w) => { const s = get(i2), q = R(i2), d = w ? q[2] : q[0], y = w ? q[3] : q[1]; return [s.rx * d, y, s.rz * d]; };
+            const q = R(i); qbRail.quad(P(i, gl + q[0] * r, c + q[1] * r), P(i + 1, gl + q[0] * r, c + q[1] * r), P(i + 1, gl + q[2] * r, c + q[3] * r), P(i, gl + q[2] * r, c + q[3] * r), [0, 0, 1, 0, 1, 1, 0, 1], null, [n0(i, 0), n0(i + 1, 0)]); }
         }
       }
     }
-    qs.forEach((q, k) => { if (q.p.length) grp.add(q.mesh(MAT.walls[k])); }); grp.add(qbTop.mesh(MAT.wallTop));
+    qs.forEach((q, k) => { if (q.p.length) grp.add(q.mesh(MAT.walls[k])); }); grp.add(qbTop.mesh(MAT.wallTop)); if (qbRail.p.length) grp.add(qbRail.mesh(MAT.steel));
     if (qbGlass.p.length) { const gl = qbGlass.mesh(MAT.glass); gl.renderOrder = 2; grp.add(gl); }
   }
   // capete inchise (bariera rosu/alb) pentru benzile care nu fac parte din tur
@@ -252,6 +253,7 @@ function buildLane(SS, closed) {
       if (!ELEV(i) && !ELEV(i + 1)) continue;
       qbB.quad(P(i, -E, -T), P(i, E, -T), P(i + 1, E, -T), P(i + 1, -E, -T));
       for (const side of [-1, 1]) qbF.quad(P(i, side * E, -T), P(i + 1, side * E, -T), P(i + 1, side * E, 0.03), P(i, side * E, 0.03));
+      for (const side of [-1, 1]) for (const y of [-T, -0.02]) { const e = side * (E + 0.09); qbF.quad(P(i, side * E, y), P(i + 1, side * E, y), P(i + 1, e, y), P(i, e, y)); qbF.quad(P(i, e, y), P(i + 1, e, y), P(i + 1, e, y + 0.025), P(i, e, y + 0.025)); qbF.quad(P(i, side * E, y + 0.025), P(i + 1, side * E, y + 0.025), P(i + 1, e, y + 0.025), P(i, e, y + 0.025)); if (i % 5 === 0) qbF.quad(P(i, side * E, -T), P(i, e, -T), P(i, e, 0), P(i, side * E, 0)); }
       for (const side of [-1, 1]) qbB.quad(P(i, side * HW, 0.02), P(i, side * E, 0.02), P(i + 1, side * E, 0.02), P(i + 1, side * HW, 0.02));
     }
     if (qbB.p.length) { grp.add(qbB.mesh(MAT.deck)); grp.add(qbF.mesh(MAT.fascia)); }
@@ -604,7 +606,7 @@ const G = {
   camModes: [0, 0], paused: false, finishOrder: [], resultsAt: 0, touch: false,
 };
 window.__vmax = G; G.S = S; G.camera = camera; G.renderer = renderer;
-G.draw = () => render();
+G.draw = () => render(); G.tick = t => frame(t);
 try { Object.assign(G.opts, JSON.parse(LS.get('vmax.opts2') || '{}')); } catch (e) { /* ignore */ }
 const gpuName = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return ''; } })();
 if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3) || G.opts.gfxV !== 3) {   // prima pornire cu grafica noua: alegem dupa placa video
@@ -652,7 +654,7 @@ function startRace() {
 
   for (let h = 0; h < nH; h++) {
     const lk = net ? { ...netLook(net.myPid), num: String(10 + net.myPid) } : HUMAN_LOOK[o.kart][h];
-    const k = new Kart({ type: o.kart, isPlayer: true, hIdx: h, name: net ? net.myName : (nH > 1 ? 'J' + (h + 1) : 'Tu'), num: lk.num, main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1b1d22 });
+    const k = new Kart({ type: o.kart, isPlayer: true, hIdx: h, name: net ? net.myName : (nH > 1 ? 'J' + (h + 1) : 'Tu'), num: lk.num, main: lk.main, accent: lk.accent, helmet: lk.helmet, suit: 0x1a1a1c });
     setupDriver(k, 0.95, prof, profB, line, ref);
     if (net) { const gs = gridSlot(netGrid()); k.place(gs.idx, gs.lat); }   // online: locul primit de la gazda
     else { const gs = gridSlot(humanSlots[h]); k.place(gs.idx, gs.lat); }
@@ -669,7 +671,7 @@ function startRace() {
       type: o.kart, isPlayer: false, name: AI_NAMES[n % AI_NAMES.length],
       num: String([7, 23, 3, 44, 15, 88, 5, 31, 12, 66, 21][n % 11]),
       main: o.kart === 'lrx' ? spec.main : look[0], accent: o.kart === 'lrx' ? spec.accent : look[1],
-      helmet: look[2], suit: 0x2a2d33,
+      helmet: look[2], suit: 0x202124,
     });
     setupDriver(k, pace[0] + Math.random() * (pace[1] - pace[0]), prof, profB, line, ref);
     k.useBoost = vmaxMode() || o.diff === 2 || (o.diff === 1 && Math.random() < 0.5);
@@ -934,7 +936,7 @@ function camTarget(h) {
   const k = h.kart, cs = h.cs;
   const fx = Math.cos(cs.h), fz = Math.sin(cs.h);
   const far = h.camMode === 1;
-  let dist = far ? 8.5 : 4.6, hgt = far ? 3.6 : 2.0;
+  let dist = far ? 7.5 : 4.0, hgt = far ? 3.2 : 1.72;
   const room = CEIL[k.idx] - k.y - 0.35;          // sub pod: camera coboara
   if (room < hgt) { hgt = Math.max(1.1, room); dist = Math.min(dist, 4.2); }
   return {
@@ -1137,7 +1139,7 @@ function updateKartVisual(k, dt) {
   k.wheelRot += (k.w && !k.remote ? k.w : (k.vF || 0) / 0.137) * dt;
   for (const w of k.vis.wheels) { w.spin.rotation.z = -k.wheelRot; if (w.front) w.piv.rotation.y = -clamp(k.steerVis, -1.3, 1.3) * 0.36; }
   k.vis.steerSpin.rotation.x = clamp(k.steerVis, -1.3, 1.3) * 1.05;
-  kartArms(k.vis);
+  kartArms(k.vis); drvLod(k.vis.drv, FX.q >= 2 && camera.position.distanceToSquared(g.position) < 90 ? 0 : 1);
   // flacara albastra de boost
   const on = !!k.boosting;
   k.vis.flame.visible = k.vis.flameCore.visible = on;

@@ -169,7 +169,7 @@ function kartSteeringWheel(parent) {
   const l = add(new THREE.PlaneGeometry(0.036, 0.018), mats.logo, -0.0105, 0.034, 0.058); l.rotation.set(0, -Math.PI / 2, 0.5);
 }
 
-function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
+function makeKart(main, accent, num, helmetColor, suit = 0x1a1a1c) {
   const kg = new THREE.Group();                 // kartul intreg
   const g = new THREE.Group(); kg.add(g);       // caroseria procedurala (inlocuita de modelul RSX2 cand se incarca)
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.1, ...o });
@@ -240,44 +240,10 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   const steerG = new THREE.Group(); steerG.position.set(0.02, 0.64, 0); steerG.rotation.z = -0.5; g.add(steerG);
   const steerSpin = new THREE.Group(); steerG.add(steerSpin);
   kartSteeringWheel(steerSpin);
-  // pilotul
-  const driver = new THREE.Group(); kg.add(driver);
-  const suitM = M(suit, { roughness: 0.8 });
-  // trunchi rotunjit + umeri + guler (in loc de un cilindru)
-  const torso = new THREE.Group(); driver.add(torso);
-  const chest = add(KART_GEO.chest ||= new THREE.CapsuleGeometry(0.165, 0.3, 6, 14), suitM, -0.33, 0.57, 0, torso); chest.rotation.z = 0.38; chest.scale.set(1, 1, 1.12);
-  const shd = add(KART_GEO.shoulders ||= new THREE.CapsuleGeometry(0.075, 0.3, 6, 12), suitM, -0.31, 0.77, 0, torso); shd.rotation.x = Math.PI / 2;
-  add(KART_GEO.neck ||= new THREE.CylinderGeometry(0.06, 0.07, 0.12, 12), M(0x111113, { roughness: 0.9 }), -0.37, 0.86, 0, torso);
-  const collar = add(KART_GEO.collar ||= new THREE.TorusGeometry(0.085, 0.03, 8, 20), M(0x1a1a1c, { roughness: 0.7 }), -0.36, 0.84, 0, torso); collar.rotation.x = Math.PI / 2; collar.rotation.y = 0.3;
-  const limb = (a, b, r, mat) => {
-    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), len = va.distanceTo(vb);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
-    m.position.copy(va).add(vb).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
-    driver.add(m); return m;
-  };
-  const glove = M(0x151515, { roughness: 0.9 }), shoe = M(0xe8e8e8, { roughness: 0.7 });
-  const arms = [];
-  for (const z of [-1, 1]) {
-    // bratul pana la cot e fix; antebratul se intinde in fiecare cadru pana la mana, care sta pe volan
-    const elbow = new THREE.Vector3(-0.16, 0.6, z * 0.25);
-    limb([-0.28, 0.79, z * 0.2], elbow.toArray(), 0.052, suitM);
-    add(new THREE.SphereGeometry(0.05, 10, 8), suitM, elbow.x, elbow.y, elbow.z, driver);
-    const fore = add(KART_GEO.unitCyl ||= new THREE.CylinderGeometry(0.044, 0.04, 1, 8), suitM, 0, 0, 0, driver);
-    const gl = new THREE.Mesh(KART_GEO.glove ||= kartGloveGeo(), glove);
-    arms.push({ z, elbow, fore, glove: gl });
-    limb([-0.15, 0.28, z * 0.11], [0.5, 0.25, z * 0.1], 0.07, suitM);
-    box(0.13, 0.07, 0.08, shoe, 0.56, 0.24, z * 0.095, driver);
-  }
-  const head = new THREE.Group(); driver.add(head);
-  // casca: calota usor alungita, cu dungi si margine neagra; vizor fumuriu lucios; barbie
-  const shell = add(KART_GEO.helmet ||= new THREE.SphereGeometry(0.155, 32, 22), new THREE.MeshPhysicalMaterial({ map: kartHelmetTex(helmetColor), color: 0xcfcfcf, roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), -0.4, 0.995, 0, head);
-  shell.scale.set(1.08, 1.0, 0.95);
-  const visorM = new THREE.MeshPhysicalMaterial({ color: 0x0a0b10, roughness: 0.04, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
-  const vz = add(KART_GEO.visor ||= new THREE.SphereGeometry(0.161, 28, 12, Math.PI - 0.85, 1.7, 1.2, 0.5), visorM, -0.4, 0.995, 0, head); vz.scale.set(1.08, 1.0, 0.95);
-  const chin = add(KART_GEO.chin ||= new THREE.SphereGeometry(0.15, 24, 10, Math.PI - 0.75, 1.5, 1.72, 0.6), shell.material, -0.4, 0.995, 0, head); chin.scale.set(1.1, 1.0, 0.95);
+  // pilotul (src/driver.js)
+  const drv = makeDriver(suit, helmetColor), driver = drv.group, head = drv.head, torso = new THREE.Group(); kg.add(driver);
   // roti: fata Ø262 x 130, spate Ø291 x 200 (ascunse in mare parte de bara)
-  const rubber = M(0x161617, { roughness: 0.78 }), alloy = M(0x8d9096, { metalness: 0.85, roughness: 0.3 });
+  const rubber = photo(M(0x161617, { roughness: 0.82 }), { t: 'asphalt', s: 3, k: 0.7, b: 0.0008, r: 0.1, obj: true }), alloy = M(0x8d9096, { metalness: 0.85, roughness: 0.3 });
   const wheel = (r, w) => {
     const piv = new THREE.Group(); const spin = new THREE.Group(); piv.add(spin);
     spin.add(new THREE.Mesh(kartTire(r, w), rubber));
@@ -296,8 +262,8 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   const glow = KART_TEX.glow ||= canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 2, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, false);
   const flat = (w, h, x, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: glow, color: 0x3fa9ff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, 0); m.visible = false; kg.add(m); return m; };
   const flame = flat(1.9, 2.0, -0.95, 0.4), flameCore = flat(0.7, 1.3, -1.0, 0.5);
-  const vis = { group: kg, wheels, steerSpin, driver, head, torso, arms, flame, flameCore, proc: g, look: { main, num },
-    procParts: { wheels, steerSpin, steerG, grips: [new THREE.Vector3(0, 0, -0.147), new THREE.Vector3(0, 0, 0.147)] } };
+  const vis = { group: kg, wheels, steerSpin, driver, head, torso, drv, flame, flameCore, proc: g, look: { main, num },
+    procParts: { wheels, steerSpin, steerG } };
   kartUseSteer(vis, vis.procParts);
   kg.traverse(o => { if (o.isMesh && o !== sh && o !== flame && o !== flameCore) o.castShadow = true; });
   RSX2.list.add(vis);
@@ -305,41 +271,13 @@ function makeKart(main, accent, num, helmetColor, suit = 0x23262d) {
   return vis;
 }
 
-// decorul castii: culoarea pilotului, dunga alba-neagra, margine neagra jos
-function kartHelmetTex(c) {
-  const key = 'helm' + c; if (KART_TEX[key]) return KART_TEX[key];
-  const hex = '#' + c.toString(16).padStart(6, '0');
-  return (KART_TEX[key] = canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = hex; g.fillRect(0, 0, w, h);
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0.18)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.25)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f2f2f2'; g.fillRect(0, h * 0.3, w, h * 0.06);
-    g.fillStyle = '#111'; g.fillRect(0, h * 0.36, w, h * 0.025);
-    for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#111' : '#f2f2f2'; g.beginPath(); const x = w * (0.1 + k * 0.035); g.moveTo(x, h * 0.42); g.lineTo(x + w * 0.03, h * 0.42); g.lineTo(x + w * 0.012, h * 0.58); g.lineTo(x - w * 0.018, h * 0.58); g.fill(); }
-    g.fillStyle = '#0d0d0e'; g.fillRect(0, h * 0.7, w, h * 0.3);
-  }));
-}
-// manusa: un pumn usor alungit, care strange manerul
-function kartGloveGeo() { const g = new THREE.SphereGeometry(0.045, 12, 10); g.scale(1.15, 1.25, 0.95); return g; }
-
 // mainile se prind de manerele volanului (se rotesc cu el)
 function kartUseSteer(vis, src) {
   vis.steerSrc = src; vis.steerSpin = src.steerSpin; vis.wheels = src.wheels;
-  vis.arms.forEach((a, i) => { src.steerSpin.add(a.glove); a.glove.position.copy(src.grips[a.z < 0 ? 0 : 1]); });
   kartArms(vis);
 }
 const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _kY = new THREE.Vector3(0, 1, 0), _kX = new THREE.Vector3(1, 0, 0);
-function kartArms(vis) {
-  const s = vis.steerSrc; if (!s) return;
-  for (const a of vis.arms) {
-    // pozitia mainii in sistemul kartului: maner -> rotatia volanului -> coloana de directie
-    _ka.copy(a.glove.position).applyAxisAngle(_kX, s.steerSpin.rotation.x).applyQuaternion(s.steerG.quaternion).add(s.steerG.position);
-    _kb.subVectors(_ka, a.elbow); const len = _kb.length();
-    a.fore.position.copy(a.elbow).addScaledVector(_kb, 0.5);
-    a.fore.quaternion.setFromUnitVectors(_kY, _kb.multiplyScalar(1 / len));
-    a.fore.scale.set(1, len, 1);
-  }
-}
+function kartArms(vis) { const c = vis.steerSrc; if (c) drvArms(vis.drv, c.steerG, c.steerSpin.rotation.x); }
 
 // ============================================================ modelul 3D Sodi RSX2 (assets/rsx2_lod*.glb)
 // Se incarca doar de pe site (GitHub Pages); deschis ca fisier local, ramane kartul procedural de mai sus.
@@ -383,17 +321,17 @@ function rsx2NumTex(num) {
 function rsx2Material(main, num, ghost) {
   const m = RSX2.base.clone();
   const u = { uMain: { value: new THREE.Color(main) }, uNum: { value: rsx2NumTex(String(num)) }, uRect: { value: new THREE.Vector4(0.1318, 0.8105, 0.2441, 0.1055) } };
-  m.onBeforeCompile = sh => {
+  m.userData = {}; patchMat(m, 'rsx2', sh => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = 'uniform vec3 uMain; uniform sampler2D uNum; uniform vec4 uRect;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       {
         vec2 nu = (vMapUv - uRect.xy) / uRect.zw;
         if (nu.x > 0.0 && nu.x < 1.0 && nu.y > 0.0 && nu.y < 1.0) { vec4 nc = texture2D(uNum, nu); diffuseColor.rgb = mix(vec3(0.007, 0.007, 0.008), nc.rgb, nc.a); }
         float red = smoothstep(0.1, 0.3, diffuseColor.r - max(diffuseColor.g, diffuseColor.b) * 1.6);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uMain * clamp(diffuseColor.r / 0.73, 0.0, 1.3), red);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uMain * clamp(diffuseColor.r / 0.73, 0.0, 1.3), red); diffuseColor.rgb *= 0.72;
       }`);
-  };
-  m.customProgramCacheKey = () => 'rsx2';
+  });
+  photo(m, { t: 'grime', s: 1.7, k: 1, b: 0.00025, r: -0.9, obj: true });
   m.emissiveIntensity = 2.2;
   if (ghost) { m.transparent = true; m.opacity = 0.32; m.depthWrite = false; }
   return m;
@@ -420,5 +358,5 @@ function rsx2Attach(vis) {
   if (vis.ghost) steerSpin.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.32; o.material.depthWrite = false; } });
   steerSpin.traverse(o => { if (o.isMesh) o.castShadow = true; });
   vis.proc.visible = false;
-  kartUseSteer(vis, { wheels, steerSpin, steerG, grips: vis.procParts.grips });
+  kartUseSteer(vis, { wheels, steerSpin, steerG });
 }

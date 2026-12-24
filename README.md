@@ -24,3 +24,8 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
 - `assets/rsx2_lod*.glb` – modelul 3D Sodi RSX2 (convertit din FBX-ul pentru Unreal: șasiu, 4 roți, volan, cu texturi), în 3 niveluri de detaliu, ales după calitatea grafică: Medie = 16k triunghiuri, Înaltă = 41k, Ultra = 96k. Culoarea roșie se înlocuiește cu culoarea fiecărui kart, iar „10” de pe bot cu numărul lui. Volanul e cel Tekneex, construit separat. Modelul se încarcă doar de pe site; dacă deschizi `index.html` ca fișier local sau alegi grafica Scăzută, jocul folosește kartul desenat din cod.
 - `src/` – codul sursă. Pentru rebuild: `node build.mjs <cale>/node_modules/three/build/three.module.min.js <cale>/node_modules/peerjs/dist/peerjs.min.js`. Folosește three.js 0.170 și PeerJS 1.5; în același `node_modules` trebuie să fie și `esbuild`, `@fontsource/saira`, `@fontsource/saira-condensed`, care împachetează post-procesarea din `three/examples`.
 - `unreal/` – pista exportată pentru Unreal Engine 5 (`VMAX_Pista.glb`, linia de centru) și pașii de import în `unreal/CITESTE-MA.md`.
+
+### Texturi foto și pilot
+- `assets/tex/*.jpg`: texturi fotografice (generate), incluse în `index.html` de `build.mjs`; se aplică din `src/photo.js` și `src/surfaces.js`.
+- Asfaltul oglindește scena (`fxMirror` în `src/fx.js`), doar pe Înaltă și Ultra.
+- Pilotul e sculptat în `tools/driver` (`sculpt.c` + `mesh.py`), iar rezultatul e în `src/driverdata.js`; scheletul brațelor e în `src/driver.js`.

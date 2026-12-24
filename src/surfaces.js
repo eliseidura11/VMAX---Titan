@@ -44,18 +44,51 @@ const NOISE = (() => {
 const U_NOISE = { value: NOISE };
 function worn(mat, o = {}) {                                        // o.k = cat de tare se vad petele
   const { k = 1, rough = 0.2 } = o;
-  mat.onBeforeCompile = sh => {
+  return patchMat(mat, 'worn' + k + '_' + rough, sh => {
     sh.uniforms.uNoi = U_NOISE;
     sh.fragmentShader = 'uniform sampler2D uNoi;\nfloat gWear;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec2 q = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
-        float a = texture2D(uNoi, q * 0.043).r, b = texture2D(uNoi, q.yx * 0.19 + 0.37).r, c = texture2D(uNoi, q * 1.13).g, s = texture2D(uNoi, q * 0.071 + 0.2).b * 0.6 + texture2D(uNoi, q.yx * 0.113).b * 0.4;
+        float a = texture2D(uNoi, q * 0.043).r, b = texture2D(uNoi, q.yx * 0.19 + 0.37).r, s = texture2D(uNoi, q * 0.071 + 0.2).b * 0.6 + texture2D(uNoi, q.yx * 0.113).b * 0.4;
         gWear = (a - 0.5) * 1.5 + (b - 0.5) * 0.8;
-        diffuseColor.rgb *= clamp(1.0 + ${k.toFixed(2)} * ((a - 0.5) * 0.9 + (b - 0.5) * 0.55 + (c - 0.5) * 0.22 + (s - 0.5) * 1.3), 0.35, 1.9); }`)
+        diffuseColor.rgb *= clamp(1.0 + ${k.toFixed(2)} * ((a - 0.5) * 0.9 + (b - 0.5) * 0.55 + (s - 0.5) * 1.3), 0.35, 1.9); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor + gWear * ${rough.toFixed(2)}, 0.2, 1.0);`);
-  };
-  return mat;
+  });
+}
+// podeaua: fotografia asfaltului in coordonatele halei (doua scari rotite, ca sa nu se vada repetitia) + oglindirea reala a scenei
+const MIRROR = { uMirT: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirOn: { value: 0 }, uMirPx: { value: new THREE.Vector2(1, 1) } };
+function ground(mat, o = {}) {
+  const { kind = 0, bump = 0.0006 } = o, avg = glf(PHOTO.asphalt.value.userData.avg);
+  return patchMat(mat, 'ground' + kind + '_' + bump, sh => {
+    Object.assign(sh.uniforms, MIRROR, { uAsf: PHOTO.asphalt, uRed: PHOTO.red, uWht: PHOTO.white });
+    sh.fragmentShader = `uniform sampler2D uAsf, uRed, uWht, uMirT; uniform mat4 uMirM; uniform float uMirOn; uniform vec2 uMirPx; float gH;\n` + sh.fragmentShader
+      .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + GL_BUMP)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      { vec2 q = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz; mat2 R = mat2(0.819, 0.574, -0.574, 0.819);
+        float a = texture2D(uAsf, q * 0.62).r / ${avg}, b = texture2D(uAsf, R * q * 0.41 + 0.4).r / ${avg}, m = smoothstep(0.35, 0.65, texture2D(uNoi, q * 0.11).r), h = mix(a, b, m);
+        gH = h;
+        ${kind === 0 ? `diffuseColor.rgb *= clamp(h, 0.2, 4.0); roughnessFactor = clamp(roughnessFactor + (h - 1.0) * 0.04, 0.25, 1.0);`
+    : `vec3 base = diffuseColor.rgb; float red = step(base.g * 3.0, base.r);                 // bordurile: vopsea adevarata, tocita, prin care se vede asfaltul
+        vec3 pr = texture2D(uRed, vMapUv * vec2(1.7, 1.35)).rgb * vec3(0.66, 0.5, 0.5), pw = vec3(texture2D(uWht, vMapUv * vec2(2.1, 1.35) + 0.2).r) * vec3(0.62, 0.61, 0.585);
+        diffuseColor.rgb = mix(pw, pr, red) * mix(1.0, clamp(h, 0.4, 1.5), 0.45) * clamp(1.0 + gWear * 0.5, 0.5, 1.25); gH = dot(diffuseColor.rgb, vec3(1.2)) * 0.8 + h * 0.35; roughnessFactor = clamp(0.5 + (1.0 - h) * 0.12 + gWear * 0.12, 0.3, 1.0);`} }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal = bumpN(normal, gH, ${glf(bump)});`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      if (uMirOn > 0.5) {
+        vec3 wp0 = cameraPosition - vViewPosition * mat3(viewMatrix); float lvl = 1.0 - smoothstep(0.10, 0.45, wp0.y);
+        if (lvl > 0.0) {
+          vec4 c0 = uMirM * vec4(wp0.x, 0.03, wp0.z, 1.0); vec2 uv = c0.xy / c0.w; vec3 wn = normal * mat3(viewMatrix), wv = normalize(vViewPosition) * mat3(viewMatrix);
+          float rg = material.roughness, D = length(vViewPosition), nv = clamp(wv.y, 0.0, 1.0);
+          uv += wn.xz * vec2(0.035, 0.05);                                                      // neregularitatile sparg oglindirea
+          float sp = rg * rg * (0.055 + 0.16 * (1.0 - nv)), lod = 1.0 + rg * 3.6; vec3 acc = vec3(0.0); float ws = 0.0;
+          float jit = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))));
+          for (int i = 0; i < 9; i++) { float t = (float(i) + jit - 4.5) / 4.5, w = exp(-t * t * 2.2); vec2 o = vec2(t * 0.16 * sp * (mod(float(i), 2.0) * 2.0 - 1.0), t * sp); acc += min(textureLod(uMirT, clamp(uv + o, 0.002, 0.998), lod).rgb, vec3(6.0)) * w; ws += w; }
+          float fr = 0.045 + 0.955 * pow(1.0 - nv, 5.0); fr *= mix(1.0, 0.42, smoothstep(0.35, 0.95, rg));
+          reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, acc / ws * fr * 1.5, lvl);
+        }
+      }`);
+  });
 }
 
 // ---------------- asfaltul: strat antracit cu granulatie fina; mijlocul e lustruit de cauciucuri, marginile sunt prafuite
@@ -86,22 +119,19 @@ function wordmark(g, x, y, s, col = '#f1f1ee') {
   const a = g.measureText('V').width, b = g.measureText('MAX').width; g.fillStyle = '#d8150e'; g.fillText('V', -(a + b) / 2, 0); g.fillStyle = col; g.fillText('MAX', -(a + b) / 2 + a * 0.93, 0); g.restore();
 }
 const wallTexOf = kind => canvasTex(2048, 256, (g, w, h) => {
-  g.fillStyle = '#19191a'; g.fillRect(0, 0, w, h);
+  const im = IMG.wall; g.fillStyle = '#19191a'; g.fillRect(0, 0, w, h);
+  if (im) { const iw = 512; g.globalAlpha = 0.5; for (let k = 0; k < 2; k++) { g.save(); if (k) { g.translate(0, h); g.scale(1, -1); } g.drawImage(im, 0, 40 + k * 200, im.width, 192, k * w / 2, 0, w / 2 + 1, h); g.restore(); } g.globalAlpha = 1; }
   const ty = h * 0.05, th = h * 0.27, cs = th / 3;
   if (kind === 1) {                                                 // banda in carouri, cu numele pistei din loc in loc
     const n = Math.round(w / cs / 2) * 2, cw = w / n;
-    for (let x = 0; x < n; x++) for (let y = 0; y < 3; y++) { g.fillStyle = (x + y) % 2 ? '#101011' : '#dcdcd8'; g.fillRect(x * cw, ty + y * cs, cw + 0.5, cs + 0.5); }
+    for (let x = 0; x < n; x++) for (let y = 0; y < 3; y++) { g.fillStyle = (x + y) % 2 ? '#101011' : '#cfcec8'; g.fillRect(x * cw, ty + y * cs, cw + 0.5, cs + 0.5); }
     for (let k = 0; k < 3; k++) { const cx = w * (k + 0.5) / 3; g.fillStyle = '#101011'; g.fillRect(cx - 82, ty, 164, th); wordmark(g, cx, ty + th / 2 + 3, 50); }
   } else if (kind === 2) {                                          // banda portocalie cu sageti spre iesirea din viraj
-    g.fillStyle = '#d63a12'; g.fillRect(0, ty, w, th); g.fillStyle = '#121213'; const n = 32, cw = w / n;
+    g.fillStyle = '#b8300f'; g.fillRect(0, ty, w, th); g.fillStyle = '#121213'; const n = 32, cw = w / n;
     for (let k = 0; k < n; k++) { if (k % 8 > 5) continue; const x = k * cw + 8; g.beginPath(); g.moveTo(x, ty + 7); g.lineTo(x + 20, ty + 7); g.lineTo(x + 42, ty + th / 2); g.lineTo(x + 20, ty + th - 7); g.lineTo(x, ty + th - 7); g.lineTo(x + 22, ty + th / 2); g.fill(); }
   }
-  for (let k = 0; k < 900; k++) { const v = Math.random() < 0.7 ? 0 : 200; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * 0.13})`; g.fillRect(Math.random() * w, ty + Math.random() * th, 1 + Math.random() * 9, 1 + Math.random() * 3); }
-  scuffs(g, w, h, h * 0.42, h * 0.8, 95); scuffs(g, w, h, ty, h * 0.35, 40);
-  for (let k = 0; k < 26; k++) {                                    // locuri lovite: pete mate, inguste, cu zgarieturi oblice
-    const x = Math.random() * w, y = h * (0.45 + Math.random() * 0.3), l = 60 + Math.random() * 260, gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(96,96,100,${0.1 + Math.random() * 0.16})`); gr.addColorStop(1, 'rgba(96,96,100,0)');
-    g.save(); g.translate(x, y); g.scale(l, 9 + Math.random() * 22); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
-  }
+  // banda e murdara si zgariata: fotografiile se suprapun peste ea
+  if (IMG.grime) { g.save(); g.beginPath(); g.rect(0, ty, w, th); g.clip(); g.globalCompositeOperation = 'multiply'; for (let k = 0; k < 4; k++) g.drawImage(IMG.grime, 0, 60 * k, 512, 160, k * 512, ty - 4, 513, th + 8); g.globalAlpha = 1; g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.55; for (let k = 0; k < 3; k++) g.drawImage(IMG.wall, 0, 120, 768, 130, k * 700, ty, 701, th); g.restore(); }
   for (let k = 0; k < 3; k++) { const x = w * k / 3; g.fillStyle = '#020202'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(150,150,155,.25)'; g.fillRect(x + 3, 0, 1.5, h);
     for (const [dx, dy] of [[14, 0.42], [14, 0.8], [w / 3 - 12, 0.42], [w / 3 - 12, 0.8]]) { g.fillStyle = '#050505'; g.beginPath(); g.arc(x + dx, h * dy, 5.5, 0, 7); g.fill(); g.fillStyle = '#6d6f73'; g.beginPath(); g.arc(x + dx, h * dy, 3.6, 0, 7); g.fill(); g.fillStyle = '#c9cbd0'; g.fillRect(x + dx - 2, h * dy - 3, 3, 1.6); } }
   const gr = g.createLinearGradient(0, h * 0.82, 0, h); gr.addColorStop(0, 'rgba(70,68,64,0)'); gr.addColorStop(1, 'rgba(70,68,64,.42)'); g.fillStyle = gr; g.fillRect(0, h * 0.82, w, h);   // praf jos
@@ -126,19 +156,21 @@ const gateTex = canvasTex(256, 64, (g, w, h) => {
   scuffs(g, w, h, 0, h, 60);
 });
 const wallMat = kind => new THREE.MeshStandardMaterial({ map: wallTexOf(kind), normalMap: WALL_MAPS.normal, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: WALL_MAPS.rough, roughness: 1, envMapIntensity: 1.8, side: THREE.DoubleSide });
+for (const p of Object.values(PHOTO)) p.value.anisotropy = MAX_ANISO;
+const std = o => new THREE.MeshStandardMaterial(o), blackSteel = (o, s = 0.7) => photo(std({ color: 0x1a1a1c, roughness: 0.55, metalness: 0.15, ...o }), { t: 'steel', s, k: 0.4, b: 0.0008, r: 0.25 });
 const MAT = {
-  road: worn(new THREE.MeshStandardMaterial({ map: asphaltTex, normalMap: asphaltN, normalScale: new THREE.Vector2(0.28, 0.28), roughnessMap: asphaltR, roughness: 1, side: THREE.DoubleSide })),
-  paint: worn(new THREE.MeshStandardMaterial({ map: paintTex, vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), { k: 0.4, rough: 0.1 }),
-  walls: [wallMat(0), wallMat(1), wallMat(2)],
-  wallTop: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.42, side: THREE.DoubleSide }),
-  glass: new THREE.MeshStandardMaterial({ color: 0x0b0d0e, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, roughness: 0.08, metalness: 0, normalMap: WALL_MAPS.normal, normalScale: new THREE.Vector2(0.1, 0.1), side: THREE.DoubleSide, depthWrite: false }),
-  bumper: new THREE.MeshStandardMaterial({ color: 0xd21a0c, roughness: 0.32, side: THREE.DoubleSide }),
-  post: new THREE.MeshStandardMaterial({ color: 0x0d0d0e, metalness: 0.2, roughness: 0.42 }),
-  hex: new THREE.MeshStandardMaterial({ color: 0x0e0e0f, roughness: 0.48 }),
-  deck: new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.75, side: THREE.DoubleSide }),
+  road: ground(worn(std({ map: asphaltTex, roughnessMap: asphaltR, roughness: 0.70, color: 0xc4c4c4, side: THREE.DoubleSide }), { k: 0.8 })),
+  paint: ground(worn(std({ map: paintTex, vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), { k: 0.4, rough: 0.1 }), { kind: 1, bump: 0.0011 }),
+  walls: [0, 1, 2].map(k => photo(wallMat(k), { t: 'grime', s: 0.7, k: 0.7, b: 0.0005, r: -0.5 })),
+  wallTop: photo(std({ color: 0x141415, roughness: 0.5, side: THREE.DoubleSide }), { t: 'grime', s: 1.1, k: 0.8, b: 0.0005, r: -0.4 }),
+  glass: std({ color: 0x0b0d0e, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, roughness: 0.08, metalness: 0, normalMap: WALL_MAPS.normal, normalScale: new THREE.Vector2(0.06, 0.06), side: THREE.DoubleSide, depthWrite: false }),
+  bumper: photo(std({ color: 0x9c1509, roughness: 0.45, side: THREE.DoubleSide }), { t: 'steel', s: 2.5, k: 0.5, b: 0.0006, r: 0.2 }),
+  post: blackSteel({}, 1.6),
+  hex: photo(std({ color: 0x131314, roughness: 0.6 }), { t: 'wall', s: 0.8, k: 0.5, b: 0.0006, r: 0.25 }),
+  deck: blackSteel({ side: THREE.DoubleSide }, 0.45),
   underLight: new THREE.MeshBasicMaterial({ color: 0xf2f7ff, name: 'hdr:5' }),
-  fascia: new THREE.MeshStandardMaterial({ color: 0x0d0d0e, roughness: 0.45, side: THREE.DoubleSide }),
-  pillar: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.5, metalness: 0.2 }),
-  gate: new THREE.MeshStandardMaterial({ map: gateTex, roughness: 0.5, side: THREE.DoubleSide }),
-  steel: new THREE.MeshStandardMaterial({ color: 0xa9adb2, metalness: 0.9, roughness: 0.34 }),
+  fascia: blackSteel({ side: THREE.DoubleSide, roughness: 0.75 }, 0.5),
+  pillar: blackSteel({}, 0.8),
+  gate: photo(std({ map: gateTex, roughness: 0.5, side: THREE.DoubleSide }), { t: 'steel', s: 0.8, k: 0.4, b: 0.0008, r: 0.2 }),
+  steel: photo(std({ color: 0xa2a6ab, metalness: 0.9, roughness: 0.4 }), { t: 'steel', s: 1.8, k: 0.35, b: 0.0004, r: 0.25 }),
 };

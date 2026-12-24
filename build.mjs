@@ -1,6 +1,6 @@
 // Construieste un singur fisier HTML (three.js inclus), care merge offline,
 // fara module/blob: totul ruleaza ca script clasic, ca sa porneasca in orice browser.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -25,7 +25,9 @@ const addons = (await esbuild.build({
   } }],
 })).outputFiles[0].text;
 const strip = f => readFileSync(join(here, 'src', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const app = '(function(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('linedata.js') + strip('physics.js') + strip('reflaps.js') + strip('light.js') + strip('kart.js') + strip('main.js').replace('/*SURFACES*/', () => strip('surfaces.js')).replace('/*HALL*/', () => strip('hall.js')) + strip('ta.js') + strip('look.js') + strip('hud.js') + strip('fx.js') + strip('online.js') + strip('boot.js') + '\n})();';
+const tex = readdirSync(join(here, 'assets', 'tex')).filter(f => f.endsWith('.jpg')).map(f => `${f.slice(0, -4)}:"data:image/jpeg;base64,${readFileSync(join(here, 'assets', 'tex', f)).toString('base64')}"`).join(',');
+// texturile sunt in fisier; le decodam intai, apoi porneste jocul
+const app = `var TX={${tex}};window.__IMG={};Promise.all(Object.keys(TX).map(function(k){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;window.__IMG[k]=i;i.src=TX[k];});})).then(function(){setTimeout(run,0);});\n` + 'function run(){"use strict";const THREE=window.THREE;\n' + strip('trackdata.js') + strip('trackgeom.js') + strip('linedata.js') + strip('physics.js') + strip('reflaps.js') + strip('light.js') + strip('photo.js') + strip('kart.js') + strip('driverdata.js') + strip('driver.js') + strip('main.js').replace('/*SURFACES*/', () => strip('surfaces.js')).replace('/*HALL*/', () => strip('hall.js')) + strip('ta.js') + strip('look.js') + strip('hud.js') + strip('fx.js') + strip('online.js') + strip('boot.js') + '\n}';
 if (/<\/script/i.test(three + addons + peer + app)) throw new Error('</script in source');
 const guard = `<script>
 window.__vmaxErr = function (msg) {
@@ -34,7 +36,7 @@ window.__vmaxErr = function (msg) {
   l.innerHTML = '<div style="max-width:560px;padding:20px;line-height:1.5;text-align:center"><b style="color:#e10600">Jocul nu a putut porni.</b><br>' + msg + '<br><br><span style="color:#888;font-size:14px">Deschide fișierul în Chrome, Edge sau Firefox pe calculator (dublu-clic pe fișier sau trage-l într-o fereastră de browser). Previzualizările din telefon, email sau aplicații de chat nu rulează jocuri.</span></div>';
 };
 window.addEventListener('error', function (e) { if (!window.__vmaxStarted) window.__vmaxErr('Eroare: ' + (e.message || e)); });
-setTimeout(function () { var l = document.getElementById('loading'); if (l && !l.classList.contains('hide') && !window.__vmaxStarted) window.__vmaxErr('Browserul nu a rulat scriptul jocului.'); }, 6000);
+setTimeout(function () { var l = document.getElementById('loading'); if (l && !l.classList.contains('hide') && !window.__vmaxStarted) window.__vmaxErr('Browserul nu a rulat scriptul jocului.'); }, 20000);
 </script>`;
 // fonturile (OFL) intra in fisier, ca jocul sa arate la fel si offline
 const face = (fam, pkg, w) => ['latin-ext', 'latin'].map(sub => `@font-face{font-family:"${fam}";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${readFileSync(join(nm, '@fontsource', pkg, 'files', `${pkg}-${sub}-${w}-normal.woff2`)).toString('base64')}) format("woff2");${sub === 'latin' ? 'unicode-range:U+0000-00FF,U+0131,U+2010-2027,U+2032-203A,U+2212;' : 'unicode-range:U+0100-02BA,U+1E00-1EFF;'}}`).join('');

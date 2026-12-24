@@ -42,12 +42,12 @@ function trussGeo(L, w = 0.29) {
   // ---- podeaua
   const fl = new THREE.PlaneGeometry(wx, wz), fu = fl.attributes.uv; for (let i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) * wx / 7, fu.getY(i) * wz / 9);
   const floorTex = (() => { const n = 512, a = tileFbm(n, n, 6, 6, 5, 61), p = [0, 0, 0]; return dataTex(n, n, (x, y) => { const v = 47 + (a[y * n + x] - 0.5) * 26 + (Math.random() - 0.5) * 12; p[0] = p[1] = v; p[2] = v + 2; return p; }, true); })();
-  const floor = new THREE.Mesh(fl, worn(new THREE.MeshStandardMaterial({ map: floorTex, normalMap: asphaltN, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.72 }), { k: 1.1 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); scene.add(floor);
+  const floor = new THREE.Mesh(fl, ground(worn(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.68 }), { k: 1.1 })));
+  floor.userData.ground = true; floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); scene.add(floor);
 
   // ---- peretii: tabla cutata neagra
   const ribN = (() => { const w = 256, H = new Float32Array(w * 8); for (let i = 0; i < H.length; i++) { const u = (i % w) / w * 8 % 1; H[i] = (u < 0.42 ? 1 : u < 0.52 ? 1 - (u - 0.42) * 10 : u < 0.9 ? 0 : (u - 0.9) * 10) * 7; } return normalTex(w, 8, H, 0.5); })();
-  const wallM = (w) => { const n = ribN.clone(); n.repeat.set(w / 2.2, 1); n.needsUpdate = true; return new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.5, metalness: 0.25, normalMap: n, side: THREE.DoubleSide }); };
+  const wallM = (w) => { const n = ribN.clone(); n.repeat.set(w / 2.2, 1); n.needsUpdate = true; return photo(new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.55, metalness: 0.2, normalMap: n, side: THREE.DoubleSide }), { t: 'concrete', s: 0.16, k: 1, b: 0.003, r: 0.25 }); };
   const addWall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, HH), wallM(w)); m.position.set(x, HH / 2, z); m.rotation.y = ry; scene.add(m); };
   addWall(wx, cx, hz0, 0); addWall(wx, cx, hz1, Math.PI); addWall(wz, hx0, cz, Math.PI / 2); addWall(wz, hx1, cz, -Math.PI / 2);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(wx, wz), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.95 }));
@@ -63,14 +63,18 @@ function trussGeo(L, w = 0.29) {
     wordmark(g, kind === 2 ? w * 0.7 : w * 0.5, h * 0.46, kind === 1 ? 210 : 170);
     g.font = '700 34px Arial'; g.fillStyle = '#d8d8d4'; g.textAlign = 'center'; g.fillText('ELECTRIC INDOOR KARTING', kind === 2 ? w * 0.7 : w * 0.5, h * 0.74);
   }, false));
-  const bMat = ban.map(t => new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.05 })), frameM = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.6 });
+  const bMat = ban.map(t => new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 })), frameM = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.6 });
   let bk = 0;
   const addBanner = (x, z, ry, w = 13.5) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 3), bMat[bk++ % 3]), f = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, w / 3 + 0.16, 0.08), frameM); m.position.z = 0.05; g.add(m, f); g.position.set(x, 4.1, z); g.rotation.y = ry; scene.add(g); };
   for (let k = 0; k < 4; k++) { addBanner(hx0 + wx * (0.14 + k * 0.24), hz0 + 0.14, 0); addBanner(hx0 + wx * (0.14 + k * 0.24), hz1 - 0.14, Math.PI); }
   for (let k = 0; k < 6; k++) { addBanner(hx0 + 0.14, hz0 + wz * (0.1 + k * 0.16), Math.PI / 2); addBanner(hx1 - 0.14, hz0 + wz * (0.1 + k * 0.16), -Math.PI / 2); }
 
+  // linia rosie de LED de pe pereti, deasupra bannerelor
+  { const red = new THREE.MeshBasicMaterial({ color: 0xff1a10, name: 'hdr:3.2' }), L = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.05), red); m.position.set(x, 6.75, z); m.rotation.y = ry; scene.add(m); };
+    L(wx - 1, cx, hz0 + 0.2, 0); L(wx - 1, cx, hz1 - 0.2, 0); L(wz - 1, hx0 + 0.2, cz, Math.PI / 2); L(wz - 1, hx1 - 0.2, cz, Math.PI / 2); }
+
   // ---- tavanul: grinzi cu nervuri, conducte de ventilatie, sine cu tuburi LED agatate in cabluri
-  const beamM = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.62, metalness: 0.15 }), rows = [], ribs = [], cross = [], BZ = 12.5, BH = HH - 2.1;
+  const beamM = photo(new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.62, metalness: 0.15 }), { t: 'steel', s: 0.4, k: 1, b: 0.002, r: 0.25 }), rows = [], ribs = [], cross = [], BZ = 12.5, BH = HH - 2.1;
   for (let z = hz0 + 7; z < hz1 - 3; z += BZ) {
     rows.push(z);
     for (const [dy, h, d] of [[0.55, 1.1, 0.16], [0.03, 0.09, 0.62], [1.1, 0.09, 0.62]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(wx, h, d), beamM); b.position.set(cx, BH + dy, z); scene.add(b); }
@@ -96,7 +100,7 @@ function trussGeo(L, w = 0.29) {
     for (let y = -1; y < 22; y++) for (let x = -1; x < 6; x++) { const v = y * c / h, f = Math.min(1, Math.abs(v - 0.52) * 3.1 - 0.35); if (f <= 0 || (x + y) % 2) continue; const q = 214 * (0.75 + 0.25 * Math.sin(x * 1.7 + y)); g.fillStyle = `rgba(${q | 0},${q * 0.97 | 0},${q * 0.96 | 0},${f})`; g.save(); g.translate((x + 0.5) * c, (y + 0.5) * c); g.rotate(0.1); g.fillRect(-c / 2 - 1, -c / 2 - 1, c + 2, c + 2); g.restore(); }
     g.save(); g.translate(w / 2, h * 0.53); g.rotate(-Math.PI / 2); wordmark(g, 0, 0, 92); g.restore(); scuffs(g, w, h, 0, h, 80);
   }, false);
-  const colM = new THREE.MeshStandardMaterial({ color: 0x131315, roughness: 0.7 }), wrapM = new THREE.MeshStandardMaterial({ map: wrap, roughness: 0.5 }), cols = [];
+  const colM = photo(new THREE.MeshStandardMaterial({ color: 0x232326, roughness: 0.75 }), { t: 'concrete', s: 0.35, k: 1, b: 0.003, r: 0.2 }), wrapM = photo(new THREE.MeshStandardMaterial({ map: wrap, color: 0xc8c8c4, roughness: 0.6 }), { t: 'grime', s: 0.5, k: 0.9, b: 0.0008, r: -0.4 }), cols = [];
   for (const z of rows) for (let x = hx0 + 6; x < hx1 - 3; x += 8) for (const dx of [0, 1.5, -1.5, 3, -3]) {
     const X = x + dx; if (nearAnyRoad(X, z, HW + 0.98) || STICKS.some(s => Math.hypot(s[0] - X, s[2] - z) < 1) || (z > z1 + 5 && X > px0 - 1 && X < px0 + 33)) continue;
     if (!cols.some(c => c[2] === z && Math.abs(c[0] - X) < 5)) cols.push([X, 0, z]); break;

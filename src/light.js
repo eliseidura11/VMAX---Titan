@@ -54,12 +54,16 @@ float lampOn(ivec2 c) { return (c.x < 0 || c.y < 0 || c.x >= LGN.x || c.y >= LGN
 // oglindirea unui tub luminos intr-o suprafata cu rugozitatea data (punctul cel mai apropiat de raza reflectata)
 float lampSpec(vec3 wp, vec3 n, vec3 v, float rough, float rings) {
   vec3 r = reflect(-v, n); float a = max(rough * rough, 0.0016), h = ${f(LG.y)} - wp.y;                          // wp.y vine deja comprimat (vezi mai jos)
-  float ry = max(r.y, 0.10); vec2 hit = wp.xz + r.xz / ry * h; float nv = clamp(dot(n, v), 0.02, 1.0), sum = 0.0;
+  vec3 r0 = r;
+  #ifndef FLAT_SHADED
+    r0 = reflect(-v, normalize(vNormal) * mat3(viewMatrix) * (gl_FrontFacing ? 1.0 : -1.0));   // tubul se alege dupa suprafata neteda: altfel relieful fin ar face puricei
+  #endif
+  float ry = max(r0.y, 0.10); vec2 hit = wp.xz + r0.xz / ry * h; float nv = clamp(dot(n, v), 0.02, 1.0), sum = 0.0;
   vec2 gc = (hit - LGO) / LGP; ivec2 b = ivec2(floor(gc + 0.5));
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     if (rings < 0.5 && (i != 0 || j != 0)) continue;
     ivec2 c = b + ivec2(i, j); float I = lampOn(c); if (I <= 0.0) continue;
-    if (rings > 0.5) I *= lampW(gc, c);
+    if (rings > 0.5) I *= lampW(gc, c); else { vec2 e = 1.0 - smoothstep(0.22, 0.5, abs(gc - vec2(c))); I *= e.x * e.y; }
     vec3 L0 = vec3(LGO + vec2(c) * LGP, ${f(LG.y)}).xzy - wp; L0.x -= ${f(LG.hl)}; vec3 Ld = vec3(${f(LG.hl * 2)}, 0.0, 0.0);
     float rl = dot(r, L0), rd = r.x * Ld.x, t = clamp((rl * rd - L0.x * Ld.x) / max(Ld.x * Ld.x - rd * rd, 1e-3), 0.0, 1.0);
     vec3 L = L0 + Ld * t; vec3 cr = dot(L, r) * r - L; L += cr * clamp(0.05 / max(length(cr), 1e-4), 0.0, 1.0);
@@ -68,7 +72,7 @@ float lampSpec(vec3 wp, vec3 n, vec3 v, float rough, float rings) {
     float a2 = a * a, dd = nh * nh * (a2 - 1.0) + 1.0, D = a2 / (3.14159 * dd * dd);
     float aw = min(1.0, a + ${f(LG.hl)} * 0.5 * id), nrm = a / aw;                          // energia unui tub, nu a unui punct
     float vis = 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2) + 1e-4);
-    sum += min(I * D * vis * nl * nrm * max(l.y, 0.0) / d2 * ${f(LG.k)}, 14.0);
+    sum += min(I * D * vis * nl * nrm * max(l.y, 0.0) / d2 * ${f(LG.k * 0.62)}, 5.0);
   }
   return sum;
 }

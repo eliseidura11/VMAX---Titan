@@ -171,7 +171,8 @@ function fxApply() {
   if (q === FX.q) return;
   const prev = FX.q; FX.q = q;
   rsx2Load(q);   // modelul 3D al kartului, la detaliul potrivit calitatii
-  lampQuality(q >= 2 ? 1 : q - 1);                       // 1 = reflexiile celor 9 tuburi din jur, 0 = doar tubul cel mai apropiat
+  lampQuality(q >= 2 ? 1 : q - 1);
+  if (q < 2) MIRROR.uMirOn.value = 0;                       // 1 = reflexiile celor 9 tuburi din jur, 0 = doar tubul cel mai apropiat
   if (q >= 1 && !FX.env) FX.env = fxBuildEnv();
   scene.environment = q >= 1 ? FX.env : null;
   hemi.intensity = q >= 1 ? 0.45 : 0.8;
@@ -196,7 +197,7 @@ function fxApply() {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     FX.composer = new A.EffectComposer(renderer, rt);
     FX.rp = new A.RenderPass(scene, camera); FX.composer.addPass(FX.rp);
-    FX.bloom = new A.UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.6, 1.0); FX.composer.addPass(FX.bloom);
+    FX.bloom = new A.UnrealBloomPass(new THREE.Vector2(256, 256), 0.17, 0.65, 1.0); FX.composer.addPass(FX.bloom);
     FX.lens = new A.ShaderPass(FX_LENS); FX.composer.addPass(FX.lens);
     FX.composer.addPass(new A.OutputPass());
   } else if (!post && FX.composer) { FX.composer.dispose(); FX.composer = null; FX.gtao = null; }
@@ -231,8 +232,29 @@ function fxPoints(cam, hCss) {
   FX.smoke.mat.uniforms.uScale.value = s; FX.sparks.mat.uniforms.uScale.value = s;
 }
 
+// ---------------- oglindirea scenei in asfalt: scena vazuta de sub podea, la jumatate de rezolutie; shaderul podelei o incetoseaza dupa cat e de lustruita
+const _mc = new THREE.PerspectiveCamera(), _mt = new THREE.Vector3(), _mp = new THREE.Vector3();
+function fxMirror(cam) {
+  const on = FX.q >= 2 && !split() && cam.position.y < 12; MIRROR.uMirOn.value = on ? 1 : 0; if (!on) return;
+  if (!FX.mir) {
+    FX.mir = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    FX.mirHide = []; const g = new Set([MAT.road, MAT.paint]); scene.traverse(o => { if (o.isMesh && (g.has(o.material) || o.userData.lamp || o.userData.ground || o === FX.skids.mesh)) FX.mirHide.push(o); });
+  }
+  const r = FX.q >= 3 ? 0.55 : 0.4, w = Math.round(innerWidth * renderer.getPixelRatio() * r), h = Math.round(innerHeight * renderer.getPixelRatio() * r); if (FX.mir.width !== w || FX.mir.height !== h) FX.mir.setSize(w, h);
+  const H = 0.03; cam.updateMatrixWorld(); _mp.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(_mt);
+  _mc.up.set(0, 1, 0).applyQuaternion(cam.getWorldQuaternion(_mq)); _mc.up.y *= -1; _mc.position.set(_mp.x, 2 * H - _mp.y, _mp.z); _mc.lookAt(_mp.x + _mt.x, 2 * H - _mp.y - _mt.y, _mp.z + _mt.z);
+  _mc.projectionMatrix.copy(cam.projectionMatrix); _mc.projectionMatrixInverse.copy(cam.projectionMatrixInverse); _mc.updateMatrixWorld();
+  MIRROR.uMirM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(_mc.projectionMatrix).multiply(_mc.matrixWorldInverse);
+  const vis = FX.mirHide.map(o => o.visible), au = renderer.shadowMap.autoUpdate; for (const o of FX.mirHide) o.visible = false; renderer.shadowMap.autoUpdate = false; MIRROR.uMirT.value = null;
+  if (LOOK.line) LOOK.line.visible = LOOK.line.visible && (FX.lineWas = true, false);
+  renderer.setRenderTarget(FX.mir); renderer.clear(); renderer.render(scene, _mc); renderer.setRenderTarget(null);
+  FX.mirHide.forEach((o, i) => { o.visible = vis[i]; }); if (FX.lineWas) { LOOK.line.visible = true; FX.lineWas = false; }
+  renderer.shadowMap.autoUpdate = au; MIRROR.uMirT.value = FX.mir.texture;
+}
+const _mq = new THREE.Quaternion();
+
 function fxRender(cam) {
-  fxPoints(cam, innerHeight);
+  fxPoints(cam, innerHeight); fxMirror(cam);
   if (FX.composer) {
     FX.rp.camera = cam; if (FX.gtao) FX.gtao.camera = cam;
     // neclaritatea de viteza creste cu viteza jucatorului (si la boost)
