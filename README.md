@@ -10,7 +10,7 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
 - Online 2–10 jucători: unul creează o cameră și primește un cod din 5 cifre, ceilalți intră cu codul (sau cu link-ul de invitație). Doar oameni, fără AI. Gazda e centrul: primește pozițiile tuturor și le trimite mai departe. Legătură directă (WebRTC prin PeerJS) sau, dacă rețeaua o blochează, printr-un releu public MQTT; modul online cere internet, restul jocului merge și offline.
 - Hala e refăcută după pozele de la VMAX Titan: tavan și grinzi negre, tuburi LED suspendate, stâlpi îmbrăcați în carouri, parapete din plastic negru cu arcuri roșii și blocuri hexagonale, schelă de aluminiu la standuri (`src/hall.js`, `src/surfaces.js`). Lumina tuburilor și reflexiile lor se calculează pe fiecare pixel (`src/light.js`).
 - Setarea „Grafică” din meniu: Scăzută / Medie / Înaltă / Ultra. Pe telefon pornește pe Medie; pe calculator pe Ultra dacă placa video e puternică, altfel pe Înaltă:
-  - reflexii ale halei (tuburile LED, bannerele) pe asfalt, pe karturi și pe căști;
+  - reflexii ale halei (tuburile LED, bannerele) pe karturi și pe căști;
   - asfalt cu relief fin, mai lucios pe linia ideală, unde cauciucul l-a lustruit;
   - umbre reale de la lumina din tavan, pentru karturi, parapete și poduri;
   - lămpi și LED-uri care strălucesc (bloom), plus antialiasing;
@@ -37,5 +37,4 @@ Simulator de karting indoor pe pistă cu 2 niveluri, pentru joc local (neoficial
 ### Texturi foto și pilot
 - Relieful texturilor se calculează la pornire din poze (`src/photo.js`), ca pante pe pixel de textură, deci rămâne neted și de aproape.
 - `assets/tex/*.jpg`: texturi fotografice (generate), incluse în `index.html` de `build.mjs`; se aplică din `src/photo.js` și `src/surfaces.js`.
-- Asfaltul oglindește scena (`fxMirror` în `src/fx.js`), doar pe Înaltă și Ultra.
 - Pilotul e sculptat în `tools/driver` (`sculpt.c` + `mesh.py`), iar rezultatul e în `src/driverdata.js`; scheletul brațelor e în `src/driver.js`.
