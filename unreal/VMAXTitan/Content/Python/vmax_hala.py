@@ -190,7 +190,7 @@ def _lumina(nume, p, yaw, lumeni, raza, dosar):
     c = a.get_component_by_class(unreal.RectLightComponent)
     c.set_mobility(unreal.ComponentMobility.MOVABLE)
     pune(c, intensity_units=unreal.LightUnits.LUMENS, intensity=lumeni, source_width=8.0, source_height=150.0, attenuation_radius=raza,
-         use_temperature=True, temperature=5200.0, barn_door_angle=80.0, barn_door_length=6.0)
+         barn_door_angle=80.0, barn_door_length=6.0)
     return a
 
 
@@ -208,16 +208,6 @@ def _kart_expus(gasite, p, yaw, nume, cu_pilot=False):
 
 
 def _atmosfera():
-    v = _act().spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unghi(0))
-    v.set_actor_label('Imagine (expunere, bloom)')
-    v.set_folder_path('VMAX/Lumina')
-    pune(v, unbound=True)
-    s = v.get_editor_property('settings')
-    for k, x in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_HISTOGRAM, auto_exposure_min_brightness=3.5, auto_exposure_max_brightness=6.0, auto_exposure_bias=0.0,
-                     auto_exposure_speed_up=2.0, auto_exposure_speed_down=1.5, bloom_intensity=0.45, vignette_intensity=0.25, motion_blur_amount=0.35, film_grain_intensity=0.08,
-                     lumen_scene_lighting_quality=1.0, lumen_final_gather_quality=1.0, lumen_reflection_quality=1.0).items():
-        pune(s, **{'override_' + k: True, k: x})
-    pune(v, settings=s)
     f = _act().spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), unghi(0))
     f.set_actor_label('Aer (ceata foarte fina)')
     f.set_folder_path('VMAX/Lumina')
@@ -258,7 +248,7 @@ def construieste():
     del avertismente[:]
     with open(os.path.join(SURSE, 'pozitii.json'), encoding='utf-8') as f:
         poz = json.load(f)
-    with unreal.ScopedSlowTask(11, 'VMAX Titan') as bara:
+    with unreal.ScopedSlowTask(12, 'VMAX Titan') as bara:
         bara.make_dialog(True)
 
         def pas(t):
@@ -299,6 +289,9 @@ def construieste():
             s.set_folder_path('VMAX')
         unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(
             unreal.Vector(p.x - 420 * math.cos(math.radians(r)), p.y - 420 * math.sin(math.radians(r)), 170), unghi(r, -8.0))
+        pas('Materiale, lumina alba, claritate')
+        import vmax_imagine
+        spune(vmax_imagine.aplica('max'))
         pas('Salvez')
         unreal.EditorAssetLibrary.save_directory(RAD, only_if_is_dirty=True, recursive=True)
         unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()

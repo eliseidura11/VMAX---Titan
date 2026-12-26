@@ -38,7 +38,7 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 ## 4. Ce urmează pentru super-realism
 
 1. **Asfaltul:** pornește pluginul *Fab* (Edit > Plugins; în proiect e oprit, vezi mai jos), apoi ia un asfalt Megascans și pune-l în locul lui `M_Asfalt`. E schimbarea care se vede cel mai mult.
-2. **Lumina:** în Outliner, `VMAX/Lumina`, reglezi „Imagine (expunere, bloom)” și intensitatea lămpilor.
+2. **Lumina:** **VMAX > Imagine: calitate maxima** (sau **mai rapida**) reface materialele, lumina și expunerea pe nivelul deschis. Valorile se schimbă la începutul lui `Content/Python/vmax_imagine.py`.
 3. **Decalcomanii:** urme de cauciuc, zgârieturi pe parapeți, praf la margine.
 4. **Pilotul:** materiale de țesătură cu *Cloth shading* pe combinezon.
 5. **Sunetul:** motor electric și cauciucuri, în MetaSounds.
@@ -47,6 +47,7 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 
 - `Surse/Modele`: modelele GLB. `Surse/pozitii.json`: pozițiile stâlpilor, lămpilor și karturilor.
 - `Content/Python/vmax_hala.py`: scriptul care construiește nivelul.
+- `Content/Python/vmax_imagine.py`: materialele, lumina și claritatea.
 - `Plugins/VMAXKart`: kartul. Reglajele fizicii sunt în `Private/Fizica/VmaxPhysics.h` (`SpecRSX2`: viteză, masă, aderență, frână).
 
 ## Dacă ceva nu merge
@@ -54,7 +55,7 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 - **VMAX > Verifica proiectul** spune ce lipsește și dacă axele sunt corecte.
 - Trimite-i lui Claude rândurile roșii din *Window > Output Log* sau fișierul `Erori_compilare.txt`, dacă nu merge compilarea.
 - **„Missing Modules: Fab, FabToolset”:** instalarea Unreal are pluginul Fab incomplet. Proiectul îl ține oprit, ca să se poată deschide. Ca să-l repari: Epic Games Launcher > Library > cele trei puncte de lângă Launch la 5.9 > *Manage modules and plugins* (sau *Verify*), apoi pornește-l din Edit > Plugins.
-- Imagine prea lentă: *Settings > Engine Scalability > High*. Prea întunecată sau albă: așteaptă shaderele, apoi reglează expunerea.
+- Imagine prea lentă: *Settings > Engine Scalability > High*. Prea întunecată sau prea albă: așteaptă shaderele, apoi schimbă `EXPUNERE` în `vmax_imagine.py`.
 - În *Project Settings > Rendering* trebuie să fie pornite **Support Hardware Ray Tracing** și **MegaLights**.
 
 ## Ce nu e încă aici

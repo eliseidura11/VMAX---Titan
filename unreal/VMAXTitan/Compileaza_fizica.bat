@@ -59,7 +59,9 @@ if errorlevel 1 (
 robocopy "%TMPB%\Binaries" "Plugins\VMAXKart\Binaries" /E >nul
 robocopy "%TMPB%\Intermediate" "Plugins\VMAXKart\Intermediate" /E >nul
 powershell -NoProfile -Command "$f='VMAXTitan.uproject'; $j=Get-Content $f -Raw | ConvertFrom-Json; ($j.Plugins | Where-Object Name -eq 'VMAXKart').Enabled=$true; [IO.File]::WriteAllText((Resolve-Path $f), ($j | ConvertTo-Json -Depth 8))"
-if errorlevel 1 (
+set "PSERR=%ERRORLEVEL%"
+if exist "%TMPB%" rmdir /s /q "%TMPB%"
+if not "%PSERR%"=="0" (
   echo Fizica e compilata, dar nu am putut porni pluginul. Deschide proiectul: Edit, Plugins, bifeaza VMAX Kart.
   pause & exit /b 1
 )

@@ -15,6 +15,8 @@ def _meniu():
         ('VmaxHala', 'Construieste hala', 'Importa modelele si face un nivel nou cu pista, lumini si kart', 'import vmax_hala; vmax_hala.construieste()'),
         ('VmaxKart', 'Pune kartul care se conduce', 'Dupa ce ai compilat fizica (Compileaza_fizica.bat)', 'import vmax_hala; vmax_hala.pune_kartul()'),
         ('VmaxAdversar', 'Adauga un adversar', 'Un kart care se conduce singur', 'import vmax_hala; vmax_hala.adversar()'),
+        ('VmaxImagineMax', 'Imagine: calitate maxima', 'Materiale noi, lumina alba, expunere corecta, rezolutie intreaga', 'import vmax_imagine; vmax_imagine.imagine("max")'),
+        ('VmaxImagineRapid', 'Imagine: mai rapida', 'Aceeasi imagine, mai putin detaliu, mai multe cadre pe secunda', 'import vmax_imagine; vmax_imagine.imagine("rapid")'),
         ('VmaxVerifica', 'Verifica proiectul', 'Spune ce s-a importat si ce lipseste', 'import vmax_hala; vmax_hala.verifica()'),
     ):
         e = unreal.ToolMenuEntry(name=nume, type=unreal.MultiBlockType.MENU_ENTRY)

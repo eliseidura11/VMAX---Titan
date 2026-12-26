@@ -3,7 +3,9 @@
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerController.h"
-#include "Styling/CoreStyle.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Fonts/SlateFontInfo.h"
 
 AVmaxGameMode::AVmaxGameMode()
 {
@@ -25,9 +27,13 @@ void AVmaxHUD::DrawHUD()
 	if (!K || !Canvas) return;
 	const float S = Canvas->SizeY / 1080.f, W = Canvas->SizeX, H = Canvas->SizeY, M = 48.f * S;
 	const FLinearColor Alb(0.94f, 0.94f, 0.93f), Gri(0.62f, 0.62f, 0.64f), Rosu(0.80f, 0.01f, 0.01f), Verde(0.10f, 0.62f, 0.20f), Fond(0.f, 0.f, 0.f, 0.45f);
+	// Canvas are nevoie de un font adevarat (UFont); cu fontul implicit al editorului textul nu se deseneaza
+	const UFont* Litere = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto"));
+	if (!Litere && GEngine) Litere = GEngine->GetLargeFont();
+	if (!Litere) return;
 	auto Scrie = [&](const FString& Text, float X, float Y, int32 Marime, const FLinearColor& Culoare, const TCHAR* Greutate, bool bDreapta)
 	{
-		const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle(Greutate, FMath::Max(8, FMath::RoundToInt32(Marime * S)));
+		const FSlateFontInfo Font(Litere, (float)FMath::Max(8, FMath::RoundToInt32(Marime * S)), FName(Greutate));
 		FCanvasTextItem Item(FVector2D(X, Y), FText::FromString(Text), Font, Culoare);
 		Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.6f));
 		if (bDreapta)
