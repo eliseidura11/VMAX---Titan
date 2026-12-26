@@ -68,6 +68,12 @@ Toate se aplică din **VMAX > Imagine: calitate maxima**. Reglajele sunt la înc
 | Reflexii | Lumen cu ray tracing | *Setări > Calitate grafică* în joc |
 | Bloom | pornit de LED-uri, lămpi și ecran | `bloom_intensity` în `_camera` |
 | Lumină volumetrică | ceață fină și reflectoare pe stâlpi | `ceata` în `PROFILE`, `RAZE`, `PROIECTOR_LM` |
+| Uzura pistei | cauciuc pe linia de cursă și praf la margini (`T_Uzura_Pista`) | `CAUCIUC_PISTA`, `PRAF_PISTA` |
+| Parapeți loviți | frecături, zgârieturi și praf (`T_Uzura_Parapet`) | `URME_PARAPET` |
+| Murdărie | pereți, stâlpi și anvelope mai prăfuite spre podea | `MURDARIE` |
+| Kart folosit | praf, pete mate și zgârieturi fine | `KART_FOLOSIT` |
+| Costum din stofă | țesătură mată, cu cute (`T_Cute_Normal`) | `CUTE_COSTUM` |
+| Lămpi diferite | fiecare puțin mai rece sau mai caldă, câteva mai slabe | `LAMPI_DIFERITE` |
 | Gradare de culoare | umbre reci, lumini calde | `color_...` în `_camera` |
 
 Reflexia planară e oprită: măsurată în joc, nu schimba nimic vizibil și costa ~4 ms.
