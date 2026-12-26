@@ -14,9 +14,10 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogVmax, Log, All);
 
-namespace
+// Constantele stau intr-un spatiu de nume propriu: numele globale scurte (Slot, de exemplu) se ciocnesc cu cele din Unreal (C4459).
+namespace VmaxIntern
 {
-	const FString Slot = TEXT("VMAX_Record");
+	const TCHAR* const FisierRecord = TEXT("VMAX_Record");
 	const double PasFix = 1.0 / 120.0;
 	const FVector Butuc(6.759, 0.0, 54.282);                                       // centrul volanului, in cm fata de kart
 	const FVector AxaVolan = FVector(0.99982, 0.0, -0.01914).GetSafeNormal();
@@ -25,7 +26,16 @@ namespace
 	const FVector PozitieCasca(-31.35, 0.0, 73.46);
 	const double GrosimeAsfalt = 0.03;                                             // asfaltul e modelat la 3 cm peste axul pistei
 
-	const vmax::World& Pista() { static const vmax::World W = vmax::MakeWorld(); return W; }
+	static const vmax::World& Pista() { static const vmax::World W = vmax::MakeWorld(); return W; }
+
+	static UStaticMeshComponent* Piesa(AActor* A, USceneComponent* Parinte, const TCHAR* Nume, const FVector& P)
+	{
+		UStaticMeshComponent* C = A->CreateDefaultSubobject<UStaticMeshComponent>(Nume);
+		C->SetupAttachment(Parinte);
+		C->SetRelativeLocation(P);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return C;
+	}
 }
 
 struct FVmaxSim
@@ -43,27 +53,18 @@ struct FVmaxSim
 	FTransform Brat0[2], Antebrat0[2], Mana0[2];
 };
 
-static UStaticMeshComponent* Piesa(AActor* A, USceneComponent* Parinte, const TCHAR* Nume, const FVector& P)
-{
-	UStaticMeshComponent* C = A->CreateDefaultSubobject<UStaticMeshComponent>(Nume);
-	C->SetupAttachment(Parinte);
-	C->SetRelativeLocation(P);
-	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	return C;
-}
-
 AVmaxKartPawn::AVmaxKartPawn()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	Baza = CreateDefaultSubobject<USceneComponent>(TEXT("Baza"));
 	SetRootComponent(Baza);
-	Caroserie = Piesa(this, Baza, TEXT("Caroserie"), FVector::ZeroVector);
+	Caroserie = VmaxIntern::Piesa(this, Baza, TEXT("Caroserie"), FVector::ZeroVector);
 	const TCHAR* NumeRoti[4] = { TEXT("Roata_FS"), TEXT("Roata_FD"), TEXT("Roata_SS"), TEXT("Roata_SD") };
-	for (int32 i = 0; i < 4; i++) Roti.Add(Piesa(this, Baza, NumeRoti[i], PozitieRoata[i]));
-	Volan = Piesa(this, Baza, TEXT("Volan"), Butuc);
-	Trunchi = Piesa(this, Baza, TEXT("Trunchi"), FVector::ZeroVector);
-	Picioare = Piesa(this, Baza, TEXT("Picioare"), FVector::ZeroVector);
-	Casca = Piesa(this, Baza, TEXT("Casca"), PozitieCasca);
+	for (int32 i = 0; i < 4; i++) Roti.Add(VmaxIntern::Piesa(this, Baza, NumeRoti[i], VmaxIntern::PozitieRoata[i]));
+	Volan = VmaxIntern::Piesa(this, Baza, TEXT("Volan"), VmaxIntern::Butuc);
+	Trunchi = VmaxIntern::Piesa(this, Baza, TEXT("Trunchi"), FVector::ZeroVector);
+	Picioare = VmaxIntern::Piesa(this, Baza, TEXT("Picioare"), FVector::ZeroVector);
+	Casca = VmaxIntern::Piesa(this, Baza, TEXT("Casca"), VmaxIntern::PozitieCasca);
 	Trunchi->bCastHiddenShadow = true;
 	Casca->bCastHiddenShadow = true;
 	Brate = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Brate"));
@@ -108,7 +109,7 @@ void AVmaxKartPawn::BeginPlay()
 	Super::BeginPlay();
 	IncarcaModele();
 	Sim = MakeShared<FVmaxSim>();
-	Sim->Pilot = vmax::MakeRefDriver(Pista(), vmax::SpecRSX2(), Ritm);
+	Sim->Pilot = vmax::MakeRefDriver(VmaxIntern::Pista(), vmax::SpecRSX2(), Ritm);
 	if (Brate && Brate->GetSkinnedAsset())
 	{
 		const TCHAR* Parte[2] = { TEXT("L"), TEXT("R") };
@@ -124,9 +125,9 @@ void AVmaxKartPawn::BeginPlay()
 		Sim->bBrate = bBun;
 		if (!bBun) UE_LOG(LogVmax, Warning, TEXT("Scheletul bratelor are alte pozitii decat in model; mainile raman nemiscate pe volan."));
 	}
-	if (!bPilotAutomat && UGameplayStatics::DoesSaveGameExist(Slot, 0))
+	if (!bPilotAutomat && UGameplayStatics::DoesSaveGameExist(VmaxIntern::FisierRecord, 0))
 	{
-		if (const UVmaxRecord* R = Cast<UVmaxRecord>(UGameplayStatics::LoadGameFromSlot(Slot, 0))) { CelMaiBun = R->Timp; Sim->PuncteRecord = R->Puncte; }
+		if (const UVmaxRecord* R = Cast<UVmaxRecord>(UGameplayStatics::LoadGameFromSlot(VmaxIntern::FisierRecord, 0))) { CelMaiBun = R->Timp; Sim->PuncteRecord = R->Puncte; }
 	}
 	Reia();
 }
@@ -134,7 +135,7 @@ void AVmaxKartPawn::BeginPlay()
 void AVmaxKartPawn::Reia()
 {
 	if (!Sim) return;
-	const vmax::World& W = Pista();
+	const vmax::World& W = VmaxIntern::Pista();
 	vmax::PlaceAt(W, Sim->K, vmax::Rnd(MetriFataDeStart / W.DS), 11.0);
 	Sim->Inainte = Sim->K;
 	Sim->Rest = Sim->Timp = Sim->StartTur = Sim->Volan = Sim->Frana = 0;
@@ -183,7 +184,7 @@ void AVmaxKartPawn::CitesteComenzi(float Dt)
 
 void AVmaxKartPawn::PasDeFizica(double Dt)
 {
-	const vmax::World& W = Pista();
+	const vmax::World& W = VmaxIntern::Pista();
 	vmax::Kart& K = Sim->K;
 	if (bPilotAutomat) { Sim->Pilot.pace = Ritm; Sim->Comenzi = vmax::Drive(W, K, Sim->Pilot, vmax::RefBoost(K)); }
 	const vmax::Input& C = Sim->Comenzi;
@@ -207,7 +208,7 @@ void AVmaxKartPawn::PasDeFizica(double Dt)
 				if (!bPilotAutomat)
 				{
 					UVmaxRecord* R = Cast<UVmaxRecord>(UGameplayStatics::CreateSaveGameObject(UVmaxRecord::StaticClass()));
-					if (R) { R->Timp = CelMaiBun; R->Puncte = Sim->Puncte; UGameplayStatics::SaveGameToSlot(R, Slot, 0); }
+					if (R) { R->Timp = CelMaiBun; R->Puncte = Sim->Puncte; UGameplayStatics::SaveGameToSlot(R, VmaxIntern::FisierRecord, 0); }
 				}
 			}
 		}
@@ -237,8 +238,8 @@ void AVmaxKartPawn::Tick(float DeltaSeconds)
 	if (!Sim) return;
 	if (!bPilotAutomat) CitesteComenzi(DeltaSeconds);
 	Sim->Rest = FMath::Min(Sim->Rest + (double)DeltaSeconds, 0.1);
-	while (Sim->Rest >= PasFix) { Sim->Inainte = Sim->K; PasDeFizica(PasFix); Sim->Rest -= PasFix; }
-	AseazaKartul(Sim->Rest / PasFix, DeltaSeconds);
+	while (Sim->Rest >= VmaxIntern::PasFix) { Sim->Inainte = Sim->K; PasDeFizica(VmaxIntern::PasFix); Sim->Rest -= VmaxIntern::PasFix; }
+	AseazaKartul(Sim->Rest / VmaxIntern::PasFix, DeltaSeconds);
 	MiscaCamera(DeltaSeconds);
 	const vmax::Kart& K = Sim->K;
 	VitezaKmh = (float)FMath::Abs(K.vF * 3.6);
@@ -250,13 +251,13 @@ void AVmaxKartPawn::Tick(float DeltaSeconds)
 void AVmaxKartPawn::AseazaKartul(double Alfa, float Dt)
 {
 	const vmax::Kart &A = Sim->Inainte, &K = Sim->K;
-	const vmax::Sample& S = Pista().S[K.idx];
+	const vmax::Sample& S = VmaxIntern::Pista().S[K.idx];
 	const double X = FMath::Lerp(A.x, K.x, Alfa), Y = FMath::Lerp(A.y, K.y, Alfa), Z = FMath::Lerp(A.z, K.z, Alfa), H = FMath::Lerp(A.h, K.h, Alfa);
 	const double Ch = FMath::Cos(H), Sh = FMath::Sin(H), Lung = S.slope * (Ch * S.tx + Sh * S.tz), Lat = S.slope * (-Sh * S.tx + Ch * S.tz);
 	const FRotator R(FMath::RadiansToDegrees(FMath::Atan(Lung)), FMath::RadiansToDegrees(H), -FMath::RadiansToDegrees(FMath::Atan(Lat)));
-	SetActorLocationAndRotation(FVector(X, Z, Y + GrosimeAsfalt) * 100.0, R);        // axele web (x, y sus, z) -> Unreal (X, Y, Z sus)
-	Sim->RotFata = FMath::Fmod(Sim->RotFata + K.vF / RazaRoata[0] * Dt, UE_DOUBLE_TWO_PI);
-	Sim->RotSpate = FMath::Fmod(Sim->RotSpate + K.w * vmax::WHEEL_R / RazaRoata[2] * Dt, UE_DOUBLE_TWO_PI);
+	SetActorLocationAndRotation(FVector(X, Z, Y + VmaxIntern::GrosimeAsfalt) * 100.0, R);        // axele web (x, y sus, z) -> Unreal (X, Y, Z sus)
+	Sim->RotFata = FMath::Fmod(Sim->RotFata + K.vF / VmaxIntern::RazaRoata[0] * Dt, UE_DOUBLE_TWO_PI);
+	Sim->RotSpate = FMath::Fmod(Sim->RotSpate + K.w * vmax::WHEEL_R / VmaxIntern::RazaRoata[2] * Dt, UE_DOUBLE_TWO_PI);
 	for (int32 i = 0; i < Roti.Num(); i++)
 	{
 		const FQuat Invartire(FVector::RightVector, i < 2 ? Sim->RotFata : Sim->RotSpate), Bracare(FVector::UpVector, i < 2 ? K.delta : 0.0);
@@ -264,7 +265,7 @@ void AVmaxKartPawn::AseazaKartul(double Alfa, float Dt)
 	}
 	const double Tinta = FMath::Clamp(K.delta / 0.36, -1.3, 1.3) * 0.64;
 	Sim->UnghiVolan += (Tinta - Sim->UnghiVolan) * (1.0 - FMath::Exp(-Dt * 15.0));
-	Volan->SetRelativeRotation(FQuat(AxaVolan, -Sim->UnghiVolan));                   // la dreapta = in sensul acelor de ceas, vazut de pilot
+	Volan->SetRelativeRotation(FQuat(VmaxIntern::AxaVolan, -Sim->UnghiVolan));                   // la dreapta = in sensul acelor de ceas, vazut de pilot
 	const bool bCockpit = Camera == EVmaxCamera::Cockpit && IsPlayerControlled();
 	Casca->SetVisibility(!bCockpit);
 	Trunchi->SetVisibility(!bCockpit);
@@ -276,14 +277,14 @@ void AVmaxKartPawn::MiscaBratele(float Unghi, bool bCockpit)
 {
 	if (!Sim->bBrate) return;
 	const TCHAR* Parte[2] = { TEXT("L"), TEXT("R") };
-	const FQuat Q(AxaVolan, Unghi);
+	const FQuat Q(VmaxIntern::AxaVolan, Unghi);
 	for (int32 i = 0; i < 2; i++)
 	{
 		const FTransform &B0 = Sim->Brat0[i], &A0 = Sim->Antebrat0[i], &M0 = Sim->Mana0[i];
 		const FVector U0 = B0.GetLocation(), C0 = A0.GetLocation(), P0 = M0.GetLocation();
 		const double L1 = (C0 - U0).Size(), L2 = (P0 - C0).Size();
 		FVector U = bCockpit ? FVector(-40.0, FMath::Sign(U0.Y) * 20.0, 60.0) : U0;
-		const FVector P = Butuc + Q.RotateVector(P0 - Butuc);
+		const FVector P = VmaxIntern::Butuc + Q.RotateVector(P0 - VmaxIntern::Butuc);
 		FVector D = P - U;
 		double L = D.Size();
 		D /= FMath::Max(L, 1e-3);

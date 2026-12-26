@@ -11,7 +11,7 @@ AVmaxGameMode::AVmaxGameMode()
 	HUDClass = AVmaxHUD::StaticClass();
 }
 
-static FString TimpText(float T)
+static FString VmaxTimpText(float T)
 {
 	if (T <= 0.f) return TEXT("--.---");
 	const int32 Min = FMath::FloorToInt32(T / 60.f);
@@ -39,9 +39,9 @@ void AVmaxHUD::DrawHUD()
 		else Canvas->DrawItem(Item);
 	};
 	// timpii, stanga sus
-	Scrie(TimpText(K->TimpTur), M, M, 44, Alb, TEXT("Bold"), false);
-	Scrie(FString::Printf(TEXT("Record %s"), *TimpText(K->CelMaiBun)), M, M + 74.f * S, 17, Gri, TEXT("Regular"), false);
-	Scrie(FString::Printf(TEXT("Ultimul %s"), *TimpText(K->UltimulTur)), M, M + 104.f * S, 17, Gri, TEXT("Regular"), false);
+	Scrie(VmaxTimpText(K->TimpTur), M, M, 44, Alb, TEXT("Bold"), false);
+	Scrie(FString::Printf(TEXT("Record %s"), *VmaxTimpText(K->CelMaiBun)), M, M + 74.f * S, 17, Gri, TEXT("Regular"), false);
+	Scrie(FString::Printf(TEXT("Ultimul %s"), *VmaxTimpText(K->UltimulTur)), M, M + 104.f * S, 17, Gri, TEXT("Regular"), false);
 	if (K->bAreDiferenta) Scrie(FString::Printf(TEXT("%+.3f"), K->Diferenta), M, M + 138.f * S, 26, K->Diferenta <= 0.f ? Verde : Rosu, TEXT("Bold"), false);
 	Scrie(K->Tur > 0 ? FString::Printf(TEXT("Turul %d"), K->Tur) : FString(TEXT("Start lansat")), W - M, M, 22, Alb, TEXT("Bold"), true);
 	// viteza si boost, dreapta jos
