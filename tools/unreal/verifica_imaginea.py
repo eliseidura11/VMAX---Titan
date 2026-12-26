@@ -47,8 +47,40 @@ for m in bpy.data.materials:
     e=x.get('niti') or x.get('lumina_textura') or 0
     if e: bs.inputs['Emission Strength'].default_value=e
     if k=='M_Sticla': bs.inputs['Base Color'].default_value=(.02,.024,.025,1);bs.inputs['Alpha'].default_value=.08
+TX='/home/claude/ue/VMAXTitan/Surse/Texturi/'
+for m in bpy.data.materials:
+    k=m.name.split('.')[0]
+    if k not in('M_Asfalt','M_Podea_Beton'):continue
+    q={'M_Asfalt':'Asfalt','M_Podea_Beton':'Beton'}[k]
+    for n in m.node_tree.nodes:
+        if n.type!='TEX_IMAGE':continue
+        i=n.image.name
+        f=TX+f'T_{q}4K_Culoare.jpg' if 'Culoare' in i else TX+f'T_{q}4K_ORM.jpg' if 'ORM' in i else f'/tmp/T_{q}_GL.png'
+        cs=n.image.colorspace_settings.name;n.image=bpy.data.images.load(f);n.image.colorspace_settings.name=cs
+    for n in m.node_tree.nodes:
+        if n.type=='NORMAL_MAP':n.inputs['Strength'].default_value=1
+bpy.ops.import_scene.gltf(filepath=S0+'Modele/VMAX_Detalii.glb')
+def cc(n,c,r):
+    m=bpy.data.materials.new(n);m.use_nodes=True;b=m.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*c,1);b.inputs['Roughness'].default_value=r;return m
+MM=[cc('n',(.022,.022,.023),.82),cc('r',(.40,.02,.014),.62),cc('a',(.58,.58,.56),.62)]
+bas={}
+for k in range(3):
+    o=bpy.data.objects['Anvelopa'];d=o.data.copy();d.materials.clear();d.materials.append(MM[k]);bas['A%d'%(k+1)]=d;d=bpy.data.objects['Firimitura_%d'%(k+1)].data;d.materials.clear();d.materials.append(MM[0]);bas['F%d'%(k+1)]=d
+import random
+for l in open('/tmp/inst.txt'):
+    k,x,y,z,sc=l.split();x,y,z,sc=[float(v) for v in(x,y,z,sc)];o=bpy.data.objects.new(k,bas[k]);S.collection.objects.link(o);o.location=(x/100,-y/100,z/100);o.scale=(sc,)*3;o.rotation_euler=(0,0,random.random()*6.28)
+for n in('Anvelopa','Firimitura_1','Firimitura_2','Firimitura_3'):bpy.data.objects[n].hide_render=True
+D=json.load(open(S0+'detalii.json'))
+for i,(x,y,z,yw,pi) in enumerate(D['proiectoare']):
+    l=bpy.data.lights.new('S','SPOT');r=i%3==2;l.energy=VI.PROIECTOR_LM*(.8 if r else 1)/(2*math.pi*(1-math.cos(math.radians(18))))*4*math.pi;l.spot_size=math.radians(42);l.spot_blend=.6;l.color=(1,.01,.004) if r else (1,1,1);l.shadow_soft_size=.06
+    o=bpy.data.objects.new('S',l);S.collection.objects.link(o);o.location=B(x,y,z);yy,pp=math.radians(yw),math.radians(pi);d=Vector((math.cos(pp)*math.cos(yy),-math.cos(pp)*math.sin(yy),math.sin(pp)));o.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
+bpy.ops.mesh.primitive_cube_add(size=1,location=(.4,-6.5,5.7));v=bpy.context.object;v.scale=(79,123,11.3);m=bpy.data.materials.new('V');m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();oo=nt.nodes.new('ShaderNodeOutputMaterial');vs=nt.nodes.new('ShaderNodeVolumeScatter');vs.inputs['Density'].default_value=.0018;vs.inputs['Anisotropy'].default_value=.45;nt.links.new(vs.outputs[0],oo.inputs['Volume']);v.data.materials.append(m)
+S.cycles.volume_bounces=0;S.view_settings.exposure=-4.45
 cam=bpy.data.objects.new('C',bpy.data.cameras.new('C'));S.collection.objects.link(cam);S.camera=cam
 k=Vector(B(s['x'],s['y'],s['z']));f=Vector((s['tx'],-s['tz'],0));r=Vector((s['tz']*-1,-s['tx'],0))
 def shot(p,t,l,n): cam.location=p;cam.rotation_euler=(t-p).to_track_quat('-Z','Y').to_euler();cam.data.lens=l;S.render.filepath=n;bpy.ops.render.render(write_still=True)
 U=Vector((0,0,1))
-shot(k-f*3.1+U*1.45,k+f*4+U*.55,26,'/tmp/c0.jpg')
+
+if sys.argv[3]=='0':shot(k-f*3.1+U*1.45,k+f*4+U*.55,26,'/tmp/d0.jpg')
+if sys.argv[3]=='1':
+    s2=tr[(150+260)%len(tr)];k=Vector(B(s2['x'],s2['y'],s2['z']));f=Vector((s2['tx'],-s2['tz'],0));shot(k+U*.87,k+f*8+U*.35,22,'/tmp/d1.jpg')

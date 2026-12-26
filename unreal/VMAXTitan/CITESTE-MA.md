@@ -43,6 +43,21 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 4. **Pilotul:** materiale de țesătură cu *Cloth shading* pe combinezon.
 5. **Sunetul:** motor electric și cauciucuri, în MetaSounds.
 
+## Efectele și de unde se reglează
+
+Toate se aplică din **VMAX > Imagine: calitate maxima**. Reglajele sunt la începutul lui `Content/Python/vmax_imagine.py`; după ce le schimbi, repornește Unreal și apasă din nou butonul.
+
+| Efect | Cum e făcut | Reglaj |
+|---|---|---|
+| Instanțiere procedurală | actorul `Detalii instantiate`: firimituri de cauciuc și stive de anvelope | în *Details*: Firimituri, Anvelope Pe Stiva, Samanta |
+| Texturi PBR | asfalt și beton la 4096 px (`Surse/Texturi`) | tabelul `MATERIALE` |
+| Reflexii | Lumen cu ray tracing (*hit lighting*) | `raze_reflexii` |
+| Bloom | convoluție, pornit de LED-uri și lămpi | `BLOOM` |
+| Lumină volumetrică | ceață fină și reflectoare pe stâlpi | `CEATA`, `RAZE`, `PROIECTOR_LM` |
+| Gradare de culoare | umbre puțin reci, alb neutru | `CULOARE` |
+
+Reflexiile planare nu sunt folosite: Unreal nu le desenează cât timp Lumen e pornit.
+
 ## Unde e fiecare lucru
 
 - `Surse/Modele`: modelele GLB. `Surse/pozitii.json`: pozițiile stâlpilor, lămpilor și karturilor.

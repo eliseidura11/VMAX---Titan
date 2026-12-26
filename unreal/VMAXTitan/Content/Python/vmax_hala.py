@@ -96,9 +96,9 @@ def _la_locul_lui(activ, cale):
     return unreal.EditorAssetLibrary.load_asset(cale)
 
 
-def importa(pas):
+def importa(pas, lista=MODELE):
     gasite = {}
-    for fisier, dosar in MODELE:
+    for fisier, dosar in lista:
         f, d = os.path.join(SURSE, 'Modele', fisier), RAD + '/' + dosar
         pas('Import ' + fisier + ' (poate dura cateva minute)')
         if not os.path.exists(f):
@@ -207,14 +207,6 @@ def _kart_expus(gasite, p, yaw, nume, cu_pilot=False):
         a.set_folder_path('VMAX/Karturi/' + nume)
 
 
-def _atmosfera():
-    f = _act().spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), unghi(0))
-    f.set_actor_label('Aer (ceata foarte fina)')
-    f.set_folder_path('VMAX/Lumina')
-    c = f.get_component_by_class(unreal.ExponentialHeightFogComponent)
-    pune(c, fog_density=0.004, fog_height_falloff=0.02)
-
-
 def _start(poz):
     s = poz['start']
     return loc(s[0], s[1] + 0.03, s[2]), s[3]
@@ -277,7 +269,6 @@ def construieste():
             _lumina('Lumina_%02d' % (i + 1), loc(x, y - 0.06, z), r, 9000.0, 1800.0, 'Lumina/Hala')
         for i, (x, y, z, r) in enumerate(poz['lampi_pod']):
             _lumina('Lumina_Pod_%02d' % (i + 1), loc(x, y - 0.06, z), r, 1700.0, 700.0, 'Lumina/Pod')
-        _atmosfera()
         pas('Karturile')
         for i, (x, y, z, r) in enumerate(poz['karturi_parcate']):
             _kart_expus(gasite, loc(x, y, z), r, 'Kart_parcat_%d' % (i + 1))
