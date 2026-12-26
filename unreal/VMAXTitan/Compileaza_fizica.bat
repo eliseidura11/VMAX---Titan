@@ -46,18 +46,16 @@ goto verifica
 :compileaza
 echo Compilator: MSVC %MSVC%
 set "TMPB=%TEMP%\VMAXKart_compilat"
-if exist "%TMPB%" rmdir /s /q "%TMPB%"
 echo Compilez cu "%UE%". Prima data dureaza cateva minute.
-call "%UE%\Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin -Plugin="%~dp0Plugins\VMAXKart\VMAXKart.uplugin" -Package="%TMPB%" -TargetPlatforms=Win64
+rem pluginul se compileaza in proiect (nu intr-un pachet separat): asa merge si Live Coding din editor
+call "%UE%\Engine\Build\BatchFiles\Build.bat" UnrealEditor Win64 Development -Project="%~dp0VMAXTitan.uproject" -WaitMutex
 if errorlevel 1 (
   echo.
   echo Compilarea nu a reusit. Pun erorile in Erori_compilare.txt; trimite-i fisierul lui Claude.
-  findstr /s /i /c:": error" /c:"fatal error" /c:"toolchain" "%APPDATA%\Unreal Engine\AutomationTool\Logs\*.txt" > "Erori_compilare.txt"
+  findstr /i /c:": error" /c:"fatal error" /c:"toolchain" "%LOCALAPPDATA%\UnrealBuildTool\Log.txt" > "Erori_compilare.txt"
   start "" notepad "Erori_compilare.txt"
   pause & exit /b 1
 )
-robocopy "%TMPB%\Binaries" "Plugins\VMAXKart\Binaries" /E >nul
-robocopy "%TMPB%\Intermediate" "Plugins\VMAXKart\Intermediate" /E >nul
 powershell -NoProfile -Command "$f='VMAXTitan.uproject'; $j=Get-Content $f -Raw | ConvertFrom-Json; ($j.Plugins | Where-Object Name -eq 'VMAXKart').Enabled=$true; [IO.File]::WriteAllText((Resolve-Path $f), ($j | ConvertTo-Json -Depth 8))"
 set "PSERR=%ERRORLEVEL%"
 if exist "%TMPB%" rmdir /s /q "%TMPB%"

@@ -258,4 +258,53 @@ inline void PlaceAt(const World& W, Kart& k, int idx, double v)
 }
 // startul lansat: kartul intra deja rulat pe linia dreapta, mereu identic
 inline void FlyingStart(const World& W, Kart& k) { PlaceAt(W, k, W.N - Rnd(30 / W.DS), 11); }
+
+// ---------------- grila de start: kartul sta pe loc, la Metri in spatele liniei, decalat lateral
+inline void PlaceGrid(const World& W, Kart& k, double Metri, double Lateral)
+{
+	const int idx = ((W.N - Rnd(Metri / W.DS)) % W.N + W.N) % W.N; const int j = (idx + 4) % W.N; const Sample &s = W.S[idx], &q = W.S[j];
+	k.Reset(); k.idx = idx; k.d = Lateral; k.x = s.x + s.rx * Lateral; k.z = s.z + s.rz * Lateral; k.y = s.y; k.sPos = s.s;
+	k.h = std::atan2(q.z + q.rz * Lateral - k.z, q.x + q.rx * Lateral - k.x); k.warm = 0.6; k.boost = k.spec->boost;
+	Locate(W, k);
+}
+
+// ---------------- doua karturi care se ating: fiecare e doua cercuri (fata, spate), impuls cu rotire si frecare
+inline bool CollideKarts(const World& W, Kart& a, Kart& b)
+{
+	const double dx0 = b.x - a.x, dz0 = b.z - a.z;
+	if (dx0 * dx0 + dz0 * dz0 > 3.2 * 3.2 || std::abs(a.y - b.y) > 1.2) return false;
+	constexpr double R = 0.58, OFF = 0.46, E = 0.35, MU = 0.2;
+	const double ma = a.spec->m, mb = b.spec->m, Ia = a.spec->Iz, Ib = b.spec->Iz;
+	bool hit = false;
+	for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++)
+	{
+		const double oa = i ? -OFF : OFF, ob = j ? -OFF : OFF;
+		const double pax = a.x + std::cos(a.h) * oa, paz = a.z + std::sin(a.h) * oa, pbx = b.x + std::cos(b.h) * ob, pbz = b.z + std::sin(b.h) * ob;
+		double nx = pbx - pax, nz = pbz - paz; const double d = std::hypot(nx, nz);
+		if (d >= 2 * R || d < 1e-5) continue;
+		nx /= d; nz /= d; const double pen = 2 * R - d;
+		a.x -= nx * pen * mb / (ma + mb); a.z -= nz * pen * mb / (ma + mb);
+		b.x += nx * pen * ma / (ma + mb); b.z += nz * pen * ma / (ma + mb);
+		const double cx = (pax + pbx) / 2, cz = (paz + pbz) / 2;
+		const double rax = cx - a.x, raz = cz - a.z, rbx = cx - b.x, rbz = cz - b.z;
+		const double vax = a.vx - a.yawVel * raz, vaz = a.vz + a.yawVel * rax, vbx = b.vx - b.yawVel * rbz, vbz = b.vz + b.yawVel * rbx;
+		const double rvx = vbx - vax, rvz = vbz - vaz, vn = rvx * nx + rvz * nz;
+		hit = true;
+		if (vn >= 0) continue;
+		const double rna = rax * nz - raz * nx, rnb = rbx * nz - rbz * nx;
+		const double jn = -(1 + E) * vn / (1 / ma + 1 / mb + rna * rna / Ia + rnb * rnb / Ib);
+		const double tx = -nz, tz = nx, vt = rvx * tx + rvz * tz, rta = rax * tz - raz * tx, rtb = rbx * tz - rbz * tx;
+		const double jt = Clamp(-vt / (1 / ma + 1 / mb + rta * rta / Ia + rtb * rtb / Ib), -MU * jn, MU * jn);
+		const double Jx = nx * jn + tx * jt, Jz = nz * jn + tz * jt;
+		a.vx -= Jx / ma; a.vz -= Jz / ma; a.yawVel -= (rna * jn + rta * jt) / Ia;
+		b.vx += Jx / mb; b.vz += Jz / mb; b.yawVel += (rnb * jn + rtb * jt) / Ib;
+		a.impact = std::max(a.impact, -vn); b.impact = std::max(b.impact, -vn);
+	}
+	if (hit)
+	{
+		Locate(W, a); Locate(W, b);
+		for (Kart* k : {&a, &b}) { const double c = std::cos(k->h), s = std::sin(k->h); k->vF = k->vx * c + k->vz * s; }
+	}
+	return hit;
+}
 }

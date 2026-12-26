@@ -1,5 +1,5 @@
 # Imaginea: materiale cu valori fizice reale, lumina alba, expunere fixa, claritate.
-# Contine si instantierea procedurala, texturile 4K, reflexiile, bloom-ul, lumina volumetrica si gradarea de culoare.
+# Contine si texturile 4K, instantierea procedurala, reflectoarele, ceata volumetrica, bloom-ul si gradarea de culoare.
 # Se aplica pe nivelul deschis, oricand si de cate ori vrei: VMAX > Imagine: calitate maxima / Imagine: mai rapida.
 import json
 import os
@@ -14,29 +14,24 @@ MEL = unreal.MaterialEditingLibrary
 LUMINA_K = 6500.0            # 6500 = alb neutru; mai mic = mai cald, mai mare = mai rece
 LUMENI_HALA, LUMENI_POD = 9000.0, 1700.0
 EXPUNERE = (4.2, 4.7)        # EV100: numere mai mari = imagine mai inchisa
-CEATA = 0.018                # cat praf e in aer: 0 = deloc, 0.04 = fum de concert
-PROIECTOR_LM = 1500.0        # reflectoarele de pe stalpi
-RAZE = 7.0                   # cat de tare se vad razele lor in aer
-BLOOM = 0.38                 # stralucirea din jurul LED-urilor
+PROIECTOR_LM = 1500.0        # reflectoarele de pe stalpi (0 = fara)
+RAZE = 5.0                   # cat de tare se vad razele lor in aer
 FIRIMITURI = 16000           # bucati de cauciuc pe marginea pistei
 PROFILE = {
-    'max': dict(ecran=100, gi=2.0, reflexii=2.0, scena=2.0, blur=0.12, raze_reflexii=True, bloom_real=True, ceata=(8, 128)),
-    'rapid': dict(ecran=67, gi=1.0, reflexii=1.0, scena=1.0, blur=0.12, raze_reflexii=False, bloom_real=False, ceata=(16, 64)),
+    # ceata = densitatea aerului volumetric (0 = oprit), planar = rezolutia reflexiei de pe podea in % (0 = fara)
+    # planar 0: masurat, asfaltul (rugozitate .64) si betonul (.4) sunt prea aspre, reflexia planara nu schimba niciun pixel
+    # fata de reflexiile Lumen cu ray tracing, dar costa ~4 ms; merita doar pe o podea lucioasa (rugozitate < .2)
+    'max': dict(ecran=100, gi=2.0, reflexii=2.0, scena=2.0, blur=0.12, ceata=1.0, planar=0),
+    'rapid': dict(ecran=67, gi=1.0, reflexii=1.0, scena=1.0, blur=0.12, ceata=0.6, planar=0),
 }
-# gradarea de culoare: umbre usor reci, alb neutru, rosul VMAX pastrat curat
-CULOARE = dict(
-    color_saturation=(1.04, 1.04, 1.04, 1.0), color_contrast=(1.07, 1.07, 1.07, 1.0), color_gamma=(1.0, 1.0, 1.0, 1.0), color_gain=(1.0, 1.0, 1.0, 1.0),
-    color_gain_shadows=(0.96, 0.99, 1.06, 1.0), color_contrast_shadows=(1.03, 1.03, 1.03, 1.0), color_saturation_shadows=(0.94, 0.94, 0.94, 1.0),
-    color_gain_highlights=(1.0, 1.0, 1.015, 1.0), color_saturation_highlights=(1.03, 1.03, 1.03, 1.0),
-)
 
 # nume: (textura culoare, set PBR, culoare liniara, rugozitate, metal, putere normala, altele)
 ALB = (1.0, 1.0, 1.0)
 MATERIALE = {
-    'M_Asfalt': (None, 'Asfalt4K', (.050, .050, .052), .86, 0, 1.0, dict(variatie=.30, detaliu=.10, specular=.4, rezerva='asphalt')),
-    'M_Podea_Beton': (None, 'Beton4K', (.13, .13, .133), .38, 0, 1.0, dict(variatie=.20, detaliu=.08, specular=.5, rezerva='concrete')),
+    'M_Asfalt': (None, 'Asfalt4K', (.036, .036, .038), .64, 0, 1.0, dict(variatie=.32, detaliu=.10, specular=.5, rezerva=('asphalt', .55))),
+    'M_Podea_Beton': (None, 'Beton4K', (.13, .13, .133), .4, 0, 1.0, dict(variatie=.18, detaliu=.08, specular=.5, rezerva=('concrete', .25))),
     'M_Beton_Negru': (None, 'concrete', (.045, .045, .048), .8, 0, .8, {}),
-    'M_Plastic_Negru': (None, 'wall', (.022, .022, .023), .46, 0, .5, dict(doua_fete=True)),
+    'M_Plastic_Negru': (None, 'wall', (.022, .022, .023), .38, 0, .5, dict(doua_fete=True)),
     'M_Otel_Zincat': (None, 'steel', (.42, .43, .45), .36, 1, .35, {}),
     'M_Otel_Negru': (None, 'steel', (.028, .028, .031), .45, 0, .35, dict(doua_fete=True)),
     'M_Arc_Rosu': (None, 'steel', (.42, .02, .012), .36, 0, .25, {}),
@@ -47,25 +42,25 @@ MATERIALE = {
     'M_Cauciuc_Rosu': (None, 'vinyl', (.40, .020, .014), .62, 0, .5, {}),
     'M_Cauciuc_Alb': (None, 'vinyl', (.58, .58, .56), .62, 0, .5, {}),
     'M_Curea': (None, None, (.012, .012, .013), .7, 0, 0, {}),
-    'M_Vopsea_Alba_Podea': (None, None, (.6, .6, .58), .65, 0, 0, {}),
-    'M_Vopsea_Rosie_Podea': (None, None, (.34, .012, .008), .6, 0, 0, {}),
-    'M_Bordura_Rosu': ('T_Vopsea_Rosie', None, (.62, .62, .62), .62, 0, 0, {}),
-    'M_Bordura_Alb': ('T_Vopsea_Alba', None, (.70, .70, .68), .6, 0, 0, {}),
-    'M_Parapet_Carouri': ('T_Parapet_Carouri', None, (.85, .85, .85), .48, 0, 0, dict(doua_fete=True)),
-    'M_Parapet_Sageti': ('T_Parapet_Sageti', None, (.85, .85, .85), .48, 0, 0, dict(doua_fete=True)),
-    'M_Parapet_Simplu': ('T_Parapet_Simplu', None, (.85, .85, .85), .48, 0, 0, dict(doua_fete=True)),
-    'M_Bariera': ('T_Bariera', None, (.85, .85, .85), .5, 0, 0, dict(doua_fete=True)),
-    'M_Linie_Sosire': ('T_Linie_Sosire', None, (.85, .85, .85), .65, 0, 0, {}),
-    'M_Stalp_Carouri': ('T_Stalp_Carouri', None, (.85, .85, .85), .5, 0, 0, {}),
-    'M_Logo_Pista': ('T_Logo_Pista', None, (.8, .8, .8), .65, 0, 0, dict(fel='masca')),
-    'M_Numere_Grila': ('T_Numere_Grila', None, (.8, .8, .8), .65, 0, 0, dict(fel='masca')),
-    'M_Banner_1': ('T_Banner_41', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0)),
-    'M_Banner_2': ('T_Banner_43', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0)),
-    'M_Banner_3': ('T_Banner_44', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0)),
+    'M_Vopsea_Alba_Podea': (None, None, (.6, .6, .58), .42, 0, 0, dict(pbr_detaliu=('concrete', 2.0, .45))),
+    'M_Vopsea_Rosie_Podea': (None, None, (.34, .012, .008), .42, 0, 0, dict(pbr_detaliu=('concrete', 2.0, .45))),
+    'M_Bordura_Rosu': ('T_Vopsea_Rosie', None, (.62, .62, .62), .48, 0, 0, dict(pbr_detaliu=('concrete', 3.0, .7))),
+    'M_Bordura_Alb': ('T_Vopsea_Alba', None, (.70, .70, .68), .46, 0, 0, dict(pbr_detaliu=('concrete', 3.0, .7))),
+    'M_Parapet_Carouri': ('T_Parapet_Carouri', None, (.85, .85, .85), .48, 0, 0, dict(doua_fete=True, pbr_detaliu=('vinyl', 4.0, .6))),
+    'M_Parapet_Sageti': ('T_Parapet_Sageti', None, (.85, .85, .85), .48, 0, 0, dict(doua_fete=True, pbr_detaliu=('vinyl', 4.0, .6))),
+    'M_Parapet_Simplu': ('T_Parapet_Simplu', None, (.85, .85, .85), .48, 0, 0, dict(doua_fete=True, pbr_detaliu=('vinyl', 4.0, .6))),
+    'M_Bariera': ('T_Bariera', None, (.85, .85, .85), .5, 0, 0, dict(doua_fete=True, pbr_detaliu=('vinyl', 4.0, .6))),
+    'M_Linie_Sosire': ('T_Linie_Sosire', None, (.85, .85, .85), .65, 0, 0, dict(pbr_detaliu=('asphalt', 3.0, .8))),
+    'M_Stalp_Carouri': ('T_Stalp_Carouri', None, (.85, .85, .85), .5, 0, 0, dict(pbr_detaliu=('wall', 3.0, .5))),
+    'M_Logo_Pista': ('T_Logo_Pista', None, (.8, .8, .8), .65, 0, 0, dict(fel='masca', pbr_detaliu=('asphalt', 3.0, .6))),
+    'M_Numere_Grila': ('T_Numere_Grila', None, (.8, .8, .8), .65, 0, 0, dict(fel='masca', pbr_detaliu=('asphalt', 3.0, .6))),
+    'M_Banner_1': ('T_Banner_41', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .3))),
+    'M_Banner_2': ('T_Banner_43', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .3))),
+    'M_Banner_3': ('T_Banner_44', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .3))),
     'M_Ecran_Sosire': ('T_Ecran_Sosire', None, (.2, .2, .2), .35, 0, 0, dict(lumina_textura=30.0)),
     'M_Lampa_LED': (None, None, (.02, .02, .02), .6, 0, 0, dict(lumina=(.97, .985, 1.0), niti=450.0)),
     'M_Tub_Vertical': (None, None, (.02, .02, .02), .6, 0, 0, dict(lumina=(.95, .98, 1.0), niti=320.0)),
-    'M_LED_Rosu': (None, None, (.02, .0, .0), .6, 0, 0, dict(lumina=(1.0, .012, .005), niti=320.0)),
+    'M_LED_Rosu': (None, None, (.02, .0, .0), .6, 0, 0, dict(lumina=(1.0, .012, .005), niti=420.0)),
     'M_Urme_Cauciuc': ('T_Urme_Cauciuc', None, (.35, .35, .35), .85, 0, 0, dict(fel='urme', opacitate=.8)),
     'M_Sticla': (None, None, (.02, .024, .025), .06, 0, 0, dict(fel='sticla', opacitate=.05)),
 }
@@ -217,7 +212,8 @@ def _baza(nume, alb, normala, orm, variatie, **prop):
     baza = g.ori(baza, g.mix(g.ct(1.0), pete, g.nr('Variatie', 0.0)))
     g.iesire(baza, 'MP_BASE_COLOR')
     # rugozitate: textura are media 0.5, o aducem la valoarea materialului
-    o = g.tex('T_ORM', orm, uv)
+    uv_pbr = g.ori(uv, g.nr('Scara_PBR', 1.0))                 # hartile PBR se pot repeta mai des decat desenul
+    o = g.tex('T_ORM', orm, uv_pbr)
     rug = g.ori(g.nr('Rugozitate', 0.6), g.mix(g.ct(1.0), g.ori((o, 'G'), g.ct(2.0)), g.nr('Cu_ORM', 0.0)))
     sat = g.nod('Saturate')
     g.leaga(rug, sat, '')
@@ -226,7 +222,7 @@ def _baza(nume, alb, normala, orm, variatie, **prop):
     g.iesire(g.nr('Metal', 0.0), 'MP_METALLIC')
     g.iesire(g.nr('Specular', 0.5), 'MP_SPECULAR')
     drept = g.nod('Constant3Vector', constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
-    n = g.mix(drept, (g.tex('T_Normala', normala, uv), 'RGB'), g.nr('Normala', 0.0))
+    n = g.mix(drept, (g.tex('T_Normala', normala, uv_pbr), 'RGB'), g.nr('Normala', 0.0))
     g.iesire(n, 'MP_NORMAL')
     lum = g.op('Add', g.ori(g.cul('Lumina', ALB), g.nr('Niti', 0.0)), g.ori((c, 'RGB'), g.nr('Lumina_textura', 0.0)))
     g.iesire(lum, 'MP_EMISSIVE_COLOR')
@@ -291,9 +287,9 @@ def materiale():
         fel = x.get('fel') or ('opac2' if x.get('doua_fete') else 'opac')
         if fel not in baze:
             continue
+        detaliu = x.get('detaliu', 0)
         if x.get('rezerva') and not all(_textura('T_%s_%s' % (pbr, z)) for z in ('Culoare', 'ORM', 'Normal')):
-            pbr = x['rezerva']
-            rug = max(rug, .6)
+            pbr, detaliu = x['rezerva']                           # fara texturile 4K raman cele din modelul importat
         i = _instanta(nume, baze[fel])
         t = _textura('T_%s_Culoare' % pbr if pbr else tc) if (pbr or tc) else None
         if (pbr or tc) and not t:
@@ -305,12 +301,15 @@ def materiale():
         if fel in ('urme', 'sticla'):
             numere['Opacitate'] = x['opacitate']
         else:
-            numere.update(Metal=met, Normala=norm if pbr else 0, Cu_ORM=1 if pbr else 0, Variatie=x.get('variatie', 0), Detaliu=x.get('detaliu', 0), Umbre_fine=1 if pbr and pbr.endswith('4K') else 0,
+            det = x.get('pbr_detaliu')
+            numere['Scara_PBR'] = det[1] if det else 1.0
+            numere.update(Metal=met, Normala=norm if pbr else (det[2] if det else 0), Cu_ORM=1 if (pbr or det) else 0, Variatie=x.get('variatie', 0), Detaliu=detaliu, Umbre_fine=1 if pbr and pbr.endswith('4K') else 0,
                           Niti=x.get('niti', 0), Lumina_textura=x.get('lumina_textura', 0))
-            if pbr:
+            setul = pbr or (x['pbr_detaliu'][0] if x.get('pbr_detaliu') else None)
+            if setul:
                 for p, n in (('T_ORM', 'T_%s_ORM'), ('T_Normala', 'T_%s_Normal')):
-                    if _textura(n % pbr):
-                        texturi[p] = _textura(n % pbr)
+                    if _textura(n % setul):
+                        texturi[p] = _textura(n % setul)
         for p, v in texturi.items():
             MEL.set_material_instance_texture_parameter_value(i, p, v)
         for p, v in numere.items():
@@ -354,22 +353,48 @@ def _lumini():
     return n
 
 
-def _enum(s, prop, clasa, valoare):
-    v = getattr(getattr(unreal, clasa, None), valoare, None)
-    if v is None:
-        _h().atentie('%s: nu exista %s.%s in versiunea asta; ramane valoarea implicita' % (prop, clasa, valoare))
-    else:
-        _h().pune(s, **{'override_' + prop: True, prop: v})
+def _camera(p):
+    v = next((a for a in _h()._act().get_all_level_actors() if isinstance(a, unreal.PostProcessVolume) and str(a.get_folder_path()).startswith('VMAX')), None)
+    if not v:
+        v = _h()._act().spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), _h().unghi(0))
+        v.set_actor_label('Imagine (expunere, bloom)')
+        v.set_folder_path('VMAX/Lumina')
+    _h().pune(v, unbound=True)
+    s = v.get_editor_property('settings')
+    for k, x in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_HISTOGRAM, auto_exposure_min_brightness=EXPUNERE[0], auto_exposure_max_brightness=EXPUNERE[1],
+                     auto_exposure_bias=0.0, auto_exposure_speed_up=3.0, auto_exposure_speed_down=2.0,
+                     local_exposure_highlight_contrast_scale=0.75, local_exposure_shadow_contrast_scale=0.85,
+                     white_temp=6500.0, vignette_intensity=0.28, film_grain_intensity=0.0, sharpen=0.6,
+                     # bloom emisiv: doar ce e cu adevarat luminos (LED-uri, tuburi, ecran) straluceste
+                     bloom_method=unreal.BloomMethod.BM_SOG, bloom_intensity=0.85, bloom_threshold=-1.0, bloom_size_scale=4.5,
+                     # color grading: umbre usor reci, lumini usor calde, contrast de film
+                     color_saturation=unreal.Vector4(1, 1, 1, 1.05), color_contrast=unreal.Vector4(1, 1, 1, 1.08),
+                     color_gain_shadows=unreal.Vector4(0.97, 0.99, 1.04, 1.0), color_gain_highlights=unreal.Vector4(1.03, 1.0, 0.96, 1.0),
+                     color_saturation_highlights=unreal.Vector4(1, 1, 1, 0.95), color_contrast_shadows=unreal.Vector4(1, 1, 1, 1.04),
+                     film_slope=0.82, film_toe=0.56, film_shoulder=0.24, film_black_clip=0.0, film_white_clip=0.04,
+                     motion_blur_amount=p['blur'], motion_blur_max=1.5,
+                     lumen_scene_lighting_quality=p['scena'], lumen_scene_detail=p['scena'], lumen_final_gather_quality=p['gi'], lumen_reflection_quality=p['reflexii'],
+                     lumen_front_layer_translucency_reflections=p['reflexii'] > 1).items():
+        _h().pune(s, **{'override_' + k: True, k: x})
+    _h().pune(v, settings=s)
 
 
-def _incearca(obiect, variante, valoare):
-    for k in variante:
-        try:
-            obiect.set_editor_property(k, valoare)
-            return
-        except Exception:
-            pass
-    _h().atentie('niciuna dintre proprietatile %s nu exista' % ', '.join(variante))
+def _ceata(p):
+    """Lumina volumetrica: aerul din hala prinde lumina lampilor (raze vizibile, halou in jurul LED-urilor)."""
+    f = next((a for a in _h()._act().get_all_level_actors() if isinstance(a, unreal.ExponentialHeightFog)), None)
+    if not f:
+        f = _h()._act().spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), _h().unghi(0))
+        f.set_actor_label('Aer (ceata foarte fina)')
+        f.set_folder_path('VMAX/Lumina')
+    _h().pune(f.component, fog_density=0.0065, fog_height_falloff=0.02, enable_volumetric_fog=p['ceata'] > 0,
+              volumetric_fog_scattering_distribution=0.6, volumetric_fog_extinction_scale=1.3 * p['ceata'],
+              volumetric_fog_distance=6000.0, volumetric_fog_start_distance=150.0, volumetric_fog_near_fade_in_distance=400.0)
+    n = 0
+    for a in _h()._act().get_all_level_actors():
+        if isinstance(a, unreal.RectLight) and str(a.get_folder_path()).startswith('VMAX/Lumina'):
+            _h().pune(a.get_component_by_class(unreal.RectLightComponent), volumetric_scattering_intensity=2.0)
+            n += 1
+    return n
 
 
 def _detalii():
@@ -377,22 +402,13 @@ def _detalii():
         return json.load(f)
 
 
-def _aer():
-    """Lumina volumetrica: aer cu praf fin si reflectoare ale caror raze se vad."""
+def _reflectoare():
+    """Reflectoare pe stalpi, ale caror raze se vad in aerul volumetric."""
     h = _h()
-    f = next((a for a in h._act().get_all_level_actors() if isinstance(a, unreal.ExponentialHeightFog) and str(a.get_folder_path()).startswith('VMAX')), None)
-    if not f:
-        f = h._act().spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), h.unghi(0))
-        f.set_folder_path('VMAX/Lumina')
-    f.set_actor_label('Aer (praf fin, raze de lumina)')
-    c = f.get_component_by_class(unreal.ExponentialHeightFogComponent)
-    h.pune(c, fog_density=CEATA, fog_height_falloff=0.02, volumetric_fog_scattering_distribution=0.45, volumetric_fog_distance=9000.0, volumetric_fog_extinction_scale=1.0)
-    _incearca(c, ('enable_volumetric_fog', 'volumetric_fog'), True)
-    _incearca(c, ('fog_inscattering_luminance', 'fog_inscattering_color'), unreal.LinearColor(0.0, 0.0, 0.0, 1.0))
     for a in h._act().get_all_level_actors():                     # le refacem de la zero, ca sa nu se dubleze
         if isinstance(a, unreal.SpotLight) and str(a.get_folder_path()) == 'VMAX/Lumina/Reflectoare':
             h._act().destroy_actor(a)
-    pr = _detalii()['proiectoare']
+    pr = _detalii()['proiectoare'] if PROIECTOR_LM > 0 else []
     for i, (x, y, z, yaw, pitch) in enumerate(pr):
         a = h._act().spawn_actor_from_class(unreal.SpotLight, h.loc(x, y, z), h.unghi(yaw, pitch))
         a.set_actor_label('Reflector_%02d' % (i + 1))
@@ -425,47 +441,41 @@ def _instante():
     return FIRIMITURI + 4 * len(st)
 
 
-def _emisie_kart():
-    """Stopurile si ledurile kartului lumineaza cu adevarat."""
-    m = unreal.EditorAssetLibrary.load_asset(RAD + '/Kart/Kart_Caroserie')
-    i = m.get_material(0) if m else None
-    if isinstance(i, unreal.MaterialInstanceConstant):
-        for p in MEL.get_scalar_parameter_names(i):
-            if 'emissivestrength' in str(p).lower().replace(' ', ''):
-                MEL.set_material_instance_scalar_parameter_value(i, p, 60.0)
-                MEL.update_material_instance(i)
-                unreal.EditorAssetLibrary.save_loaded_asset(i)
+def _reflexie_planara(p):
+    """Oglindire exacta pe podea (baltile de lumina de pe asfalt). Scumpa: deseneaza scena inca o data, la rezolutie redusa."""
+    r = next((a for a in _h()._act().get_all_level_actors() if isinstance(a, unreal.PlanarReflection)), None)
+    if p['planar'] <= 0:
+        if r:
+            r.destroy_actor()
+        return False
+    if not r:
+        r = _h()._act().spawn_actor_from_class(unreal.PlanarReflection, unreal.Vector(0, 0, 3.5), _h().unghi(0))
+        r.set_actor_label('Reflexie podea (planar)')
+        r.set_folder_path('VMAX/Lumina')
+    r.set_actor_location(unreal.Vector(0, 0, 3.5), False, False)
+    r.set_actor_scale3d(unreal.Vector(80, 120, 1))                 # planul de previzualizare acopera hala
+    c = r.get_component_by_class(unreal.PlanarReflectionComponent)
+    _h().pune(c, screen_percentage=p['planar'], distance_from_plane_fade_start=60.0, distance_from_plane_fade_end=160.0,
+              angle_from_plane_fade_start=20.0, angle_from_plane_fade_end=35.0, normal_distortion_strength=600.0,
+              prefilter_roughness=0.02, show_preview_plane=False)
+    return True
 
 
-def _camera(p):
-    v = next((a for a in _h()._act().get_all_level_actors() if isinstance(a, unreal.PostProcessVolume) and str(a.get_folder_path()).startswith('VMAX')), None)
-    if not v:
-        v = _h()._act().spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), _h().unghi(0))
-        v.set_actor_label('Imagine (expunere, bloom)')
-        v.set_folder_path('VMAX/Lumina')
-    _h().pune(v, unbound=True)
-    s = v.get_editor_property('settings')
-    for k, x in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_HISTOGRAM, auto_exposure_min_brightness=EXPUNERE[0], auto_exposure_max_brightness=EXPUNERE[1],
-                     auto_exposure_bias=0.0, auto_exposure_speed_up=3.0, auto_exposure_speed_down=2.0,
-                     local_exposure_highlight_contrast_scale=0.75, local_exposure_shadow_contrast_scale=0.85,
-                     white_temp=6500.0, bloom_intensity=BLOOM, bloom_threshold=-1.0, vignette_intensity=0.2, film_grain_intensity=0.0, sharpen=0.6,
-                     motion_blur_amount=p['blur'], motion_blur_max=1.5,
-                     lumen_scene_lighting_quality=p['scena'], lumen_scene_detail=p['scena'], lumen_final_gather_quality=p['gi'], lumen_reflection_quality=p['reflexii'],
-                     lumen_front_layer_translucency_reflections=p['reflexii'] > 1,
-                     lumen_max_roughness_to_trace_reflections=0.5, lumen_max_reflection_bounces=2 if p['raze_reflexii'] else 1).items():
-        _h().pune(s, **{'override_' + k: True, k: x})
-    for k, c in CULOARE.items():
-        _h().pune(s, **{'override_' + k: True, k: unreal.Vector4(*c)})
-    # reflexii: fiecare raza calculeaza lumina reala din punctul lovit. Reflexiile planare nu merg impreuna cu Lumen
-    _enum(s, 'lumen_ray_lighting_mode', 'LumenRayLightingModeOverride', 'HIT_LIGHTING_FOR_REFLECTIONS' if p['raze_reflexii'] else 'SURFACE_CACHE')
-    _enum(s, 'bloom_method', 'BloomMethod', 'BM_FFT' if p['bloom_real'] else 'BM_SOG')
-    _h().pune(v, settings=s)
+def _ini(cap, k, x):
+    ini = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_config_dir()), 'DefaultEngine.ini')
+    with open(ini, encoding='utf-8-sig') as f:
+        t = f.read()
+    linie = '%s=%s' % (k, x)
+    t, gasit = re.subn(r'(?m)^%s=.*$' % re.escape(k), linie, t)
+    if not gasit:
+        t = t.replace(cap + '\n', cap + '\n' + linie + '\n', 1) if cap in t else t.rstrip('\n') + '\n\n' + cap + '\n' + linie + '\n'
+    with open(ini, 'w', encoding='utf-8') as f:
+        f.write(t)
 
 
 def _claritate(p):
     """Setarile de motor: acum, prin consola, si de fiecare data de aici inainte, prin DefaultEngine.ini."""
     cv = {'r.ScreenPercentage': p['ecran'], 'r.MaxAnisotropy': 16, 'r.Streaming.PoolSize': 4000, 'r.Tonemapper.Quality': 5,
-          'r.VolumetricFog.GridPixelSize': p['ceata'][0], 'r.VolumetricFog.GridSizeZ': p['ceata'][1],
           'r.TSR.History.ScreenPercentage': 200 if p['ecran'] >= 100 else 100}
     lume = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     for k, x in cv.items():
@@ -496,15 +506,20 @@ def aplica(profil='max'):
     except Exception as ex:
         _h().atentie('materialele noi nu s-au aplicat, raman cele importate (%s)' % str(ex).split('\n')[0])
         r = 'materialele importate'
+    def planar():
+        if _reflexie_planara(p):                                  # cere planul de taiere global (dupa restart)
+            _ini('[/Script/Engine.RendererSettings]', 'r.AllowGlobalClipPlane', 'True')
+
     rez = {}
-    # fiecare pas e separat: daca unul nu merge, celelalte se aplica oricum si vezi exact care a cazut
-    for nume, pas in (('lampi', _lumini), ('camera', lambda: _camera(p)), ('aer', _aer), ('kart', _emisie_kart), ('instante', _instante), ('claritate', lambda: _claritate(p))):
+    # fiecare pas e separat: daca unul nu merge, celelalte se aplica oricum si mesajul spune care a cazut
+    for nume, pas in (('lampi', _lumini), ('camera', lambda: _camera(p)), ('ceata', lambda: _ceata(p)), ('reflectoare', _reflectoare),
+                      ('reflexia planara', planar), ('instante', _instante), ('claritate', lambda: _claritate(p))):
         try:
-            rez[nume] = pas()
+            rez[nume] = pas() or 0
         except Exception as ex:
             rez[nume] = 0
             _h().atentie('%s: %s' % (nume, str(ex).split('\n')[0]))
-    return '%s, %d lampi, %d reflectoare, %d piese instantiate, rezolutie %d%%' % (r, rez['lampi'] or 0, rez['aer'] or 0, rez['instante'] or 0, p['ecran'])
+    return '%s, %d lampi, %d reflectoare, %d piese instantiate, rezolutie %d%%' % (r, rez['lampi'], rez['reflectoare'], rez['instante'], p['ecran'])
 
 
 def imagine(profil='max'):

@@ -24,21 +24,35 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 2. Închide Unreal și rulează `Compileaza_fizica.bat`.
 3. Deschide proiectul, apoi **VMAX > Pune kartul care se conduce**, apoi **Play**.
 
+La **Play** apare meniul: **Joacă** (Contra cronometru, Cursă, **VMAX: boost nelimitat**), **Setări** (grafică, rezoluție, limită de cadre, V-Sync, motion blur, cameră, unghi și lentilă GoPro, vibrații, asistență) și **Controale**. Adversarii, turele și dificultatea se aleg sub moduri. Setările se păstrează.
+
 | Comandă | Taste | Controller |
 |---|---|---|
 | Accelerație, frână | W, S | RT, LT |
 | Volan | A, D | stick stânga |
-| Boost | Shift sau Space | A |
-| Camera | C | Y |
+| Boost (pilotul apasă butonul verde de pe volan) | Shift sau Space | A |
+| Camera: GoPro pe cască, cockpit, din spate, departe | C | Y |
 | De la capăt | R | B |
+| Pauză | P (Esc în jocul pornit separat) | Start |
 | Asistat / pur | T | |
 
-**VMAX > Adauga un adversar** pune un kart care merge singur. Deocamdată karturile trec unul prin altul.
+În editor, Esc oprește Play; pentru pauză folosește P.
+
+Karturile se lovesc între ele. Adversarii depășesc pe partea liberă.
 
 ## 4. Ce urmează pentru super-realism
 
 1. **Asfaltul:** pornește pluginul *Fab* (Edit > Plugins; în proiect e oprit, vezi mai jos), apoi ia un asfalt Megascans și pune-l în locul lui `M_Asfalt`. E schimbarea care se vede cel mai mult.
 2. **Lumina:** **VMAX > Imagine: calitate maxima** (sau **mai rapida**) reface materialele, lumina și expunerea pe nivelul deschis. Valorile se schimbă la începutul lui `Content/Python/vmax_imagine.py`.
+   Tot de aici vin:
+   - hărțile PBR (normală + ORM) pe parapeți, borduri, vopsea, bannere;
+   - bloom-ul pe LED-uri;
+   - color grading-ul (umbre reci, lumini calde, curbă de film);
+   - aerul volumetric din hală.
+
+   Reflexia planară e scoasă. Pe asfaltul și betonul aspre nu schimba niciun pixel față de reflexiile Lumen, dar costa ~4 ms. Dacă faci o podea lucioasă (rugozitate sub 0.2), pune `planar=50` în `PROFILE['max']`.
+   Lămpile, stâlpii și karturile parcate sunt instanțiate (un singur actor `Instante_...` pentru fiecare model, în dosarul VMAX/Instante).
+   În joc, **Setări > Calitate grafică** pornește lumina volumetrică de la *Medie* în sus. *Epică* merge la ~70 fps (13 ms pe placa video). *Cinematică* merge la ~40 fps (24 ms).
 3. **Decalcomanii:** urme de cauciuc, zgârieturi pe parapeți, praf la margine.
 4. **Pilotul:** materiale de țesătură cu *Cloth shading* pe combinezon.
 5. **Sunetul:** motor electric și cauciucuri, în MetaSounds.
@@ -51,12 +65,12 @@ Toate se aplică din **VMAX > Imagine: calitate maxima**. Reglajele sunt la înc
 |---|---|---|
 | Instanțiere procedurală | actorul `Detalii instantiate`: firimituri de cauciuc și stive de anvelope | în *Details*: Firimituri, Anvelope Pe Stiva, Samanta |
 | Texturi PBR | asfalt și beton la 4096 px (`Surse/Texturi`) | tabelul `MATERIALE` |
-| Reflexii | Lumen cu ray tracing (*hit lighting*) | `raze_reflexii` |
-| Bloom | convoluție, pornit de LED-uri și lămpi | `BLOOM` |
-| Lumină volumetrică | ceață fină și reflectoare pe stâlpi | `CEATA`, `RAZE`, `PROIECTOR_LM` |
-| Gradare de culoare | umbre puțin reci, alb neutru | `CULOARE` |
+| Reflexii | Lumen cu ray tracing | *Setări > Calitate grafică* în joc |
+| Bloom | pornit de LED-uri, lămpi și ecran | `bloom_intensity` în `_camera` |
+| Lumină volumetrică | ceață fină și reflectoare pe stâlpi | `ceata` în `PROFILE`, `RAZE`, `PROIECTOR_LM` |
+| Gradare de culoare | umbre reci, lumini calde | `color_...` în `_camera` |
 
-Reflexiile planare nu sunt folosite: Unreal nu le desenează cât timp Lumen e pornit.
+Reflexia planară e oprită: măsurată în joc, nu schimba nimic vizibil și costa ~4 ms.
 
 ## Unde e fiecare lucru
 
@@ -75,4 +89,4 @@ Reflexiile planare nu sunt folosite: Unreal nu le desenează cât timp Lumen e p
 
 ## Ce nu e încă aici
 
-Coliziuni între karturi, sunet, ghidajul de pe jos, meniul și clasamentul din jocul web.
+Sunetul (motor electric, cauciucuri) și ghidajul de pe jos din jocul web. Pilotul e modelul din jocul web: pentru un pilot fotorealist e nevoie de un model nou (de exemplu un MetaHuman așezat în kart).
