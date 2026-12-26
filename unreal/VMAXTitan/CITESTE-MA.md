@@ -74,6 +74,7 @@ Toate se aplică din **VMAX > Imagine: calitate maxima**. Reglajele sunt la înc
 | Kart folosit | praf, pete mate și zgârieturi fine | `KART_FOLOSIT` |
 | Costum din stofă | țesătură mată, cu cute (`T_Cute_Normal`) | `CUTE_COSTUM` |
 | Lămpi diferite | fiecare puțin mai rece sau mai caldă, câteva mai slabe | `LAMPI_DIFERITE` |
+| Umbre | cât de mult se vede hala în zonele întunecate | `UMBRE` (0 = negru, 1 = normal, 1.5 = foarte deschis) |
 | Gradare de culoare | umbre reci, lumini calde | `color_...` în `_camera` |
 
 Reflexia planară e oprită: măsurată în joc, nu schimba nimic vizibil și costa ~4 ms.

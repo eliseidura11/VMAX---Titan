@@ -15,6 +15,7 @@ MEL = unreal.MaterialEditingLibrary
 LUMINA_K = 6500.0            # 6500 = alb neutru; mai mic = mai cald, mai mare = mai rece
 LUMENI_HALA, LUMENI_POD = 9000.0, 1700.0
 EXPUNERE = (4.2, 4.7)        # EV100: numere mai mari = imagine mai inchisa
+UMBRE = 1.0                  # cat de deschise sunt umbrele: 0 = negru de film, 1 = se vede toata hala, 1.5 = foarte deschis
 PROIECTOR_LM = 1500.0        # reflectoarele de pe stalpi (0 = fara)
 RAZE = 5.0                   # cat de tare se vad razele lor in aer
 FIRIMITURI = 16000           # bucati de cauciuc pe marginea pistei
@@ -61,11 +62,11 @@ MATERIALE = {
     'M_Bariera': ('T_Bariera', None, (.85, .85, .85), .5, 0, 0, dict(doua_fete=True, pbr_detaliu=('vinyl', 4.0, .6), murdarie=(0.7, 60), luciu=.4)),
     'M_Linie_Sosire': ('T_Linie_Sosire', None, (.85, .85, .85), .65, 0, 0, dict(fel='pista', pbr_detaliu=('asphalt', 3.0, .8), variatie=.45, luciu=.4)),
     'M_Stalp_Carouri': ('T_Stalp_Carouri', None, (.85, .85, .85), .5, 0, 0, dict(pbr_detaliu=('wall', 3.0, .5), murdarie=(0.45, 330), luciu=.4)),
-    'M_Logo_Pista': ('T_Logo_Pista', None, (.8, .8, .8), .65, 0, 0, dict(fel='masca', pbr_detaliu=('asphalt', 3.0, .6))),
-    'M_Numere_Grila': ('T_Numere_Grila', None, (.8, .8, .8), .65, 0, 0, dict(fel='masca', pbr_detaliu=('asphalt', 3.0, .6))),
-    'M_Banner_1': ('T_Banner_41', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .3))),
-    'M_Banner_2': ('T_Banner_43', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .3))),
-    'M_Banner_3': ('T_Banner_44', None, (.8, .8, .8), .55, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .3))),
+    'M_Logo_Pista': ('T_Logo_Pista', None, (.50, .50, .485), .65, 0, 0, dict(fel='masca', luciu=.3, pbr_detaliu=('asphalt', 3.0, .6))),
+    'M_Numere_Grila': ('T_Numere_Grila', None, (.50, .50, .485), .65, 0, 0, dict(fel='masca', luciu=.3, pbr_detaliu=('asphalt', 3.0, .6))),
+    'M_Banner_1': ('T_Banner_41', None, (.8, .8, .8), .6, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .12))),
+    'M_Banner_2': ('T_Banner_43', None, (.8, .8, .8), .6, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .12))),
+    'M_Banner_3': ('T_Banner_44', None, (.8, .8, .8), .6, 0, 0, dict(lumina_textura=3.0, pbr_detaliu=('vinyl', 6.0, .12))),
     'M_Ecran_Sosire': ('T_Ecran_Sosire', None, (.2, .2, .2), .35, 0, 0, dict(lumina_textura=30.0)),
     'M_Lampa_LED': (None, None, (.02, .02, .02), .6, 0, 0, dict(lumina=(.97, .985, 1.0), niti=450.0)),
     'M_Tub_Vertical': (None, None, (.02, .02, .02), .6, 0, 0, dict(lumina=(.95, .98, 1.0), niti=320.0)),
@@ -246,6 +247,7 @@ def _baza(nume, alb, normala, orm, variatie, pista=None, parapet=None, **prop):
     drept = g.nod('Constant3Vector', constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
     n = g.mix(drept, (g.tex('T_Normala', normala, uv_pbr), 'RGB'), g.nr('Normala', 0.0))
     metal = g.nr('Metal', 0.0)
+    masca, opac = prop.get('blend_mode') == unreal.BlendMode.BLEND_MASKED, (c, 'A')
 
     if pista:                                                   # cauciuc pe linia de cursa (R jos, B pe pod), praf la margini (G)
         x0, y0, lat, lung = HARTA_PISTA
@@ -257,6 +259,10 @@ def _baza(nume, alb, normala, orm, variatie, pista=None, parapet=None, **prop):
         baza = spre(spre(baza, (.0125, .0125, .0135), cau), PRAF, praf)
         rug = g.mix(g.mix(rug, g.ct(.56), cau), g.ct(.9), praf)
         n = g.mix(n, drept, g.ori(cau, g.ct(.45)))               # cauciucul umple porii asfaltului
+        if masca:                                               # vopseaua sare de pe pietre, mai ales unde trec rotile
+            boabe = g.tex('T_Variatie', variatie, g.ori(pl, g.ct(1.0 / 90.0)))
+            tocit = g.op('Add', g.nr('Tocire', .27), g.ori(cau, g.ct(.22)))
+            opac = g.ori((c, 'A'), sat(g.op('Add', g.ori(g.op('Subtract', (boabe, 'R'), tocit), g.ct(14.0)), g.ct(.5))))
     if parapet:                                                 # R frecaturi negre, G praf jos, B zgarieturi
         h = g.tex('T_Uzura', parapet, uv)
         k = g.nr('Cauciuc', 0.0)
@@ -280,8 +286,8 @@ def _baza(nume, alb, normala, orm, variatie, pista=None, parapet=None, **prop):
     g.iesire(n, 'MP_NORMAL')
     lum = g.op('Add', g.ori(g.cul('Lumina', ALB), g.nr('Niti', 0.0)), g.ori((c, 'RGB'), g.nr('Lumina_textura', 0.0)))
     g.iesire(lum, 'MP_EMISSIVE_COLOR')
-    if prop.get('blend_mode') == unreal.BlendMode.BLEND_MASKED:
-        g.iesire((c, 'A'), 'MP_OPACITY_MASK')
+    if masca:
+        g.iesire(opac, 'MP_OPACITY_MASK')
     return g.gata()
 
 
@@ -333,7 +339,7 @@ def materiale():
     for fel, f in (
         ('opac', lambda: _baza('VMAX_Baza', alb, nor, orm, var)),
         ('opac2', lambda: _baza('VMAX_Baza_Doua_Fete', alb, nor, orm, var, two_sided=True)),
-        ('masca', lambda: _baza('VMAX_Baza_Masca', _textura('T_Logo_Pista') or alb, nor, orm, var, blend_mode=masca)),
+        ('masca', lambda: _baza('VMAX_Baza_Masca', _textura('T_Logo_Pista') or alb, nor, orm, var, pista=_textura('T_Uzura_Pista'), blend_mode=masca)),
         ('urme', lambda: _transparent('VMAX_Urme', urme, False)),
         ('sticla', lambda: _transparent('VMAX_Sticla', alb, True)),
         ('pista', lambda: _baza('VMAX_Baza_Pista', alb, nor, orm, var, pista=_cere('T_Uzura_Pista'))),
@@ -370,7 +376,7 @@ def materiale():
             numere['Scara_PBR'] = det[1] if det else 1.0
             numere.update(Metal=met, Normala=norm if pbr else (det[2] if det else 0), Cu_ORM=1 if (pbr or det) else 0, Variatie=x.get('variatie', 0), Detaliu=detaliu, Umbre_fine=1 if pbr and pbr.endswith('4K') else 0,
                           Luciu_Inegal=x.get('luciu', 0), Niti=x.get('niti', 0), Lumina_textura=x.get('lumina_textura', 0))
-            if fel == 'pista':
+            if fel in ('pista', 'masca'):
                 numere.update(Cauciuc=CAUCIUC_PISTA, Praf=PRAF_PISTA)
             elif fel == 'parapet':
                 numere.update(Cauciuc=URME_PARAPET, Praf=.7 * MURDARIE)
@@ -404,12 +410,12 @@ def _merge_pe(g, *feluri):
 
 
 def _schimba(dosar, potrivit):
-    """Schimba materialele chiar pe modele, ca sa se vada peste tot: in joc, la adversari si la karturile parcate."""
+    """potrivit(material, numele modelului) = materialul nou sau None. Schimba materialele chiar pe modele, ca sa se vada peste tot: in joc, la adversari si la karturile parcate."""
     h, pus = _h(), 0
     for a in h._active(dosar, unreal.StaticMesh).values():
         gasit = 0
         for k in range(len(a.get_editor_property('static_materials'))):
-            x = potrivit(a.get_material(k))
+            x = potrivit(a.get_material(k), a.get_name())
             if x:
                 a.set_material(k, x)
                 gasit += 1
@@ -419,7 +425,7 @@ def _schimba(dosar, potrivit):
     for a in h._active(dosar, unreal.SkeletalMesh).values():
         sloturi, gasit = list(a.get_editor_property('materials')), 0
         for z in sloturi:
-            x = potrivit(z.get_editor_property('material_interface'))
+            x = potrivit(z.get_editor_property('material_interface'), a.get_name())
             if x:
                 z.set_editor_property('material_interface', x)
                 gasit += 1
@@ -467,7 +473,7 @@ def _kart_folosit():
     g.iesire((g.tex('T_Normala', n, uv), 'RGB'), 'MP_NORMAL')
     g.iesire(g.ori((g.tex('T_Lumini', e, uv), 'RGB'), g.nr('Niti', 60.0)), 'MP_EMISSIVE_COLOR')
     m = g.gata()
-    return _schimba(dosar, lambda x: m if x and x.get_name().endswith('M_Kart_RSX2') else None)
+    return _schimba(dosar, lambda x, _: m if x and x.get_name().endswith('M_Kart_RSX2') else None)
 
 
 def _stofa(nume, culoare, rugozitate, normala, cute, postav):
@@ -497,7 +503,7 @@ def _stofa(nume, culoare, rugozitate, normala, cute, postav):
     drept = g.nod('Constant3Vector', constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
     n = g.mix(drept, (g.tex('T_Normala', normala, uv1), 'RGB'), g.nr('Normala', 1.25))
     if cute:                                                      # cutele se aduna peste tesatura
-        q = g.mix(drept, (g.tex('T_Cute', cute, g.ori(uv, g.ct(.5))), 'RGB'), g.nr('Cute', 1.0))
+        q = g.mix(drept, (g.tex('T_Cute', cute, g.ori(uv, g.nr('Scara_Cute', .5))), 'RGB'), g.nr('Cute', 1.0))
         n = g.op('Subtract', g.op('Add', n, q), drept)
     g.iesire(n, 'MP_NORMAL')
     return g.gata()
@@ -520,19 +526,40 @@ def _pilot():
         h.spune('umbrirea Cloth nu e disponibila (%s), folosesc varianta simpla' % str(ex).split('\n')[0])
         m = _stofa('VMAX_Stofa_Simpla', c, r, n, cute, False)
     noi = {}
-    for nume, cul, puf in (('Suit', (.92, .92, .95), .55), ('Rib', (.55, .57, .62), .75)):
+    alb = eal.load_asset('/Engine/EngineResources/WhiteSquareTexture')
+    # numele, culoarea, puful, scara cutelor, tesatura colorata (altfel culoare simpla)
+    for nume, cul, puf, scara, tesut in (('Suit', (.92, .92, .95), .55, .5, True), ('Rib', (.55, .57, .62), .75, .5, True),
+                                         ('Manusi', (.020, .0205, .022), .45, .2, False), ('Red', (.40, .008, .010), .3, .2, False)):
         i = _instanta('MI_Pilot_' + nume, m)
         MEL.set_material_instance_vector_parameter_value(i, 'Culoare', unreal.LinearColor(cul[0], cul[1], cul[2], 1.0))
         MEL.set_material_instance_scalar_parameter_value(i, 'Puf', puf)
+        if not tesut:
+            MEL.set_material_instance_texture_parameter_value(i, 'T_Culoare', alb)
         if cute:
-            MEL.set_material_instance_scalar_parameter_value(i, 'Cute', CUTE_COSTUM * (1.0 if nume == 'Suit' else .5))
+            MEL.set_material_instance_scalar_parameter_value(i, 'Cute', CUTE_COSTUM * {'Suit': 1.0, 'Manusi': .6}.get(nume, .4))
+            MEL.set_material_instance_scalar_parameter_value(i, 'Scara_Cute', scara)
         MEL.update_material_instance(i)
         eal.save_loaded_asset(i)
         noi[nume] = i
 
-    def potrivit(x):
-        nm = x.get_name() if x else ''
-        return next((noi[k] for k in noi if nm.endswith('Pilot_' + k)), None)
+    # manusile au un material cu nume lung si neclar; il gasim dupa textura 'weave' pe care o foloseste
+    carbon, semn = set(), set()
+    for cale in eal.list_assets(dosar, recursive=True, include_folder=False):
+        for coada, unde in (('weave', carbon), ('mark', semn)):
+            if str(cale).split('.')[-1].endswith(coada):
+                unde.update(str(x) for x in eal.find_package_referencers_for_asset(str(cale).split('.')[0], False) or [])
+    if not carbon:
+        h.atentie('nu am gasit materialul manusilor; raman cele lucioase')
+
+    def potrivit(x, model):
+        if not x or model.endswith('Casca'):                       # casca ramane lucioasa, cum e in realitate
+            return None
+        if x.get_path_name().split('.')[0] in carbon:
+            return noi['Manusi']
+        nm = x.get_name()
+        if semn and 'Brate' in model and 'M_Pilot_M_Pilot' in nm and x.get_path_name().split('.')[0] not in semn:
+            return noi['Manusi']                                  # degetele: negru simplu, fara textura
+        return next((noi[k] for k in ('Suit', 'Rib', 'Red') if nm.endswith('Pilot_' + k)), None)
 
     return _schimba(dosar, potrivit)
 
@@ -572,6 +599,7 @@ def _lumini():
             t, f = _soarta(e)
             f = 1.0 + (.07 * f - (.22 if f > .88 else 0)) * LAMPI_DIFERITE
             _h().pune(c, use_temperature=True, temperature=LUMINA_K + 260.0 * t * LAMPI_DIFERITE, light_color=unreal.Color(r=255, g=255, b=255, a=255), specular_scale=0.6,
+                      attenuation_radius=800.0 if e.startswith('Lumina_Pod') else 2800.0,     # 18 m erau prea putin: peretii ramaneau negri
                       intensity=(LUMENI_POD if e.startswith('Lumina_Pod') else LUMENI_HALA) * f)
             n += 1
     return n
@@ -587,15 +615,16 @@ def _camera(p):
     s = v.get_editor_property('settings')
     for k, x in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_HISTOGRAM, auto_exposure_min_brightness=EXPUNERE[0], auto_exposure_max_brightness=EXPUNERE[1],
                      auto_exposure_bias=0.0, auto_exposure_speed_up=3.0, auto_exposure_speed_down=2.0,
-                     local_exposure_highlight_contrast_scale=0.75, local_exposure_shadow_contrast_scale=0.85,
+                     local_exposure_highlight_contrast_scale=0.75, local_exposure_shadow_contrast_scale=max(.4, 0.85 - .22 * UMBRE),
+                     indirect_lighting_intensity=1.0 + .4 * UMBRE,                          # lumina intoarsa de pereti si de podea
                      white_temp=6500.0, vignette_intensity=0.28, film_grain_intensity=0.0, sharpen=0.6,
                      # bloom emisiv: doar ce e cu adevarat luminos (LED-uri, tuburi, ecran) straluceste
                      bloom_method=unreal.BloomMethod.BM_SOG, bloom_intensity=0.85, bloom_threshold=-1.0, bloom_size_scale=4.5,
                      # color grading: umbre usor reci, lumini usor calde, contrast de film
-                     color_saturation=unreal.Vector4(1, 1, 1, 1.05), color_contrast=unreal.Vector4(1, 1, 1, 1.08),
+                     color_saturation=unreal.Vector4(1, 1, 1, 1.05), color_contrast=unreal.Vector4(1, 1, 1, 1.08 - .07 * UMBRE),
                      color_gain_shadows=unreal.Vector4(0.97, 0.99, 1.04, 1.0), color_gain_highlights=unreal.Vector4(1.03, 1.0, 0.96, 1.0),
-                     color_saturation_highlights=unreal.Vector4(1, 1, 1, 0.95), color_contrast_shadows=unreal.Vector4(1, 1, 1, 1.04),
-                     film_slope=0.82, film_toe=0.56, film_shoulder=0.24, film_black_clip=0.0, film_white_clip=0.04,
+                     color_saturation_highlights=unreal.Vector4(1, 1, 1, 0.95), color_contrast_shadows=unreal.Vector4(1, 1, 1, 1.04 - .10 * UMBRE), color_gamma_shadows=unreal.Vector4(1, 1, 1, 1.0 + .09 * UMBRE),
+                     film_slope=0.82, film_toe=0.56 - .08 * UMBRE, film_shoulder=0.24, film_black_clip=0.0, film_white_clip=0.04,
                      motion_blur_amount=p['blur'], motion_blur_max=1.5,
                      lumen_scene_lighting_quality=p['scena'], lumen_scene_detail=p['scena'], lumen_final_gather_quality=p['gi'], lumen_reflection_quality=p['reflexii'],
                      lumen_front_layer_translucency_reflections=p['reflexii'] > 1).items():
