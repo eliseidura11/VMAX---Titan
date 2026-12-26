@@ -15,14 +15,41 @@ tasklist /fi "imagename eq UnrealEditor.exe" | find /i "UnrealEditor.exe" >nul &
   echo Unreal e deschis. Inchide-l, apoi apasa o tasta.
   pause >nul
 )
+rem ---- compilatorul: Unreal 5.9 merge cu MSVC 14.50 (sau 14.44), nu cu 14.51
+set "PF86=%ProgramFiles(x86)%"
+set "VSI=%PF86%\Microsoft Visual Studio\Installer"
+set "VS="
+if exist "%VSI%\vswhere.exe" for /f "usebackq delims=" %%A in (`"%VSI%\vswhere.exe" -latest -products * -property installationPath`) do set "VS=%%A"
+if not defined VS (
+  echo Nu gasesc Visual Studio. Instaleaza Visual Studio 2026 Community, cu "Desktop development with C++" si "Game development with C++".
+  pause & exit /b 1
+)
+:verifica
+set "MSVC="
+if exist "%VS%\VC\Tools\MSVC\14.44*" set "MSVC=14.44"
+if exist "%VS%\VC\Tools\MSVC\14.50*" set "MSVC=14.50"
+if defined MSVC goto compileaza
+echo.
+echo Lipseste compilatorul MSVC 14.50, cel cu care merge Unreal %VER%. Ai instalat:
+dir /b "%VS%\VC\Tools\MSVC" 2>nul
+echo.
+choice /c DN /m "Il instalez acum prin Visual Studio Installer? D = da, N = nu"
+if errorlevel 2 exit /b 1
+start "" /wait "%VSI%\setup.exe" modify --installPath "%VS%" --add Microsoft.VisualStudio.Component.VC.14.50.18.0.x86.x64 --passive --norestart
+echo Cand instalarea s-a terminat, apasa o tasta.
+pause >nul
+goto verifica
+:compileaza
+echo Compilator: MSVC %MSVC%
 set "TMPB=%TEMP%\VMAXKart_compilat"
 if exist "%TMPB%" rmdir /s /q "%TMPB%"
 echo Compilez cu "%UE%". Prima data dureaza cateva minute.
 call "%UE%\Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin -Plugin="%~dp0Plugins\VMAXKart\VMAXKart.uplugin" -Package="%TMPB%" -TargetPlatforms=Win64
 if errorlevel 1 (
   echo.
-  echo Compilarea nu a reusit. Cauza obisnuita: lipseste Visual Studio cu "Desktop development with C++" si "Game development with C++".
-  echo Daca exista deja, trimite-i lui Claude randurile cu "error" de mai sus.
+  echo Compilarea nu a reusit. Pun erorile in Erori_compilare.txt; trimite-i fisierul lui Claude.
+  findstr /s /i /c:": error" /c:"fatal error" /c:"toolchain" "%APPDATA%\Unreal Engine\AutomationTool\Logs\*.txt" > "Erori_compilare.txt"
+  start "" notepad "Erori_compilare.txt"
   pause & exit /b 1
 )
 robocopy "%TMPB%\Binaries" "Plugins\VMAXKart\Binaries" /E >nul

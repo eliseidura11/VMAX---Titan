@@ -20,7 +20,7 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 
 ## 3. Pornește kartul care se conduce
 
-1. Instalează **Visual Studio 2026 Community** (gratuit) cu *Desktop development with C++* și *Game development with C++*.
+1. Instalează **Visual Studio 2026 Community** (gratuit) cu *Desktop development with C++* și *Game development with C++*. La *Individual components* adaugă **MSVC v14.50** (x64/x86): Unreal 5.9 nu merge cu 14.51. Dacă lipsește, scriptul de mai jos te întreabă și îl instalează.
 2. Închide Unreal și rulează `Compileaza_fizica.bat`.
 3. Deschide proiectul, apoi **VMAX > Pune kartul care se conduce**, apoi **Play**.
 
@@ -52,7 +52,7 @@ Rezultatul e nivelul `/Game/VMAX/Harti/VMAX_Titan`. Dacă rulezi din nou, se fac
 ## Dacă ceva nu merge
 
 - **VMAX > Verifica proiectul** spune ce lipsește și dacă axele sunt corecte.
-- Trimite-i lui Claude rândurile roșii din *Window > Output Log* sau din fereastra neagră a compilării.
+- Trimite-i lui Claude rândurile roșii din *Window > Output Log* sau fișierul `Erori_compilare.txt`, dacă nu merge compilarea.
 - **„Missing Modules: Fab, FabToolset”:** instalarea Unreal are pluginul Fab incomplet. Proiectul îl ține oprit, ca să se poată deschide. Ca să-l repari: Epic Games Launcher > Library > cele trei puncte de lângă Launch la 5.9 > *Manage modules and plugins* (sau *Verify*), apoi pornește-l din Edit > Plugins.
 - Imagine prea lentă: *Settings > Engine Scalability > High*. Prea întunecată sau albă: așteaptă shaderele, apoi reglează expunerea.
 - În *Project Settings > Rendering* trebuie să fie pornite **Support Hardware Ray Tracing** și **MegaLights**.
