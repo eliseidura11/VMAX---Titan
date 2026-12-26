@@ -19,7 +19,11 @@ rem ---- compilatorul: Unreal 5.9 merge cu MSVC 14.50 (sau 14.44), nu cu 14.51
 set "PF86=%ProgramFiles(x86)%"
 set "VSI=%PF86%\Microsoft Visual Studio\Installer"
 set "VS="
-if exist "%VSI%\vswhere.exe" for /f "usebackq delims=" %%A in (`"%VSI%\vswhere.exe" -latest -products * -property installationPath`) do set "VS=%%A"
+if exist "%VSI%\vswhere.exe" (
+  pushd "%VSI%"
+  for /f "delims=" %%A in ('.\vswhere.exe -latest -products * -property installationPath') do set "VS=%%A"
+  popd
+)
 if not defined VS (
   echo Nu gasesc Visual Studio. Instaleaza Visual Studio 2026 Community, cu "Desktop development with C++" si "Game development with C++".
   pause & exit /b 1
