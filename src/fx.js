@@ -9,7 +9,9 @@ function fxPerf(ms) {
   if (document.hidden || ms > 400) { PERF.t = PERF.n = 0; return; }
   PERF.t += ms; PERF.n++; if (PERF.t < 1500) return;
   const avg = PERF.t / PERF.n; PERF.t = PERF.n = 0;
-  if (avg > 24 && PERF.s > 0.72) { if (++PERF.slow >= 3) { PERF.s = Math.max(0.72, PERF.s * 0.9); PERF.slow = 0; resize(); } } else PERF.slow = 0;
+  if (avg > 24 && PERF.s > 0.72) { if (++PERF.slow >= 3) { PERF.s = Math.max(0.72, PERF.s * 0.9); PERF.slow = 0; resize(); } }
+  else if (avg > 24 && FX.gtao && FX.gtao.enabled) { if (++PERF.slow >= 4) { FX.gtao.enabled = false; PERF.slow = 0; } }   // ultima masura: fara ocluzie
+  else PERF.slow = 0;
 }
 function fxPixelRatio() { return fxBaseRatio() * PERF.s; }
 function fxBaseRatio() {
@@ -148,6 +150,68 @@ const FX_LENS = {
     }`,
 };
 
+// ---------------- taiem scena in zone: placa video sare peste ce nu vede camera (si ce nu intra in harta de umbre)
+// Obiectele mari (parapete, panouri repetate, asfalt) erau cat toata pista, deci se desenau intregi la fiecare cadru.
+const CELL = 32;
+const CHUNK_MIN = 4000;
+const cellKey = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
+function chunkCopy(o, mesh) {
+  mesh.position.copy(o.position); mesh.quaternion.copy(o.quaternion); mesh.scale.copy(o.scale);
+  mesh.castShadow = o.castShadow; mesh.receiveShadow = o.receiveShadow; mesh.renderOrder = o.renderOrder;
+  mesh.visible = o.visible; mesh.userData = o.userData; mesh.name = o.name;
+  o.parent.add(mesh);
+}
+function chunkInstanced(o) {
+  const M = new THREE.Matrix4(), W = new THREE.Matrix4(), v = new THREE.Vector3(), C = new THREE.Color(), cells = new Map();
+  for (let i = 0; i < o.count; i++) {
+    o.getMatrixAt(i, M); v.setFromMatrixPosition(W.multiplyMatrices(o.matrixWorld, M));
+    const k = cellKey(v.x, v.z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i);
+  }
+  if (cells.size < 2) return false;
+  for (const ids of cells.values()) {
+    const im = new THREE.InstancedMesh(o.geometry, o.material, ids.length);
+    ids.forEach((i, j) => { o.getMatrixAt(i, M); im.setMatrixAt(j, M); if (o.instanceColor) { o.getColorAt(i, C); im.setColorAt(j, C); } });
+    chunkCopy(o, im); im.computeBoundingSphere();
+  }
+  return true;
+}
+function chunkMesh(o) {
+  const g = o.geometry, pos = g.attributes.position, idx = g.index && g.index.array, n = idx ? idx.length : pos.count;
+  if (n / 3 < CHUNK_MIN) return false;                              // prea ieftin: nu merita comenzi de desen in plus
+  g.computeBoundingBox();
+  const bb = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+  if (bb.max.x - bb.min.x < CELL * 1.5 && bb.max.z - bb.min.z < CELL * 1.5) return false;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), cells = new Map();
+  for (let t = 0; t < n; t += 3) {
+    const i = idx ? idx[t] : t, j = idx ? idx[t + 1] : t + 1, k = idx ? idx[t + 2] : t + 2;
+    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, j); c.fromBufferAttribute(pos, k);
+    a.add(b).add(c).divideScalar(3).applyMatrix4(o.matrixWorld);
+    const key = cellKey(a.x, a.z); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(i, j, k);
+  }
+  if (cells.size < 2) return false;
+  for (const ids of cells.values()) {
+    const ng = new THREE.BufferGeometry();
+    for (const name in g.attributes) {
+      const src = g.attributes[name], size = src.itemSize, arr = new src.array.constructor(ids.length * size), st = src.array, stride = src.isInterleavedBufferAttribute ? src.data.stride : size, off = src.offset || 0, data = src.isInterleavedBufferAttribute ? src.data.array : st;
+      for (let q = 0; q < ids.length; q++) for (let e = 0; e < size; e++) arr[q * size + e] = data[ids[q] * stride + off + e];
+      ng.setAttribute(name, new THREE.BufferAttribute(arr, size, src.normalized));
+    }
+    ng.computeBoundingSphere();
+    chunkCopy(o, new THREE.Mesh(ng, o.material));
+  }
+  return true;
+}
+function fxChunkScene() {
+  scene.updateMatrixWorld(true);
+  const list = [];
+  scene.traverse(o => { if (o.isMesh && o.frustumCulled && !o.isSkinnedMesh && !Array.isArray(o.material) && o.visible && !o.children.length) list.push(o); });
+  for (const o of list) {
+    const g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    const done = o.isInstancedMesh ? (t * o.count >= CHUNK_MIN && chunkInstanced(o)) : chunkMesh(o);
+    if (done) { o.parent.remove(o); if (!o.isInstancedMesh) o.geometry.dispose(); }
+  }
+}
+
 function fxInit() {
   scene.add(sun.target); G.fx = FX;
   G.fxStep = dt => { for (const k of G.karts) updateKartVisual(k, dt); fxUpdate(dt); };   // pentru teste automate
@@ -163,6 +227,7 @@ function fxInit() {
     if (o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true;
   });
   for (const m of [KLED_W, KLED_R, KLED_DOT]) if (!FX.hdr.some(h => h.m === m)) FX.hdr.push({ m, c: m.color.clone(), k: +m.name.slice(4) });
+  if (!QS.has('nochunk')) fxChunkScene();
   fxApply();
 }
 
@@ -213,6 +278,9 @@ function fxApply() {
       FX.gtao.overrideVisibility = () => { ov(); scene.traverseVisible(o => { if (o.isMesh && (o.material.transparent || o.material === MAT.bumper)) FX.aoHide.push(o); }); for (const o of FX.aoHide) o.visible = false; };
       const rv = FX.gtao.restoreVisibility.bind(FX.gtao);
       FX.gtao.restoreVisibility = () => { for (const o of FX.aoHide) o.visible = true; FX.aoHide.length = 0; rv(); };
+      // umbrele de contact sunt moi: le calculam la jumatate de rezolutie (un sfert din pixeli), imaginea ramane la rezolutie plina
+      const aoSize = FX.gtao.setSize.bind(FX.gtao);
+      FX.gtao.setSize = (w, h) => aoSize(Math.max(1, w >> 1), Math.max(1, h >> 1));
       FX.composer.insertPass(FX.gtao, 1);
     } else if (!wantAO && FX.gtao) { FX.composer.removePass(FX.gtao); FX.gtao.dispose(); FX.gtao = null; }
   }

@@ -123,7 +123,7 @@ function nearAnyRoad(x, z, r) {
 
 // arc elicoidal real (sarma rasucita), prins intre doua talere, ca arcurile din spatele parapetilor de la pista
 function springGeo() {
-  const low = matchMedia('(pointer: coarse)').matches, turns = 5.5, R = 0.115, L = 0.46, seg = low ? 44 : 72, rad = low ? 4 : 6, r = 0.019;
+  const low = matchMedia('(pointer: coarse)').matches, turns = 5.5, R = 0.115, L = 0.46, seg = low ? 44 : 56, rad = 4, r = 0.019;
   const pos = [], nor = [], uv = [], idx = [];
   for (let i = 0; i <= seg; i++) {
     const t = i / seg, e = Math.min(1, t / 0.09, (1 - t) / 0.09), a = t * turns * 2 * Math.PI, z = -L / 2 + r + (L - 2 * r) * (e < 1 ? (t < 0.5 ? t * t / 0.18 : 1 - (1 - t) ** 2 / 0.18) : t);
@@ -614,9 +614,9 @@ window.__vmax = G; G.S = S; G.camera = camera; G.renderer = renderer;
 G.draw = () => render(); G.tick = t => frame(t);
 try { Object.assign(G.opts, JSON.parse(LS.get('vmax.opts2') || '{}')); } catch (e) { /* ignore */ }
 const gpuName = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return ''; } })();
-if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3) || G.opts.gfxV !== 3) {   // prima pornire cu grafica noua: alegem dupa placa video
-  G.opts.gfxV = 3;
-  G.opts.gfx = matchMedia('(pointer: coarse)').matches ? 1 : /RTX|Radeon (RX|Pro)|RX \d{4}|GTX (1[06]|[2-9])\d0|Arc|Apple M\d/i.test(gpuName) ? 3 : 2;
+if (!(G.opts.gfx >= 0 && G.opts.gfx <= 3) || G.opts.gfxV !== 4) {   // prima pornire cu grafica noua: pe calculator maxim, pe telefon Inalta
+  G.opts.gfxV = 4;
+  G.opts.gfx = matchMedia('(pointer: coarse)').matches ? 2 : 3;
 }
 if (QS.has('gfx')) G.opts.gfx = clamp(+QS.get('gfx') || 0, 0, 3);
 try { G.camModes = JSON.parse(LS.get('vmax.cams') || '[0,0]'); } catch (e) { /* ignore */ }
