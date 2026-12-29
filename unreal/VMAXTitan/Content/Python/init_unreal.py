@@ -12,6 +12,7 @@ def _meniu():
         return
     sub = bara.add_sub_menu(bara.get_name(), 'VMAX', 'VMAX', 'VMAX')
     for nume, text, ajutor, cmd in (
+        ('VmaxTest', 'Construieste nivelul VMAX Test (grafica noua)', 'Pista si hala exact ca in jocul de test, cu kartul V10', 'import vmax_test; vmax_test.construieste()'),
         ('VmaxHala', 'Construieste hala', 'Importa modelele si face un nivel nou cu pista, lumini si kart', 'import vmax_hala; vmax_hala.construieste()'),
         ('VmaxKart', 'Pune kartul care se conduce', 'Dupa ce ai compilat fizica (Compileaza_fizica.bat)', 'import vmax_hala; vmax_hala.pune_kartul()'),
         ('VmaxAdversar', 'Adauga un adversar', 'Un kart care se conduce singur', 'import vmax_hala; vmax_hala.adversar()'),
@@ -33,11 +34,12 @@ def _prima_data(dt):
     if _stare['t'] < 4 or unreal.AssetRegistryHelpers.get_asset_registry().is_loading_assets():
         return
     unreal.unregister_slate_post_tick_callback(_stare['cb'])
-    if unreal.EditorAssetLibrary.does_directory_exist('/Game/VMAX/Hala'):
+    if unreal.EditorAssetLibrary.does_directory_exist('/Game/VMAX/Test'):
         return
-    r = unreal.EditorDialog.show_message('VMAX Titan', 'Hala nu e construita inca. O construiesc acum?\n\nDureaza cateva minute. Se poate face oricand si din meniul VMAX, sus.', unreal.AppMsgType.YES_NO)
+    r = unreal.EditorDialog.show_message('VMAX Titan', 'Nivelul cu grafica din VMAX Test nu e construit inca. Il construiesc acum?\n\nDureaza cateva minute. Se poate face oricand si din meniul VMAX, sus.', unreal.AppMsgType.YES_NO)
     if r == unreal.AppReturnType.YES:
-        vmax_hala.construieste()
+        import vmax_test
+        vmax_test.construieste()
 
 
 if not unreal.SystemLibrary.is_running_commandlet() if hasattr(unreal.SystemLibrary, 'is_running_commandlet') else True:

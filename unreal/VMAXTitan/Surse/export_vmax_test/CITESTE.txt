@@ -1,0 +1,3 @@
+Cum s-a facut Surse/Modele/VMAX_Test.glb (nu trebuie rulat pe calculatorul tau; e pentru refacere):
+jocul din repo-ul kart-vmax-recreat se porneste in Chromium (run.cjs, Playwright), cu un window.__X adaugat in src/game.js
+si m.userData.opt = o in hallMat (src/light.js); page.js scoate pista si hala in GLB si "coace" shaderele in texturi.

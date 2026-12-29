@@ -1,0 +1,138 @@
+// ruleaza in pagina VMAX Test: scoate pista si hala intr-un GLB (cu shaderele "coapte" in texturi)
+async () => {
+  const { GLTFExporter } = await import('https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/exporters/GLTFExporter.js');
+  const { GL_NOISE } = await import('./src/noise.js');
+  const X = window.__X, T3 = X.THREE, { renderer, S, N, LEN, HW, DS } = X;
+  const V3 = T3.Vector3, CELL = 24;
+  X.T.group.updateMatrixWorld(true); X.HALL.group.updateMatrixWorld(true);
+
+  // ---------- adunam triunghiurile fiecarei plase (instantele se desfac)
+  const items = [];
+  const attrs = (g) => { const n = g.index ? g.toNonIndexed() : g; const a = {}; for (const k in n.attributes) { const s = n.attributes[k], d = new Float32Array(s.count * s.itemSize); for (let i = 0; i < s.count; i++) for (let c = 0; c < s.itemSize; c++) d[i * s.itemSize + c] = s.getComponent(i, c); a[k] = { d, n: s.itemSize }; } return a; };
+  for (const root of [X.T.group, X.HALL.group]) root.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.position) return;
+    let vis = true; for (let q = o; q; q = q.parent) vis = vis && q.visible; if (!vis) return;
+    const base = attrs(o.geometry), mats = [].concat(o.material)[0];
+    const n = o.isInstancedMesh ? o.count : 1, M = new T3.Matrix4(), I = new T3.Matrix4(), C = new T3.Color();
+    for (let i = 0; i < n; i++) {
+      M.copy(o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(i, I); M.multiply(I); }
+      let col = null; if (o.isInstancedMesh && o.instanceColor) { o.getColorAt(i, C); col = C.clone(); }
+      const nm = new T3.Matrix3().getNormalMatrix(M), p = base.position.d.slice(), nr = base.normal ? base.normal.d.slice() : null, v = new V3();
+      for (let k = 0; k < p.length; k += 3) { v.set(p[k], p[k + 1], p[k + 2]).applyMatrix4(M); p.set([v.x, v.y, v.z], k); if (nr) { v.set(nr[k], nr[k + 1], nr[k + 2]).applyMatrix3(nm).normalize(); nr.set([v.x, v.y, v.z], k); } }
+      if (M.determinant() < 0) for (let t = 0; t < p.length / 3; t += 3) for (const [arr, s] of [[p, 3], [nr, 3]]) if (arr) { const tmp = arr.slice((t + 1) * s, (t + 2) * s); arr.copyWithin((t + 1) * s, (t + 2) * s, (t + 3) * s); arr.set(tmp, (t + 2) * s); }
+      items.push({ mesh: o, mat: mats, col, p, n: nr, uv: base.uv ? base.uv.d.slice() : new Float32Array(p.length / 3 * 2), extra: base, inst: o.isInstancedMesh });
+    }
+  });
+
+  // ---------- coacerea unui material in spatiul UV
+  const rt = (w, h) => new T3.WebGLRenderTarget(w, h, { type: T3.UnsignedByteType, depthBuffer: false });
+  function render(geo, mat, w, h) {
+    const t = rt(w, h), sc = new T3.Scene(), cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1); const m = new T3.Mesh(geo, mat); m.frustumCulled = false; sc.add(m);
+    renderer.setRenderTarget(t); renderer.setClearColor(0x333333, 1); renderer.clear(); renderer.render(sc, cam);
+    const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(t, 0, 0, w, h, px); renderer.setRenderTarget(null); t.dispose();
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+    for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; g.putImageData(im, 0, 0); return c;
+  }
+  const texOf = (c, srgb, jpeg = true) => { const t = new T3.CanvasTexture(c); t.flipY = false; t.colorSpace = srgb ? T3.SRGBColorSpace : T3.NoColorSpace; t.wrapS = t.wrapT = T3.RepeatWrapping; if (jpeg) t.userData.mimeType = 'image/jpeg'; return t; };
+  // geometrie pentru coacere: fiecare triunghi adus in patratul 0..1 (uvBake are v=0 sus, ca in glTF)
+  function bakeGeo(list) {
+    const P = [], Nn = [], U = [], B = [], E = {};
+    for (const it of list) {
+      const nv = it.p.length / 3;
+      for (let t = 0; t < nv; t += 3) {
+        const ou = Math.floor(Math.min(it.bu[t * 2], it.bu[t * 2 + 2], it.bu[t * 2 + 4]) + 1e-4), mu = Math.max(it.bu[t * 2], it.bu[t * 2 + 2], it.bu[t * 2 + 4]) - ou;
+        for (const sh of mu > 1.0001 ? [0, 1] : [0]) for (let k = 0; k < 3; k++) {
+          const i = t + k; P.push(it.p[i * 3], it.p[i * 3 + 1], it.p[i * 3 + 2]); Nn.push(it.n[i * 3], it.n[i * 3 + 1], it.n[i * 3 + 2]);
+          U.push(it.uv[i * 2] - ou - sh, it.uv[i * 2 + 1]); B.push(it.bu[i * 2] - ou - sh, it.bu[i * 2 + 1]);
+          for (const a of ['aR', 'aQ', 'aT']) if (it.extra[a]) { const s = it.extra[a].n; (E[a] ||= { n: s, d: [] }).d.push(...it.extra[a].d.subarray(i * s, i * s + s)); }
+        }
+      }
+    }
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(Nn, 3)); g.setAttribute('uvSrc', new T3.Float32BufferAttribute(U, 2)); g.setAttribute('uvBake', new T3.Float32BufferAttribute(B, 2));
+    for (const a in E) g.setAttribute(a, new T3.Float32BufferAttribute(E[a].d, E[a].n)); return g;
+  }
+  function bakeMat(m, what, gain = 1) {
+    const o = m.userData.opt, map = m.map;
+    return new T3.ShaderMaterial({ side: T3.DoubleSide, depthTest: false, depthWrite: false,
+      uniforms: { ...X.U, ...(o.uni || {}), mapB: { value: map }, uBase: { value: m.color }, uRough: { value: m.roughness } },
+      vertexShader: `attribute vec2 uvSrc, uvBake; varying vec2 vMapUv; varying vec3 wp, wn; ${o.vpars || ''}
+        void main(){ vec3 transformed = position; wp = position; wn = normal; vMapUv = uvSrc; ${o.vert || ''} gl_Position = vec4(uvBake.x * 2.0 - 1.0, 1.0 - uvBake.y * 2.0, 0.0, 1.0); }`,
+      fragmentShader: `uniform float uW[13]; uniform sampler2D mapB; uniform vec3 uBase; uniform float uRough; varying vec2 vMapUv; varying vec3 wp, wn; ${GL_NOISE} ${o.pars || ''}
+        vec3 enc(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+        void main(){ vec4 diffuseColor = vec4(uBase, 1.0); ${map ? 'diffuseColor *= texture2D(mapB, vMapUv);' : ''} float roughnessFactor = uRough;
+          { ${o.col || ''} } ${o.rough || ''}
+          gl_FragColor = ${what === 'col' ? `vec4(enc(diffuseColor.rgb * ${gain.toFixed(2)}), 1.0)` : 'vec4(1.0, clamp(roughnessFactor, 0.0, 1.0), 0.0, 1.0)'}; }` });
+  }
+  const BAKE = { road: [8192, 4096, 1.6], floor: [4096, 4096, 1.5], wall: [2048, 512, 1.0], bar: [2048, 1024, 1.0] };
+  const keyOf = m => m.userData.opt && m.userData.opt.key;
+  // UV-urile de iesire (v=0 sus). Asfaltul: 8 fasii de cate o optime din tur, una sub alta.
+  const L8 = LEN / 8, W2 = HW + 0.06;
+  for (const it of items) {
+    const k = keyOf(it.mat), nv = it.p.length / 3;
+    if (k === 'road') {
+      it.bu = new Float32Array(nv * 2);
+      for (let t = 0; t < nv; t += 3) {
+        const ss = [0, 1, 2].map(j => it.extra.aR.d[(t + j) * 4 + 1]), strip = Math.max(0, Math.min(7, Math.floor(Math.min(...ss) / L8 + 1e-4)));
+        for (let j = 0; j < 3; j++) { const d = it.extra.aR.d[(t + j) * 4]; it.bu[(t + j) * 2] = Math.min(1, (ss[j] - strip * L8) / L8); it.bu[(t + j) * 2 + 1] = (strip + 0.002 + 0.996 * (d + W2) / (2 * W2)) / 8; }
+      }
+    } else { it.bu = new Float32Array(it.uv); for (let i = 1; i < it.bu.length; i += 2) it.bu[i] = 1 - it.bu[i]; }
+  }
+  const matCache = new Map(), exportMat = [];
+  function baked(m, k) {
+    if (matCache.has(m.uuid)) return matCache.get(m.uuid);
+    const [w, h, gain] = BAKE[k], geo = bakeGeo(items.filter(i => i.mat === m));
+    const col = render(geo, bakeMat(m, 'col', gain), w, h), rm = render(geo, bakeMat(m, 'rough'), w / 2, h / 2);
+    const out = new T3.MeshStandardMaterial({ name: 'T_' + k, map: texOf(col, true), roughness: 1, metalness: 0, side: m.side });
+    out.roughnessMap = out.metalnessMap = texOf(rm, false); out.metalness = k === 'wall' ? 0 : 0;
+    if (k === 'road') {
+      const nm = new T3.ShaderMaterial({ depthTest: false, side: T3.DoubleSide, uniforms: { uAsfN: m.userData.opt.uni.uAsfN },
+        vertexShader: 'attribute vec2 uvBake; attribute vec4 aR; varying vec3 wp, tg; varying float vD; void main(){ wp = position; vD = aR.x; gl_Position = vec4(uvBake.x * 2.0 - 1.0, 1.0 - uvBake.y * 2.0, 0.0, 1.0); }',
+        fragmentShader: `uniform sampler2D uAsfN; varying vec3 wp; varying float vD; vec2 nxy(vec2 u){ return texture2D(uAsfN, u).xy * 2.0 - 1.0; }
+          void main(){ vec2 q = wp.xz; mat2 R = mat2(0.819, 0.574, -0.574, 0.819); vec2 t = nxy(q * 0.58) * 0.85 + (nxy(R * q * 1.9) * R) * 0.6;
+            vec2 r = normalize(vec2(dFdx(vD), dFdy(vD))); vec2 jx = dFdx(q), jy = dFdy(q); vec2 across = normalize(jx * r.x + jy * r.y); vec2 along = vec2(across.y, -across.x);
+            vec3 n = normalize(vec3(dot(t, along) * 0.6, -dot(t, across) * 0.6, 1.0)); gl_FragColor = vec4(n * 0.5 + 0.5, 1.0); }` });
+      out.normalMap = texOf(render(geo, nm, w, h), false);
+    }
+    matCache.set(m.uuid, out); return out;
+  }
+  function plain(it) {
+    const m = it.mat, c = it.col, key = m.uuid + '|' + (c ? c.getHexString() + c.r.toFixed(1) : '');
+    if (matCache.has(key)) return matCache.get(key);
+    const col = m.color.clone(); if (c) col.multiply(c);
+    let out;
+    const tex = t => { if (!t || !t.image || t.isDataTexture || t.isRenderTargetTexture) return null; t.userData.mimeType = 'image/jpeg'; return t; };
+    if (m.isMeshBasicMaterial) {
+      const peak = Math.max(col.r, col.g, col.b, 1e-3), e = peak > 1 ? col.clone().multiplyScalar(1 / peak) : col.clone();
+      out = new T3.MeshStandardMaterial({ name: 'T_lumina_' + matCache.size, color: 0x000000, emissive: e, emissiveIntensity: Math.max(1, peak), emissiveMap: tex(m.map), roughness: 1, side: m.side });
+    } else {
+      out = new T3.MeshStandardMaterial({ name: 'T_' + (keyOf(m) || 'mat') + '_' + matCache.size, color: col, roughness: m.roughness, metalness: m.metalness, map: tex(m.map), normalMap: tex(m.normalMap), normalScale: m.normalScale && m.normalScale.clone(), emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, side: m.side, transparent: m.transparent, opacity: m.opacity });
+    }
+    matCache.set(key, out); return out;
+  }
+  // ---------- impartim pe materiale si pe zone, ca Unreal (Nanite, Lumen) sa lucreze bine
+  const groups = new Map();
+  for (const it of items) {
+    const k = keyOf(it.mat), m = BAKE[k] && !it.inst && it.n ? baked(it.mat, k) : plain(it);
+    const uv = m.name.startsWith('T_' + k) && BAKE[k] && !it.inst ? it.bu : it.uv, nv = it.p.length / 3;
+    for (let t = 0; t < nv; t += 3) {
+      const cx = (it.p[t * 3] + it.p[t * 3 + 3] + it.p[t * 3 + 6]) / 3, cz = (it.p[t * 3 + 2] + it.p[t * 3 + 5] + it.p[t * 3 + 8]) / 3;
+      const gk = m.uuid + '|' + Math.floor(cx / CELL) + ',' + Math.floor(cz / CELL);
+      let g = groups.get(gk); if (!g) groups.set(gk, g = { m, p: [], n: [], u: [] });
+      for (let j = t; j < t + 3; j++) { g.p.push(it.p[j * 3], it.p[j * 3 + 1], it.p[j * 3 + 2]); if (it.n) g.n.push(it.n[j * 3], it.n[j * 3 + 1], it.n[j * 3 + 2]); else g.n.push(0, 1, 0); g.u.push(uv[j * 2], uv[j * 2 + 1]); }
+    }
+  }
+  const out = new T3.Scene(); let i = 0, tris = 0;
+  for (const g of groups.values()) {
+    const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new T3.Float32BufferAttribute(g.n, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(g.u, 2));
+    const { mergeVertices } = await import('https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/utils/BufferGeometryUtils.js');
+    const mesh = new T3.Mesh(mergeVertices(geo, 1e-4), g.m); mesh.name = 'VT_' + String(i++).padStart(3, '0') + '_' + g.m.name; out.add(mesh); tris += g.p.length / 9;
+  }
+  const glb = await new Promise((ok, no) => new GLTFExporter().parse(out, ok, no, { binary: true, maxTextureSize: 8192 }));
+  window.__glb = new Uint8Array(glb);
+  const H = X.HALL;
+  return { bytes: glb.byteLength, meshes: i, tris, materials: matCache.size,
+    lamps: H.lamps.map(l => [+l.x.toFixed(3), +l.y.toFixed(3), +l.z.toFixed(3), +(l.v ?? 1).toFixed(2)]),
+    under: H.ul.map(u => [+u.x.toFixed(3), +u.y.toFixed(3), +u.z.toFixed(3), +(u.h || 0).toFixed(3)]),
+    park: H.park.map(p => [+p.x.toFixed(3), 0, +p.z.toFixed(3), +(p.h * 180 / Math.PI).toFixed(1)]) };
+}

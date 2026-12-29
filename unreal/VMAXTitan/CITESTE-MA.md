@@ -4,6 +4,21 @@ Proiect de pornire: hala, pista, kartul și pilotul tău 3D, luminile și fizica
 
 **Important:** proiectul a fost scris și verificat în afara Unreal. Nu a fost încă deschis în editor, deci la prima rulare pot apărea lucruri de corectat. Vezi „Dacă ceva nu merge”.
 
+## Nivelul VMAX Test: grafica din jocul de test
+
+Meniul **VMAX > Construieste nivelul VMAX Test** face un nivel nou, `/Game/VMAX/Harti/VMAX_Test`, cu pista și hala scoase exact din jocul de test: asfaltul cu linia de cauciuc, bordurile, parapetele cu siglă, etajul, schela de start, bannerele, anvelopele și lămpile. Nivelul vechi `VMAX_Titan` rămâne neatins.
+
+Pe calculator:
+
+1. Închide Unreal.
+2. Descarcă ultima versiune de pe GitHub și copiaz-o peste proiect (sau pune dosarul `VMAXTitan` într-un loc nou, de exemplu `D:\Unreal\VMAXTitan`).
+3. Dacă ai construit proiectul înainte de 29 decembrie, mută dosarul `Content\VMAX` în afara proiectului, ca să se importe kartul V10.
+4. Rulează `Compileaza_fizica.bat`.
+5. Deschide `VMAXTitan.uproject` și apasă **Yes** la întrebarea despre VMAX Test (sau alege-l din meniul VMAX).
+6. Așteaptă shaderele, apoi **Play**.
+
+Dacă e prea întunecat sau prea luminos, schimbă `LUMENI_LAMPA` în `Content/Python/vmax_test.py` și construiește nivelul din nou.
+
 ## Actualizare: kartul și pilotul V10 (dacă ai deja proiectul construit)
 
 Kartul și pilotul sunt acum versiunea V10 din VMAX Test (textură 4K, costum din piele întoarsă, matlasat și tricot, cască nouă). Unreal nu reimportă singur modelele, așa că:
