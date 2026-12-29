@@ -12,7 +12,9 @@ LUMENI_POD = 1400.0            # o lampa de sub etaj
 INTUNERIC = 0.0                # trepte de expunere: mai mare = mai intunecat, negativ = mai luminos (-0.5, -1 ...)
 TUBURI = 300.0                 # cat de tare stralucesc tuburile din tavan
 ASFALT_MAT = 0.14              # cat de mat e asfaltul: mai mare = reflexii mai moi; 0 = ca in model (ud)
-ASFALT_RELIEF = 0.55           # granulatia asfaltului; mai mare = mai aspru, dar reflexiile "fierb"
+ASFALT_RELIEF = 0.25           # granulatia asfaltului; mai mare = mai aspru, dar reflexiile "fierb"
+ASFALT_GRANULE = 0.0           # boabe deschise/inchise in culoare (0..1); peste 0.2 arata patat
+ASFALT_PETE = 0.0              # pete de luciu (0..1)
 ASFALT_INCHIS = 0.7            # cat de deschis e asfaltul (1 = ca in model)
 CEATA = 0.0012                 # aerul din hala; 0 = fara
 
@@ -165,9 +167,9 @@ def _asfaltul():
     uv = g.nod('TextureCoordinate')
     des = g.ori(uv, g.nod('Constant2Vector', r=48.0, g=34.0))       # o repetare la cam 1,7 m
     rar = g.ori(uv, g.nod('Constant2Vector', r=11.0, g=8.0))        # pete mari de luciu, ca pe o pista folosita
-    boabe = g.mix(g.ct(1.0), g.ori((g.tex('T_Granule', tex['VT_Asfalt_Gr'], des), 'G'), g.ct(2.27)), g.ct(0.85))    # media texturii = 0,44
+    boabe = g.mix(g.ct(1.0), g.ori((g.tex('T_Granule', tex['VT_Asfalt_Gr'], des), 'G'), g.ct(2.27)), g.nr('Granule', ASFALT_GRANULE))    # media texturii = 0,44
     g.iesire(g.ori(g.ori((g.tex('T_Culoare', tex['VT_Asfalt_C'], uv), 'RGB'), boabe), g.nr('Inchis', ASFALT_INCHIS)), 'MP_BASE_COLOR')
-    pete = g.op('Subtract', g.ori((g.tex('T_Luciu', tex['VT_Asfalt_Lu'], rar), 'G'), g.ct(3.0)), g.ct(1.5))        # media = 0
+    pete = g.ori(g.op('Subtract', g.ori((g.tex('T_Luciu', tex['VT_Asfalt_Lu'], rar), 'G'), g.ct(3.0)), g.ct(1.5)), g.nr('Pete', ASFALT_PETE))        # media = 0
     rug = g.op('Add', g.op('Add', (g.tex('T_Rugozitate', tex['VT_Asfalt_R'], uv), 'G'), g.nr('Mat', ASFALT_MAT)), pete)
     sat = g.nod('Saturate')
     g.leaga(rug, sat, '')
@@ -185,6 +187,40 @@ def _asfaltul():
     return n
 
 
+def _vopseaua():
+    """Borduri, linii, grila si sigla: culori curate, cu 8 mm peste asfalt si fara Nanite, ca sa nu se amestece cu el."""
+    import vmax_imagine as im
+    culori = {'T_vopsea_alb': (0.52, 0.51, 0.49), 'T_vopsea_rosu': (0.32, 0.012, 0.010), 'T_vopsea_negru': (0.012, 0.012, 0.013)}
+    mats = {}
+    for cheie, c in culori.items():
+        g = im.Graf('VMAX_Test_' + cheie[2:], two_sided=True)
+        g.iesire(g.cul('Culoare', c), 'MP_BASE_COLOR')
+        g.iesire(g.nr('Rugozitate', 0.5), 'MP_ROUGHNESS')
+        g.iesire(g.ct(0.35), 'MP_SPECULAR')
+        mats[cheie] = g.gata()
+    ed = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    n = 0
+    for nume, a in h._active(DOSAR, unreal.StaticMesh).items():
+        cheie = next((k for k in mats if k in nume), None)
+        if not cheie and 'T_sigla' not in nume:
+            continue
+        if cheie:
+            a.set_material(0, mats[cheie])
+        try:
+            s = ed.get_nanite_settings(a)
+            s.set_editor_property('enabled', False)
+            ed.set_nanite_settings(a, s, True)
+        except Exception as ex:
+            h.atentie('Nanite pe vopsea: %s' % str(ex).split('\n')[0])
+        unreal.EditorAssetLibrary.save_loaded_asset(a)
+        n += 1
+    for actor in h._act().get_all_level_actors():
+        eticheta = str(actor.get_actor_label())
+        if 'T_vopsea' in eticheta or 'T_sigla' in eticheta:
+            actor.set_actor_location(unreal.Vector(0.0, 0.0, 0.2), False, False)
+    return n
+
+
 def lumina():
     """Aplica lumina si tuburile pe nivelul VMAX Test deschis, fara sa-l reconstruiasca."""
     del h.avertismente[:]
@@ -196,9 +232,13 @@ def lumina():
         _asfaltul()
     except Exception as ex:
         h.atentie('asfaltul: %s' % str(ex).split('\n')[0])
+    try:
+        _vopseaua()
+    except Exception as ex:
+        h.atentie('vopseaua: %s' % str(ex).split('\n')[0])
     _imagine()
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
-    t = 'Lumina si asfaltul sunt refacute: %d bucati de tuburi aprinse.' % n
+    t = 'Lumina, asfaltul si vopseaua sunt refacute: %d bucati de tuburi aprinse.' % n
     if h.avertismente:
         t += '\n\n%d avertismente:\n- %s' % (len(h.avertismente), '\n- '.join(h.avertismente[:8]))
     unreal.EditorDialog.show_message('VMAX Test', t, unreal.AppMsgType.OK)
@@ -251,6 +291,10 @@ def construieste():
             _asfaltul()
         except Exception as ex:
             h.atentie('asfaltul: %s' % str(ex).split('\n')[0])
+        try:
+            _vopseaua()
+        except Exception as ex:
+            h.atentie('vopseaua: %s' % str(ex).split('\n')[0])
         _imagine()
         pas('Salvez')
         unreal.EditorAssetLibrary.save_directory(h.RAD, only_if_is_dirty=True, recursive=True)
