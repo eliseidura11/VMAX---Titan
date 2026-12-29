@@ -5,8 +5,8 @@ import os
 import unreal
 import vmax_hala as h
 
-DOSAR = h.RAD + '/Test_v3'       # versiune noua de scena = dosar nou, ca sa se reimporte
-GLB = 'VMAX_Test.glb'
+DOSAR = h.RAD + '/Test_v4'       # versiune noua de scena = dosar nou, ca sa se reimporte
+GLB = 'VMAX_Test_v4.glb'      # alt nume la fiecare versiune, ca sa nu ramana fisierul vechi fara sa stim
 LUMENI_LAMPA = 4500.0          # o lampa din tavan la intensitate 1
 LUMENI_POD = 1400.0            # o lampa de sub etaj
 INTUNERIC = 0.0                # trepte de expunere: mai mare = mai intunecat, negativ = mai luminos (-0.5, -1 ...)
@@ -227,6 +227,9 @@ def lumina():
     if not any(str(a.get_folder_path()).startswith('VMAX/Test') for a in h._act().get_all_level_actors()):
         unreal.EditorDialog.show_message('VMAX Test', 'Deschide intai nivelul VMAX_Test (Content Drawer > VMAX > Harti).', unreal.AppMsgType.OK)
         return
+    if not (unreal.EditorAssetLibrary.does_directory_exist(DOSAR) and h._active(DOSAR, unreal.StaticMesh)):
+        unreal.EditorDialog.show_message('VMAX Test', 'Scena noua nu e inca importata. Alege VMAX > Construieste nivelul VMAX Test.', unreal.AppMsgType.OK)
+        return
     n = _tuburile()
     try:
         _asfaltul()
@@ -300,7 +303,7 @@ def construieste():
         unreal.EditorAssetLibrary.save_directory(h.RAD, only_if_is_dirty=True, recursive=True)
         unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
         h._harta_implicita(cale)
-    t = 'Nivelul e gata: %s\n%d bucati de scena.' % (cale, len(scena))
+    t = 'Nivelul e gata: %s\nScena v4: %d bucati, din care %d de vopsea.' % (cale, len(scena), sum('vopsea' in n for n in scena))
     if not h._clasa('VmaxKartPawn'):
         t += '\n\nFizica nu e compilata: inchide Unreal, ruleaza Compileaza_fizica.bat, apoi VMAX > Pune kartul care se conduce.'
     if h.avertismente:

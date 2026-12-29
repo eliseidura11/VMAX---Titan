@@ -12,6 +12,9 @@ async () => {
     const A = "c = mix(c, pc * (1.0 - 0.6 * gRub * uW[1]), pt * mix(1.0, wear, 0.85));", B = "c = mix(c, lg.rgb / max(lg.a, 0.01) * 0.55, lg.a * mix(1.0, wear, 0.8));";
     if (!o.col.includes(A) || !o.col.includes(B)) throw new Error('shaderul asfaltului s-a schimbat');
     o.col = o.col.replace(A, '').replace(B, '');
+    // fara rosturi si petice (pareau taieturi peste pista); cauciucul de pe linia de cursa, mai discret
+    for (const [x, y] of [["tone *= 1.0 - 0.07 * patchL;", ''], ["tone *= 1.0 - 0.28 * joint;", 'joint = 0.0;'], ["tone *= 1.0 - 0.45 * gRub;", 'tone *= 1.0 - 0.22 * gRub;']]) {
+      if (!o.col.includes(x)) throw new Error('nu gasesc in shader: ' + x); o.col = o.col.replace(x, y); }
     const aR = road.geometry.attributes.aR, NC = aR.count / (N + 1), KL = i => aR.getZ((i % N) * NC), KR = i => aR.getW((i % N) * NC);
     const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
     const wrap = s => ((s % LEN) + LEN) % LEN;
