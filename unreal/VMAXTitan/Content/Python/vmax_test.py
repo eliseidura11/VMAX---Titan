@@ -9,7 +9,8 @@ DOSAR = h.RAD + '/Test_v2'       # versiune noua de scena = dosar nou, ca sa se 
 GLB = 'VMAX_Test.glb'
 LUMENI_LAMPA = 4500.0          # o lampa din tavan la intensitate 1
 LUMENI_POD = 1400.0            # o lampa de sub etaj
-INTUNERIC = 1.3                # cat de inchisa e imaginea (trepte de expunere): mai mare = mai intunecat, 0 = ca inainte
+INTUNERIC = 0.0                # trepte de expunere: mai mare = mai intunecat, negativ = mai luminos (-0.5, -1 ...)
+TUBURI = 300.0                 # cat de tare stralucesc tuburile din tavan
 CEATA = 0.0012                 # aerul din hala; 0 = fara
 
 
@@ -67,11 +68,11 @@ def _ca_in_test(im, p):
     im._camera(p)
     v = next(a for a in h._act().get_all_level_actors() if isinstance(a, unreal.PostProcessVolume) and str(a.get_folder_path()).startswith('VMAX'))
     s = v.get_editor_property('settings')
-    for k, x in dict(auto_exposure_bias=-INTUNERIC, local_exposure_highlight_contrast_scale=0.8, local_exposure_shadow_contrast_scale=1.0,
-                     indirect_lighting_intensity=1.0, motion_blur_amount=0.0, vignette_intensity=0.55, film_grain_intensity=0.12, bloom_intensity=0.9,
-                     color_contrast=unreal.Vector4(1, 1, 1, 1.14), color_saturation=unreal.Vector4(1, 1, 1, 1.0),
-                     color_contrast_shadows=unreal.Vector4(1, 1, 1, 1.05), color_gamma_shadows=unreal.Vector4(1, 1, 1, 0.95),
-                     film_slope=0.92, film_toe=0.62, film_shoulder=0.26).items():
+    for k, x in dict(auto_exposure_bias=-INTUNERIC, local_exposure_highlight_contrast_scale=0.8, local_exposure_shadow_contrast_scale=0.8,
+                     indirect_lighting_intensity=1.6, motion_blur_amount=0.0, vignette_intensity=0.4, film_grain_intensity=0.12, bloom_intensity=0.9,
+                     color_contrast=unreal.Vector4(1, 1, 1, 1.06), color_saturation=unreal.Vector4(1, 1, 1, 1.0),
+                     color_contrast_shadows=unreal.Vector4(1, 1, 1, 1.0), color_gamma_shadows=unreal.Vector4(1, 1, 1, 1.05),
+                     film_slope=0.88, film_toe=0.55, film_shoulder=0.26).items():
         h.pune(s, **{'override_' + k: True, k: x})
     h.pune(v, settings=s)
 
@@ -84,6 +85,48 @@ def _aer(im, p):
             h.pune(a.component, fog_density=CEATA, volumetric_fog_extinction_scale=0.5, enable_volumetric_fog=CEATA > 0)
         elif isinstance(a, unreal.RectLight) and str(a.get_folder_path()).startswith('VMAX/Lumina'):
             h.pune(a.get_component_by_class(unreal.RectLightComponent), volumetric_scattering_intensity=0.35)
+
+
+def _tuburile():
+    """Unreal nu preia intensitatea tuburilor din fisier, asa ca raman negre: le dam un material care chiar emite lumina."""
+    import vmax_imagine as im
+    with open(os.path.join(h.SURSE, 'Modele', GLB), 'rb') as f:
+        cap = f.read(20)
+        j = json.loads(f.read(int.from_bytes(cap[12:16], 'little')))
+    aprinse = []
+    for m in j['meshes']:
+        mat = j['materials'][m['primitives'][0]['material']]
+        tarie = mat.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1)
+        if tarie > 3:
+            aprinse.append(m['name'])
+    g = im.Graf('VMAX_Tub', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True)
+    im._merge_pe(g, 'nanite')
+    culoare = g.nod('Constant3Vector', constant=unreal.LinearColor(0.91, 0.95, 1.0, 1.0))
+    g.iesire(g.ori(culoare, g.nr('Putere', TUBURI)), 'MP_EMISSIVE_COLOR')
+    tub = g.gata()
+    scena, n = h._active(DOSAR, unreal.StaticMesh), 0
+    for nume in aprinse:
+        a = h._gaseste(nume, scena)
+        if a:
+            a.set_material(0, tub)
+            unreal.EditorAssetLibrary.save_loaded_asset(a)
+            n += 1
+    return n
+
+
+def lumina():
+    """Aplica lumina si tuburile pe nivelul VMAX Test deschis, fara sa-l reconstruiasca."""
+    del h.avertismente[:]
+    if not any(str(a.get_folder_path()).startswith('VMAX/Test') for a in h._act().get_all_level_actors()):
+        unreal.EditorDialog.show_message('VMAX Test', 'Deschide intai nivelul VMAX_Test (Content Drawer > VMAX > Harti).', unreal.AppMsgType.OK)
+        return
+    n = _tuburile()
+    _imagine()
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
+    t = 'Lumina e refacuta: %d bucati de tuburi aprinse.' % n
+    if h.avertismente:
+        t += '\n\n%d avertismente:\n- %s' % (len(h.avertismente), '\n- '.join(h.avertismente[:8]))
+    unreal.EditorDialog.show_message('VMAX Test', t, unreal.AppMsgType.OK)
 
 
 def construieste():
@@ -125,6 +168,10 @@ def construieste():
         unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(
             unreal.Vector(p.x, p.y, 170), h.unghi(r, -6.0))
         pas('Camera, aer, claritate')
+        try:
+            _tuburile()
+        except Exception as ex:
+            h.atentie('tuburile: %s' % str(ex).split('\n')[0])
         _imagine()
         pas('Salvez')
         unreal.EditorAssetLibrary.save_directory(h.RAD, only_if_is_dirty=True, recursive=True)

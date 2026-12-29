@@ -12,6 +12,7 @@ def _meniu():
         return
     sub = bara.add_sub_menu(bara.get_name(), 'VMAX', 'VMAX', 'VMAX')
     for nume, text, ajutor, cmd in (
+        ('VmaxTestLumina', 'VMAX Test: aplica lumina noua', 'Tuburi aprinse si expunere, pe nivelul deschis', 'import importlib, vmax_test; importlib.reload(vmax_test); vmax_test.lumina()'),
         ('VmaxTest', 'Construieste nivelul VMAX Test (grafica noua)', 'Pista si hala exact ca in jocul de test, cu kartul V10', 'import vmax_test; vmax_test.construieste()'),
         ('VmaxHala', 'Construieste hala', 'Importa modelele si face un nivel nou cu pista, lumini si kart', 'import vmax_hala; vmax_hala.construieste()'),
         ('VmaxKart', 'Pune kartul care se conduce', 'Dupa ce ai compilat fizica (Compileaza_fizica.bat)', 'import vmax_hala; vmax_hala.pune_kartul()'),
