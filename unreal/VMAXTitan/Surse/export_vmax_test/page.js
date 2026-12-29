@@ -130,6 +130,7 @@ async () => {
   }
   const glb = await new Promise((ok, no) => new GLTFExporter().parse(out, ok, no, { binary: true, maxTextureSize: 8192 }));
   window.__glb = new Uint8Array(glb);
+  // atentie: GLTFExporter nu pune nume pe 'meshes', iar scriptul din Unreal le cere; run.cjs rezultatul trebuie trecut prin numeste.py
   const H = X.HALL;
   return { bytes: glb.byteLength, meshes: i, tris, materials: matCache.size,
     lamps: H.lamps.map(l => [+l.x.toFixed(3), +l.y.toFixed(3), +l.z.toFixed(3), +(l.v ?? 1).toFixed(2)]),
