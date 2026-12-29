@@ -11,6 +11,8 @@ LUMENI_LAMPA = 4500.0          # o lampa din tavan la intensitate 1
 LUMENI_POD = 1400.0            # o lampa de sub etaj
 INTUNERIC = 0.0                # trepte de expunere: mai mare = mai intunecat, negativ = mai luminos (-0.5, -1 ...)
 TUBURI = 300.0                 # cat de tare stralucesc tuburile din tavan
+ASFALT_MAT = 0.14              # cat de mat e asfaltul: mai mare = reflexii mai moi; 0 = ca in model (ud)
+ASFALT_RELIEF = 0.3            # granulatia asfaltului; mai mare = mai aspru, dar reflexiile "fierb"
 CEATA = 0.0012                 # aerul din hala; 0 = fara
 
 
@@ -114,6 +116,67 @@ def _tuburile():
     return n
 
 
+def _asfaltul():
+    """Asfaltul din model are un relief prea fin pentru textura lui si reflexiile ies pixelate. Il refacem: culoarea si
+    luciul din model, iar granulatia din asfaltul de 4K al proiectului, repetata des."""
+    import vmax_imagine as im
+    with open(os.path.join(h.SURSE, 'Modele', GLB), 'rb') as f:
+        cap = f.read(20)
+        j = json.loads(f.read(int.from_bytes(cap[12:16], 'little')))
+        f.read(8)
+        bin_ = f.read()
+    mat = next(m for m in j['materials'] if m['name'] == 'T_road')
+    pbr = mat['pbrMetallicRoughness']
+    temp = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), 'VMAX_Test')
+    os.makedirs(temp, exist_ok=True)
+    surse = {}
+    for nume, cheie in (('VT_Asfalt_C', 'baseColorTexture'), ('VT_Asfalt_R', 'metallicRoughnessTexture')):
+        v = j['bufferViews'][j['images'][j['textures'][pbr[cheie]['index']]['source']]['bufferView']]
+        o = v.get('byteOffset', 0)
+        surse[nume] = os.path.join(temp, nume + '.jpg')
+        with open(surse[nume], 'wb') as g:
+            g.write(bin_[o:o + v['byteLength']])
+    surse['VT_Asfalt_N'] = os.path.join(temp, 'VT_Asfalt_N.jpg')
+    with open(os.path.join(h.SURSE, 'Texturi', 'T_Asfalt4K_Normal.jpg'), 'rb') as a, open(surse['VT_Asfalt_N'], 'wb') as b:
+        b.write(a.read())
+    tex = {}
+    for nume, fisier in surse.items():
+        cale = DOSAR + '/Asfalt/' + nume
+        if not unreal.EditorAssetLibrary.does_asset_exist(cale):
+            h._importa(fisier, DOSAR + '/Asfalt')
+        t = unreal.EditorAssetLibrary.load_asset(cale)
+        if not t:
+            raise RuntimeError('textura ' + nume + ' nu s-a importat')
+        if nume.endswith('_N'):
+            h.pune(t, srgb=False, compression_settings=unreal.TextureCompressionSettings.TC_NORMALMAP, flip_green_channel=False)
+        elif nume.endswith('_R'):
+            h.pune(t, srgb=False, compression_settings=unreal.TextureCompressionSettings.TC_MASKS)
+        else:
+            h.pune(t, srgb=True)
+        unreal.EditorAssetLibrary.save_loaded_asset(t)
+        tex[nume] = t
+    g = im.Graf('VMAX_Test_Asfalt', two_sided=True)
+    im._merge_pe(g, 'nanite')
+    uv = g.nod('TextureCoordinate')
+    g.iesire((g.tex('T_Culoare', tex['VT_Asfalt_C'], uv), 'RGB'), 'MP_BASE_COLOR')
+    rug = g.op('Add', (g.tex('T_Rugozitate', tex['VT_Asfalt_R'], uv), 'G'), g.nr('Mat', ASFALT_MAT))
+    sat = g.nod('Saturate')
+    g.leaga(rug, sat, '')
+    g.iesire(sat, 'MP_ROUGHNESS')
+    g.iesire(g.ct(0.35), 'MP_SPECULAR')
+    des = g.ori(uv, g.nod('Constant2Vector', r=48.0, g=34.0))       # o repetare la cam 1,7 m
+    drept = g.nod('Constant3Vector', constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
+    g.iesire(g.mix(drept, (g.tex('T_Normala', tex['VT_Asfalt_N'], des), 'RGB'), g.nr('Relief', ASFALT_RELIEF)), 'MP_NORMAL')
+    asfalt = g.gata()
+    n = 0
+    for nume, a in h._active(DOSAR, unreal.StaticMesh).items():
+        if 'T_road' in nume:
+            a.set_material(0, asfalt)
+            unreal.EditorAssetLibrary.save_loaded_asset(a)
+            n += 1
+    return n
+
+
 def lumina():
     """Aplica lumina si tuburile pe nivelul VMAX Test deschis, fara sa-l reconstruiasca."""
     del h.avertismente[:]
@@ -121,9 +184,13 @@ def lumina():
         unreal.EditorDialog.show_message('VMAX Test', 'Deschide intai nivelul VMAX_Test (Content Drawer > VMAX > Harti).', unreal.AppMsgType.OK)
         return
     n = _tuburile()
+    try:
+        _asfaltul()
+    except Exception as ex:
+        h.atentie('asfaltul: %s' % str(ex).split('\n')[0])
     _imagine()
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
-    t = 'Lumina e refacuta: %d bucati de tuburi aprinse.' % n
+    t = 'Lumina si asfaltul sunt refacute: %d bucati de tuburi aprinse.' % n
     if h.avertismente:
         t += '\n\n%d avertismente:\n- %s' % (len(h.avertismente), '\n- '.join(h.avertismente[:8]))
     unreal.EditorDialog.show_message('VMAX Test', t, unreal.AppMsgType.OK)
@@ -172,6 +239,10 @@ def construieste():
             _tuburile()
         except Exception as ex:
             h.atentie('tuburile: %s' % str(ex).split('\n')[0])
+        try:
+            _asfaltul()
+        except Exception as ex:
+            h.atentie('asfaltul: %s' % str(ex).split('\n')[0])
         _imagine()
         pas('Salvez')
         unreal.EditorAssetLibrary.save_directory(h.RAD, only_if_is_dirty=True, recursive=True)
