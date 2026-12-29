@@ -5,7 +5,7 @@ import os
 import unreal
 import vmax_hala as h
 
-DOSAR = h.RAD + '/Test_v2'       # versiune noua de scena = dosar nou, ca sa se reimporte
+DOSAR = h.RAD + '/Test_v3'       # versiune noua de scena = dosar nou, ca sa se reimporte
 GLB = 'VMAX_Test.glb'
 LUMENI_LAMPA = 4500.0          # o lampa din tavan la intensitate 1
 LUMENI_POD = 1400.0            # o lampa de sub etaj

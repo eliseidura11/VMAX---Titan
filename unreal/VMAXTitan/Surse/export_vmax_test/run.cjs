@@ -12,7 +12,7 @@ const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.jpg': 'image/jp
   await p.goto('http://vt.local/?test&q=high');
   await p.waitForFunction(() => window.__X, null, { timeout: 500000 });
   console.log('joc incarcat');
-  const code = fs.readFileSync(__dirname + '/page.js', 'utf8').replace("await import('./src/noise.js')", "await import('http://vt.local/src/noise.js')");
+  const code = fs.readFileSync(__dirname + "/page.js", "utf8").replace("await import('./src/noise.js')", "await import('http://vt.local/src/noise.js')").replace("await import('./src/track.js')", "await import('http://vt.local/src/track.js')");
   const info = await p.evaluate('(' + code.slice(code.indexOf('async () =>')).trim().replace(/;$/, '') + ')()');
   const fd = fs.openSync(__dirname + '/VMAX_Test.glb', 'w');
   for (let o = 0; o < info.bytes; o += 8e6) { const s = await p.evaluate(([o]) => { const u = window.__glb.subarray(o, o + 8e6); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }, [o]); fs.writeSync(fd, Buffer.from(s, 'base64')); }

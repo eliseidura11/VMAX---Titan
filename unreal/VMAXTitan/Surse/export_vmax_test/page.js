@@ -6,6 +6,75 @@ async () => {
   const V3 = T3.Vector3, CELL = 24;
   X.T.group.updateMatrixWorld(true); X.HALL.group.updateMatrixWorld(true);
 
+  // ---------- vopseaua de pe pista: piese separate cu margini adevarate (in textura ramane doar asfaltul)
+  {
+    const road = X.T.road, o = road.material.userData.opt;
+    const A = "c = mix(c, pc * (1.0 - 0.6 * gRub * uW[1]), pt * mix(1.0, wear, 0.85));", B = "c = mix(c, lg.rgb / max(lg.a, 0.01) * 0.55, lg.a * mix(1.0, wear, 0.8));";
+    if (!o.col.includes(A) || !o.col.includes(B)) throw new Error('shaderul asfaltului s-a schimbat');
+    o.col = o.col.replace(A, '').replace(B, '');
+    const aR = road.geometry.attributes.aR, NC = aR.count / (N + 1), KL = i => aR.getZ((i % N) * NC), KR = i => aR.getW((i % N) * NC);
+    const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const wrap = s => ((s % LEN) + LEN) % LEN;
+    const pt = (s, d, lift) => { const u = wrap(s) / DS, i = Math.floor(u) % N, f = u - Math.floor(u), a = S[i], b = S[(i + 1) % N], m = (p, q) => p + (q - p) * f; return [m(a.x, b.x) + m(a.rx, b.rx) * d, m(a.y, b.y) + lift, m(a.z, b.z) + m(a.rz, b.rz) * d]; };
+    // uzura usoara a vopselei, repetata la 2 m
+    const wearC = document.createElement('canvas'); wearC.width = wearC.height = 1024;
+    { const g = wearC.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024); let q = 7; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < 900; k++) { const x = r() * 1024, y = r() * 1024, R = 8 + r() * r() * 90, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(90,88,84,${0.05 + r() * 0.12})`); gr.addColorStop(1, 'rgba(90,88,84,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, R * 2, R * 2); }
+      for (let k = 0; k < 9000; k++) { g.fillStyle = `rgba(40,40,40,${r() * 0.25})`; g.fillRect(r() * 1024, r() * 1024, 1 + r() * 3, 1 + r() * 3); } }
+    const wear = new T3.CanvasTexture(wearC); wear.colorSpace = T3.SRGBColorSpace; wear.flipY = false; wear.wrapS = wear.wrapT = T3.RepeatWrapping;
+    const mk = (name, r, g, b, rough) => { const m = new T3.MeshStandardMaterial({ color: new T3.Color(r, g, b), map: wear, roughness: rough, metalness: 0 }); m.userData.opt = { key: name }; return m; };
+    const mats = { alb: mk('vopsea_alb', 0.50, 0.49, 0.47, 0.5), rosu: mk('vopsea_rosu', 0.33, 0.012, 0.010, 0.45), negru: mk('vopsea_negru', 0.012, 0.012, 0.013, 0.4) };
+    const bags = { alb: [[], []], rosu: [[], []], negru: [[], []] };
+    // un patrulater intre s0..s1; d poate diferi la capete. Se taie la fiecare esantion, ca sa urmeze pista.
+    function strip(col, s0, s1, a0, b0, a1 = a0, b1 = b0, lift = 0.006) {
+      const cuts = [s0]; for (let k = Math.floor(s0 / DS + 1e-6) + 1; k * DS < s1 - 1e-6; k++) cuts.push(k * DS); cuts.push(s1);
+      for (let c = 0; c + 1 < cuts.length; c++) {
+        const u = cuts[c], v = cuts[c + 1], fu = (u - s0) / (s1 - s0), fv = (v - s0) / (s1 - s0), L = (p, q, f) => p + (q - p) * f;
+        const q = [[u, L(a0, a1, fu)], [v, L(a0, a1, fv)], [v, L(b0, b1, fv)], [u, L(b0, b1, fu)]].map(([s, d]) => ({ p: pt(s, d, lift), uv: [s / 2, d / 2] }));
+        for (const tri of [[0, 1, 2], [0, 2, 3]]) {
+          let [i, j, k] = tri.map(n => q[n]);
+          const ny = (j.p[2] - i.p[2]) * (k.p[0] - i.p[0]) - (j.p[0] - i.p[0]) * (k.p[2] - i.p[2]); if (ny < 0) [j, k] = [k, j];
+          for (const w of [i, j, k]) { bags[col][0].push(...w.p); bags[col][1].push(...w.uv); }
+        }
+      }
+    }
+    // borduri si liniile de margine
+    for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
+      const K = side < 0 ? KL : KR, shape = k => { const t = sm(0.08, 0.6, k); return { off: 0.30 + (0.10 - 0.30) * t, wide: 0.10 + 0.82 * t }; };
+      const a = shape(K(i)), b = shape(K(i + 1)), s0 = i * DS, s1 = (i + 1) * DS, red = (K(i) + K(i + 1)) / 2 > 0.35;
+      const cuts = [s0]; if (red) for (let k = Math.floor(s0 / 0.95) + 1; k * 0.95 < s1; k++) cuts.push(k * 0.95); cuts.push(s1);
+      for (let c = 0; c + 1 < cuts.length; c++) {
+        const u = cuts[c], v = cuts[c + 1], fu = (u - s0) / DS, fv = (v - s0) / DS, L = (p, q, f) => p + (q - p) * f;
+        const col = red && ((u + v) / 2 / 1.9) % 1 >= 0.5 ? 'rosu' : 'alb', o0 = L(a.off, b.off, fu), o1 = L(a.off, b.off, fv), w0 = L(a.wide, b.wide, fu), w1 = L(a.wide, b.wide, fv);
+        strip(col, u, v, side * (HW - o0), side * (HW - o0 - w0), side * (HW - o1), side * (HW - o1 - w1));
+      }
+    }
+    // linia de sosire in carouri
+    { const d0 = -(HW - 0.35), d1 = HW - 0.35;
+      for (let i = 0; i < 4; i++) { const sL = -0.5 + i * 0.25;
+        for (let j = Math.floor((d0 + 7) / 0.25); j * 0.25 - 7 < d1; j++) { const a = Math.max(d0, j * 0.25 - 7), b = Math.min(d1, (j + 1) * 0.25 - 7); if (b > a) strip((i + j) % 2 ? 'alb' : 'negru', LEN + sL, LEN + sL + 0.25, a, b, a, b, 0.008); } } }
+    // grila de start
+    for (let gi = 0; gi < 12; gi++) {
+      const lane = gi % 2 === 0 ? -1.75 : 1.75, front = LEN - 1.4 - gi * 2.15;
+      strip('alb', front - 0.09, front, lane - 0.85, lane + 0.85, lane - 0.85, lane + 0.85, 0.008);
+      for (const q of [-1, 1]) strip('alb', front - 0.75, front - 0.09, lane + q * 0.75, lane + q * 0.85, lane + q * 0.75, lane + q * 0.85, 0.008);
+    }
+    const add = (P, U, m) => { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(U, 2)); const mesh = new T3.Mesh(g, m); X.T.group.add(mesh); mesh.updateMatrixWorld(true); };
+    for (const k in bags) add(bags[k][0], bags[k][1], mats[k]);
+    // sigla: un dreptunghi care urmeaza pista, cu textura mare si margini decupate
+    const { wordmark } = await import('./src/track.js');
+    const lc = document.createElement('canvas'); lc.width = 2048; lc.height = 1024; wordmark(lc.getContext('2d'), 1024, 430, 380, '#efeeea', 'TITAN  ·  INDOOR KARTING');
+    const lt = new T3.CanvasTexture(lc); lt.colorSpace = T3.SRGBColorSpace; lt.flipY = false;
+    const lm = new T3.MeshStandardMaterial({ map: lt, roughness: 0.45, metalness: 0, alphaTest: 0.5 }); lm.userData.opt = { key: 'sigla' }; lm.userData.png = true;
+    const P = [], U = [], NS = 10, ND = 6;
+    const v = (i, j) => { const lx = i / NS, ly = j / ND; return { p: pt(5 + 4.6 * lx, (ly - 0.5) * 4.8, 0.008), uv: [ly, 1 - lx] }; };
+    for (let i = 0; i < NS; i++) for (let j = 0; j < ND; j++) for (const t of [[[i, j], [i + 1, j], [i + 1, j + 1]], [[i, j], [i + 1, j + 1], [i, j + 1]]]) {
+      let [a, b, c] = t.map(([x, y]) => v(x, y)); if ((b.p[2] - a.p[2]) * (c.p[0] - a.p[0]) - (b.p[0] - a.p[0]) * (c.p[2] - a.p[2]) < 0) [b, c] = [c, b];
+      for (const w of [a, b, c]) { P.push(...w.p); U.push(...w.uv); }
+    }
+    add(P, U, lm);
+  }
+
   // ---------- adunam triunghiurile fiecarei plase (instantele se desfac)
   const items = [];
   const attrs = (g) => { const n = g.index ? g.toNonIndexed() : g; const a = {}; for (const k in n.attributes) { const s = n.attributes[k], d = new Float32Array(s.count * s.itemSize); for (let i = 0; i < s.count; i++) for (let c = 0; c < s.itemSize; c++) d[i * s.itemSize + c] = s.getComponent(i, c); a[k] = { d, n: s.itemSize }; } return a; };
@@ -101,12 +170,12 @@ async () => {
     if (matCache.has(key)) return matCache.get(key);
     const col = m.color.clone(); if (c) col.multiply(c);
     let out;
-    const tex = t => { if (!t || !t.image || t.isDataTexture || t.isRenderTargetTexture) return null; t.userData.mimeType = 'image/jpeg'; return t; };
+    const tex = t => { if (!t || !t.image || t.isDataTexture || t.isRenderTargetTexture) return null; if (!m.userData.png) t.userData.mimeType = 'image/jpeg'; return t; };
     if (m.isMeshBasicMaterial) {
       const peak = Math.max(col.r, col.g, col.b, 1e-3), e = peak > 1 ? col.clone().multiplyScalar(1 / peak) : col.clone();
       out = new T3.MeshStandardMaterial({ name: 'T_lumina_' + matCache.size, color: 0x000000, emissive: e, emissiveIntensity: peak > 3 ? peak * 18 : Math.max(1, peak), emissiveMap: tex(m.map), roughness: 1, side: m.side });
     } else {
-      out = new T3.MeshStandardMaterial({ name: 'T_' + (keyOf(m) || 'mat') + '_' + matCache.size, color: col, roughness: m.roughness, metalness: m.metalness, map: tex(m.map), normalMap: tex(m.normalMap), normalScale: m.normalScale && m.normalScale.clone(), emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, side: m.side, transparent: m.transparent, opacity: m.opacity });
+      out = new T3.MeshStandardMaterial({ name: 'T_' + (keyOf(m) || 'mat') + '_' + matCache.size, color: col, roughness: m.roughness, metalness: m.metalness, map: tex(m.map), normalMap: tex(m.normalMap), normalScale: m.normalScale && m.normalScale.clone(), emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest });
     }
     matCache.set(key, out); return out;
   }
@@ -130,7 +199,6 @@ async () => {
   }
   const glb = await new Promise((ok, no) => new GLTFExporter().parse(out, ok, no, { binary: true, maxTextureSize: 8192 }));
   window.__glb = new Uint8Array(glb);
-  // atentie: GLTFExporter nu pune nume pe 'meshes', iar scriptul din Unreal le cere; run.cjs rezultatul trebuie trecut prin numeste.py
   const H = X.HALL;
   return { bytes: glb.byteLength, meshes: i, tris, materials: matCache.size,
     lamps: H.lamps.map(l => [+l.x.toFixed(3), +l.y.toFixed(3), +l.z.toFixed(3), +(l.v ?? 1).toFixed(2)]),
