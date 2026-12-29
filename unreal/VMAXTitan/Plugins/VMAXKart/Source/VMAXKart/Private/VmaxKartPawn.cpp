@@ -31,7 +31,7 @@ namespace VmaxIntern
 	const FVector Ochii(-56.0, 0.0, 100.0);
 	const FVector MontajGoPro(-50.0, 0.0, 106.0);                                  // camera prinsa sus pe casca
 	const double GrosimeAsfalt = 0.03;                                             // asfaltul e modelat la 3 cm peste axul pistei
-	const double RaportVolan = 2.6;                                                // volanul se roteste de 2.6 ori mai mult decat rotile
+	const double RaportVolan = 1.9;                                                // volanul se roteste de 1.9 ori mai mult decat rotile
 
 	static UStaticMeshComponent* Piesa(AActor* A, USceneComponent* Parinte, const TCHAR* Nume, const FVector& P)
 	{
@@ -379,7 +379,7 @@ void AVmaxKartPawn::AseazaKartul(double Alfa, float Dt)
 		if (Roti[i]) Roti[i]->SetRelativeRotation(Bracare * Invartire);
 	}
 	// volanul: raport real de directie, mainile il urmaresc cu o mica intarziere
-	const double Tinta = FMath::Clamp(K.delta * VmaxIntern::RaportVolan, -1.75, 1.75);
+	const double Tinta = FMath::Clamp(K.delta * VmaxIntern::RaportVolan, -1.05, 1.05);
 	Sim->UnghiVolan += (Tinta - Sim->UnghiVolan) * (1.0 - FMath::Exp(-Dt * 18.0));
 	Volan->SetRelativeRotation(FQuat(VmaxIntern::AxaVolan, -Sim->UnghiVolan));                   // la dreapta = in sensul acelor de ceas, vazut de pilot
 	// butonul verde: se apasa cand apesi boost si se aprinde cand boost-ul chiar merge

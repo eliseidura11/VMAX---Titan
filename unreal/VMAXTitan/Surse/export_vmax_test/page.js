@@ -78,6 +78,29 @@ async () => {
     add(P, U, lm);
   }
 
+  // ---------- etajul: panouri de sticla in locul grilajului, cu mana curenta de aluminiu sus
+  {
+    const S = X.T.samples || X.S, N = S.length;
+    let rails = null; X.T.group.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.opt && o.material.userData.opt.key === 'st2') rails = o; });
+    if (!rails) throw new Error('nu gasesc grilajul');
+    const HWg = 3.5, d0 = HWg + 0.32, G = [[], [], []], R = [[], [], []];
+    const P = (i, d, y) => { const a = S[((i % N) + N) % N]; return [a.x + a.rx * d, a.y + y, a.z + a.rz * d]; };
+    const quad = (bag, q0, q1, q2, q3, n) => { for (const v of [q0, q1, q2, q0, q2, q3]) { bag[0].push(...v); bag[1].push(...n); bag[2].push(0, 0); } };
+    const lerp = (p, q, f) => p.map((v, k) => v + (q[k] - v) * f);
+    for (let i = 735; i < 1183; i++) for (const sd of [-1, 1]) {
+      const a = S[i]; if (!(a.y > 0.8)) continue;
+      const d = sd * d0, n = [a.rx * sd, 0, a.rz * sd];
+      const f0 = i % 5 === 0 ? 0.07 : 0, f1 = i % 5 === 4 ? 0.93 : 1;                  // rost ingust la fiecare stalp
+      const bas0 = P(i, d, 0.10), bas1 = P(i + 1, d, 0.10), sus0 = P(i, d, 1.62), sus1 = P(i + 1, d, 1.62);
+      quad(G, lerp(bas0, bas1, f0), lerp(bas0, bas1, f1), lerp(sus0, sus1, f1), lerp(sus0, sus1, f0), n);
+      quad(R, P(i, d, 1.66), P(i + 1, d, 1.66), P(i + 1, d, 1.74), P(i, d, 1.74), n);        // mana curenta
+      quad(R, P(i, d - sd * 0.05, 1.74), P(i + 1, d - sd * 0.05, 1.74), P(i + 1, d, 1.74), P(i, d, 1.74), [0, 1, 0]);
+    }
+    const add = (bag, m) => { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(bag[0], 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(bag[1], 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(bag[2], 2)); const mesh = new T3.Mesh(g, m); X.T.group.add(mesh); mesh.updateMatrixWorld(true); };
+    const glass = new T3.MeshStandardMaterial({ color: new T3.Color(0.55, 0.68, 0.72), roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, side: T3.DoubleSide }); glass.userData.opt = { key: 'sticla' };
+    add(G, glass); add(R, rails.material); rails.visible = false;
+  }
+
   // ---------- adunam triunghiurile fiecarei plase (instantele se desfac)
   const items = [];
   const attrs = (g) => { const n = g.index ? g.toNonIndexed() : g; const a = {}; for (const k in n.attributes) { const s = n.attributes[k], d = new Float32Array(s.count * s.itemSize); for (let i = 0; i < s.count; i++) for (let c = 0; c < s.itemSize; c++) d[i * s.itemSize + c] = s.getComponent(i, c); a[k] = { d, n: s.itemSize }; } return a; };

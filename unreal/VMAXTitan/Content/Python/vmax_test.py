@@ -5,8 +5,8 @@ import os
 import unreal
 import vmax_hala as h
 
-DOSAR = h.RAD + '/Test_v4'       # versiune noua de scena = dosar nou, ca sa se reimporte
-GLB = 'VMAX_Test_v4.glb'      # alt nume la fiecare versiune, ca sa nu ramana fisierul vechi fara sa stim
+DOSAR = h.RAD + '/Test_v5'       # versiune noua de scena = dosar nou, ca sa se reimporte
+GLB = 'VMAX_Test_v5.glb'      # alt nume la fiecare versiune, ca sa nu ramana fisierul vechi fara sa stim
 LUMENI_LAMPA = 4500.0          # o lampa din tavan la intensitate 1
 LUMENI_POD = 1400.0            # o lampa de sub etaj
 INTUNERIC = 0.0                # trepte de expunere: mai mare = mai intunecat, negativ = mai luminos (-0.5, -1 ...)
@@ -237,6 +237,30 @@ def _vopseaua():
     return n
 
 
+def _sticla():
+    """Panourile de pe pod: sticla transparenta cu reflexii. Sticla nu merge cu Nanite, deci il oprim pe bucatile ei."""
+    import vmax_imagine as im
+    g = im.Graf('VMAX_Test_Sticla', two_sided=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT,
+                translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    g.iesire(g.nod('Constant3Vector', constant=unreal.LinearColor(0.10, 0.14, 0.16, 1.0)), 'MP_BASE_COLOR')
+    g.iesire(g.ct(0.03), 'MP_ROUGHNESS')
+    g.iesire(g.ct(0.6), 'MP_SPECULAR')
+    g.iesire(g.nr('Opacitate', 0.14), 'MP_OPACITY')
+    m = g.gata()
+    ed = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    n = 0
+    for nume, a in h._active(DOSAR, unreal.StaticMesh).items():
+        if 'T_sticla' not in nume:
+            continue
+        a.set_material(0, m)
+        s = ed.get_nanite_settings(a)
+        s.set_editor_property('enabled', False)
+        ed.set_nanite_settings(a, s, True)
+        unreal.EditorAssetLibrary.save_loaded_asset(a)
+        n += 1
+    return n
+
+
 def lumina():
     """Aplica lumina si tuburile pe nivelul VMAX Test deschis, fara sa-l reconstruiasca."""
     del h.avertismente[:]
@@ -255,6 +279,10 @@ def lumina():
         _vopseaua()
     except Exception as ex:
         h.atentie('vopseaua: %s' % str(ex).split('\n')[0])
+    try:
+        _sticla()
+    except Exception as ex:
+        h.atentie('sticla: %s' % str(ex).split('\n')[0])
     _imagine()
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     t = 'Lumina, asfaltul si vopseaua sunt refacute: %d bucati de tuburi aprinse.' % n
@@ -314,12 +342,16 @@ def construieste():
             _vopseaua()
         except Exception as ex:
             h.atentie('vopseaua: %s' % str(ex).split('\n')[0])
+        try:
+            _sticla()
+        except Exception as ex:
+            h.atentie('sticla: %s' % str(ex).split('\n')[0])
         _imagine()
         pas('Salvez')
         unreal.EditorAssetLibrary.save_directory(h.RAD, only_if_is_dirty=True, recursive=True)
         unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
         h._harta_implicita(cale)
-    t = 'Nivelul e gata: %s\nScena v4: %d bucati, din care %d de vopsea.' % (cale, len(scena), sum('vopsea' in n for n in scena))
+    t = 'Nivelul e gata: %s\nScena v5: %d bucati, din care %d de vopsea.' % (cale, len(scena), sum('vopsea' in n for n in scena))
     if not h._clasa('VmaxKartPawn'):
         t += '\n\nFizica nu e compilata: inchide Unreal, ruleaza Compileaza_fizica.bat, apoi VMAX > Pune kartul care se conduce.'
     if h.avertismente:
