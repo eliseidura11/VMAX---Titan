@@ -52,7 +52,7 @@ async () => {
     const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(Nn, 3)); g.setAttribute('uvSrc', new T3.Float32BufferAttribute(U, 2)); g.setAttribute('uvBake', new T3.Float32BufferAttribute(B, 2));
     for (const a in E) g.setAttribute(a, new T3.Float32BufferAttribute(E[a].d, E[a].n)); return g;
   }
-  function bakeMat(m, what, gain = 1) {
+  function bakeMat(m, what, gain = 1, gloss = 1) {
     const o = m.userData.opt, map = m.map;
     return new T3.ShaderMaterial({ side: T3.DoubleSide, depthTest: false, depthWrite: false,
       uniforms: { ...X.U, ...(o.uni || {}), mapB: { value: map }, uBase: { value: m.color }, uRough: { value: m.roughness } },
@@ -62,9 +62,9 @@ async () => {
         vec3 enc(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
         void main(){ vec4 diffuseColor = vec4(uBase, 1.0); ${map ? 'diffuseColor *= texture2D(mapB, vMapUv);' : ''} float roughnessFactor = uRough;
           { ${o.col || ''} } ${o.rough || ''}
-          gl_FragColor = ${what === 'col' ? `vec4(enc(diffuseColor.rgb * ${gain.toFixed(2)}), 1.0)` : 'vec4(1.0, clamp(roughnessFactor, 0.0, 1.0), 0.0, 1.0)'}; }` });
+          gl_FragColor = ${what === 'col' ? `vec4(enc(diffuseColor.rgb * ${gain.toFixed(2)}), 1.0)` : `vec4(1.0, clamp(roughnessFactor * ${gloss.toFixed(2)}, 0.12, 1.0), 0.0, 1.0)`}; }` });
   }
-  const BAKE = { road: [8192, 4096, 1.6], floor: [4096, 4096, 1.5], wall: [2048, 512, 1.0], bar: [2048, 1024, 1.0] };
+  const BAKE = { road: [8192, 4096, 0.75, 0.42], floor: [4096, 4096, 0.6, 0.9], wall: [2048, 512, 0.55, 1.0], bar: [2048, 1024, 0.9, 0.8] };   // [latime, inaltime, luminozitate, rugozitate]
   const keyOf = m => m.userData.opt && m.userData.opt.key;
   // UV-urile de iesire (v=0 sus). Asfaltul: 8 fasii de cate o optime din tur, una sub alta.
   const L8 = LEN / 8, W2 = HW + 0.06;
@@ -81,8 +81,8 @@ async () => {
   const matCache = new Map(), exportMat = [];
   function baked(m, k) {
     if (matCache.has(m.uuid)) return matCache.get(m.uuid);
-    const [w, h, gain] = BAKE[k], geo = bakeGeo(items.filter(i => i.mat === m));
-    const col = render(geo, bakeMat(m, 'col', gain), w, h), rm = render(geo, bakeMat(m, 'rough'), w / 2, h / 2);
+    const [w, h, gain, gloss] = BAKE[k], geo = bakeGeo(items.filter(i => i.mat === m));
+    const col = render(geo, bakeMat(m, 'col', gain), w, h), rm = render(geo, bakeMat(m, 'rough', 1, gloss), w / 2, h / 2);
     const out = new T3.MeshStandardMaterial({ name: 'T_' + k, map: texOf(col, true), roughness: 1, metalness: 0, side: m.side });
     out.roughnessMap = out.metalnessMap = texOf(rm, false); out.metalness = k === 'wall' ? 0 : 0;
     if (k === 'road') {
@@ -104,7 +104,7 @@ async () => {
     const tex = t => { if (!t || !t.image || t.isDataTexture || t.isRenderTargetTexture) return null; t.userData.mimeType = 'image/jpeg'; return t; };
     if (m.isMeshBasicMaterial) {
       const peak = Math.max(col.r, col.g, col.b, 1e-3), e = peak > 1 ? col.clone().multiplyScalar(1 / peak) : col.clone();
-      out = new T3.MeshStandardMaterial({ name: 'T_lumina_' + matCache.size, color: 0x000000, emissive: e, emissiveIntensity: Math.max(1, peak), emissiveMap: tex(m.map), roughness: 1, side: m.side });
+      out = new T3.MeshStandardMaterial({ name: 'T_lumina_' + matCache.size, color: 0x000000, emissive: e, emissiveIntensity: peak > 3 ? peak * 18 : Math.max(1, peak), emissiveMap: tex(m.map), roughness: 1, side: m.side });
     } else {
       out = new T3.MeshStandardMaterial({ name: 'T_' + (keyOf(m) || 'mat') + '_' + matCache.size, color: col, roughness: m.roughness, metalness: m.metalness, map: tex(m.map), normalMap: tex(m.normalMap), normalScale: m.normalScale && m.normalScale.clone(), emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, side: m.side, transparent: m.transparent, opacity: m.opacity });
     }

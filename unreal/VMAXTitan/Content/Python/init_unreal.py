@@ -34,7 +34,7 @@ def _prima_data(dt):
     if _stare['t'] < 4 or unreal.AssetRegistryHelpers.get_asset_registry().is_loading_assets():
         return
     unreal.unregister_slate_post_tick_callback(_stare['cb'])
-    if unreal.EditorAssetLibrary.does_directory_exist('/Game/VMAX/Test'):
+    if unreal.EditorAssetLibrary.does_directory_exist('/Game/VMAX/Test_v2'):
         return
     r = unreal.EditorDialog.show_message('VMAX Titan', 'Nivelul cu grafica din VMAX Test nu e construit inca. Il construiesc acum?\n\nDureaza cateva minute. Se poate face oricand si din meniul VMAX, sus.', unreal.AppMsgType.YES_NO)
     if r == unreal.AppReturnType.YES:

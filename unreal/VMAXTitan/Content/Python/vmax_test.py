@@ -5,10 +5,12 @@ import os
 import unreal
 import vmax_hala as h
 
-DOSAR = h.RAD + '/Test'
+DOSAR = h.RAD + '/Test_v2'       # versiune noua de scena = dosar nou, ca sa se reimporte
 GLB = 'VMAX_Test.glb'
-LUMENI_LAMPA = 8100.0          # o lampa din tavan la intensitate 1; schimba aici daca hala e prea intunecata sau prea luminata
-LUMENI_POD = 2500.0            # o lampa de sub etaj
+LUMENI_LAMPA = 4500.0          # o lampa din tavan la intensitate 1
+LUMENI_POD = 1400.0            # o lampa de sub etaj
+INTUNERIC = 1.3                # cat de inchisa e imaginea (trepte de expunere): mai mare = mai intunecat, 0 = ca inainte
+CEATA = 0.0012                 # aerul din hala; 0 = fara
 
 
 def _import_scena(pas):
@@ -49,8 +51,8 @@ def _imagine():
     import vmax_imagine as im
     im._textura.cache = None
     p = im.PROFILE['max']
-    pasi = [('costumul pilotului', im._pilot), ('lampi', im._lumini), ('camera', lambda: im._camera(p)),
-            ('ceata', lambda: im._ceata(p)), ('claritate', lambda: im._claritate(p))]
+    pasi = [('costumul pilotului', im._pilot), ('lampi', im._lumini), ('camera', lambda: _ca_in_test(im, p)),
+            ('ceata', lambda: _aer(im, p)), ('claritate', lambda: im._claritate(p))]
     if unreal.EditorAssetLibrary.does_directory_exist(h.RAD + '/Hala'):          # uzura kartului foloseste texturile halei vechi
         pasi.insert(1, ('uzura kartului', im._kart_folosit))
     for nume, pas in pasi:
@@ -58,6 +60,30 @@ def _imagine():
             pas()
         except Exception as ex:
             h.atentie('%s: %s' % (nume, str(ex).split('\n')[0]))
+
+
+def _ca_in_test(im, p):
+    """Hala intunecata, asfalt negru, contrast de film: expunerea automata singura o face gri si spalacita."""
+    im._camera(p)
+    v = next(a for a in h._act().get_all_level_actors() if isinstance(a, unreal.PostProcessVolume) and str(a.get_folder_path()).startswith('VMAX'))
+    s = v.get_editor_property('settings')
+    for k, x in dict(auto_exposure_bias=-INTUNERIC, local_exposure_highlight_contrast_scale=0.8, local_exposure_shadow_contrast_scale=1.0,
+                     indirect_lighting_intensity=1.0, motion_blur_amount=0.0, vignette_intensity=0.55, film_grain_intensity=0.12, bloom_intensity=0.9,
+                     color_contrast=unreal.Vector4(1, 1, 1, 1.14), color_saturation=unreal.Vector4(1, 1, 1, 1.0),
+                     color_contrast_shadows=unreal.Vector4(1, 1, 1, 1.05), color_gamma_shadows=unreal.Vector4(1, 1, 1, 0.95),
+                     film_slope=0.92, film_toe=0.62, film_shoulder=0.26).items():
+        h.pune(s, **{'override_' + k: True, k: x})
+    h.pune(v, settings=s)
+
+
+def _aer(im, p):
+    """Ceata mult mai fina decat in nivelul principal: acolo, cu 120 de lampi, punea un val laptos peste tot."""
+    im._ceata(p)
+    for a in h._act().get_all_level_actors():
+        if isinstance(a, unreal.ExponentialHeightFog):
+            h.pune(a.component, fog_density=CEATA, volumetric_fog_extinction_scale=0.5, enable_volumetric_fog=CEATA > 0)
+        elif isinstance(a, unreal.RectLight) and str(a.get_folder_path()).startswith('VMAX/Lumina'):
+            h.pune(a.get_component_by_class(unreal.RectLightComponent), volumetric_scattering_intensity=0.35)
 
 
 def construieste():

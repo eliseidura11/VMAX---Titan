@@ -17,7 +17,7 @@ Pe calculator:
 5. Deschide `VMAXTitan.uproject` și apasă **Yes** la întrebarea despre VMAX Test (sau alege-l din meniul VMAX).
 6. Așteaptă shaderele, apoi **Play**.
 
-Dacă e prea întunecat sau prea luminos, schimbă `LUMENI_LAMPA` în `Content/Python/vmax_test.py` și construiește nivelul din nou.
+Dacă e prea întunecat sau prea luminos, schimbă `INTUNERIC` în `Content/Python/vmax_test.py` (mai mare = mai întunecat) și construiește nivelul din nou. În joc, pune **Setări > Motion blur** pe Oprit: altfel roțile și marginile se văd în dâre.
 
 ## Actualizare: kartul și pilotul V10 (dacă ai deja proiectul construit)
 
