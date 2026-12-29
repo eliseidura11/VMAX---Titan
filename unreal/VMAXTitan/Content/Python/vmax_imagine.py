@@ -25,7 +25,6 @@ PRAF_PISTA = 0.45            # praful de la marginea asfaltului
 URME_PARAPET = 0.85          # frecaturile negre de pe parapeti
 MURDARIE = 1.0               # praf si murdarie pe partea de jos a peretilor, stalpilor si obiectelor
 KART_FOLOSIT = 0.8           # praf si zgarieturi fine pe caroserie
-CUTE_COSTUM = 2.0            # cutele de pe costumul pilotului
 LAMPI_DIFERITE = 1.0         # 0 = toate lampile identice
 PROFILE = {
     # ceata = densitatea aerului volumetric (0 = oprit), planar = rezolutia reflexiei de pe podea in % (0 = fara)
@@ -463,7 +462,7 @@ def _kart_folosit():
     zg = sat(g.ori(g.ori((z, 'B'), k), g.ct(.45)))
     mat = sat(g.ori(pata, k))
     orm = g.tex('T_ORM', o, uv)
-    baza = (g.tex('T_Culoare', c, uv), 'RGB')
+    baza = g.ori((g.tex('T_Culoare', c, uv), 'RGB'), g.nod('VertexColor'))    # umbrele fine calculate in model
     baza = g.mix(baza, g.nod('Constant3Vector', constant=unreal.LinearColor(PRAF[0], PRAF[1], PRAF[2], 1.0)), g.ori(mat, g.ct(.13)))
     baza = g.mix(baza, g.nod('Constant3Vector', constant=unreal.LinearColor(.24, .235, .23, 1.0)), zg)
     g.iesire(baza, 'MP_BASE_COLOR')
@@ -510,56 +509,36 @@ def _stofa(nume, culoare, rugozitate, normala, cute, postav):
 
 
 def _pilot():
-    """Costumul pilotului din material textil adevarat. Lucreaza pe modelele lui, deci se vede si in joc, si la adversari."""
+    """Costumul pilotului V10: piele intoarsa, material flexibil, matlasat si tricot, cu umbrirea Cloth. Restul (casca,
+    viziera, metal, sigle) raman materialele importate din model."""
     h, eal = _h(), unreal.EditorAssetLibrary
     dosar = RAD + '/Pilot'
     if not eal.does_directory_exist(dosar):
         return 0
     tx = h._active(dosar, unreal.Texture2D)
-    c, n, r = (h._gaseste('Twill_' + k, tx) for k in ('BaseColor', 'Normal', 'Roughness'))
-    if not all((c, n, r)):
-        raise Oprit('nu gasesc texturile Twill_... ale costumului')
-    cute = _textura('T_Cute_Normal')
-    try:
-        m = _stofa('VMAX_Stofa', c, r, n, cute, True)
-    except Exception as ex:
-        h.spune('umbrirea Cloth nu e disponibila (%s), folosesc varianta simpla' % str(ex).split('\n')[0])
-        m = _stofa('VMAX_Stofa_Simpla', c, r, n, cute, False)
     noi = {}
-    alb = eal.load_asset('/Engine/EngineResources/WhiteSquareTexture')
-    # numele, culoarea, puful, scara cutelor, tesatura colorata (altfel culoare simpla)
-    for nume, cul, puf, scara, tesut in (('Suit', (.92, .92, .95), .55, .5, True), ('Rib', (.55, .57, .62), .75, .5, True),
-                                         ('Manusi', (.020, .0205, .022), .45, .2, False), ('Red', (.40, .008, .010), .3, .2, False)):
-        i = _instanta('MI_Pilot_' + nume, m)
-        MEL.set_material_instance_vector_parameter_value(i, 'Culoare', unreal.LinearColor(cul[0], cul[1], cul[2], 1.0))
+    # numele din model, cat puf prinde lumina pe margini
+    for nume, puf in (('Piele', .45), ('Flex', .25), ('Matlasat', .35), ('Tricot', .65)):
+        c, orm, n = (h._gaseste('V10_%s_%s' % (nume, k), tx) for k in ('C', 'ORM', 'N'))
+        if not all((c, orm, n)):
+            h.atentie('nu gasesc texturile V10_%s_...; raman materialele importate' % nume)
+            continue
+        try:
+            m = _stofa('VMAX_Stofa_V10_' + nume, c, orm, n, None, True)
+        except Exception as ex:
+            h.spune('umbrirea Cloth nu e disponibila (%s), folosesc varianta simpla' % str(ex).split('\n')[0])
+            m = _stofa('VMAX_Stofa_Simpla_V10_' + nume, c, orm, n, None, False)
+        i = _instanta('MI_Pilot_V10_' + nume, m)
+        MEL.set_material_instance_vector_parameter_value(i, 'Culoare', unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
         MEL.set_material_instance_scalar_parameter_value(i, 'Puf', puf)
-        if not tesut:
-            MEL.set_material_instance_texture_parameter_value(i, 'T_Culoare', alb)
-        if cute:
-            MEL.set_material_instance_scalar_parameter_value(i, 'Cute', CUTE_COSTUM * {'Suit': 1.0, 'Manusi': .6}.get(nume, .4))
-            MEL.set_material_instance_scalar_parameter_value(i, 'Scara_Cute', scara)
+        MEL.set_material_instance_scalar_parameter_value(i, 'Normala', 1.0)     # relieful vine deja cu taria lui
         MEL.update_material_instance(i)
         eal.save_loaded_asset(i)
-        noi[nume] = i
-
-    # manusile au un material cu nume lung si neclar; il gasim dupa textura 'weave' pe care o foloseste
-    carbon, semn = set(), set()
-    for cale in eal.list_assets(dosar, recursive=True, include_folder=False):
-        for coada, unde in (('weave', carbon), ('mark', semn)):
-            if str(cale).split('.')[-1].endswith(coada):
-                unde.update(str(x) for x in eal.find_package_referencers_for_asset(str(cale).split('.')[0], False) or [])
-    if not carbon:
-        h.atentie('nu am gasit materialul manusilor; raman cele lucioase')
+        noi['M_V10_' + nume] = i
 
     def potrivit(x, model):
-        if not x or model.endswith('Casca'):                       # casca ramane lucioasa, cum e in realitate
-            return None
-        if x.get_path_name().split('.')[0] in carbon:
-            return noi['Manusi']
-        nm = x.get_name()
-        if semn and 'Brate' in model and 'M_Pilot_M_Pilot' in nm and x.get_path_name().split('.')[0] not in semn:
-            return noi['Manusi']                                  # degetele: negru simplu, fara textura
-        return next((noi[k] for k in ('Suit', 'Rib', 'Red') if nm.endswith('Pilot_' + k)), None)
+        nm = x.get_name() if x else ''
+        return next((v for k, v in noi.items() if nm.endswith(k)), None)
 
     return _schimba(dosar, potrivit)
 

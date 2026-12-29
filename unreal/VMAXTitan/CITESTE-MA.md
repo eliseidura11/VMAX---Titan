@@ -4,6 +4,18 @@ Proiect de pornire: hala, pista, kartul și pilotul tău 3D, luminile și fizica
 
 **Important:** proiectul a fost scris și verificat în afara Unreal. Nu a fost încă deschis în editor, deci la prima rulare pot apărea lucruri de corectat. Vezi „Dacă ceva nu merge”.
 
+## Actualizare: kartul și pilotul V10 (dacă ai deja proiectul construit)
+
+Kartul și pilotul sunt acum versiunea V10 din VMAX Test (textură 4K, costum din piele întoarsă, matlasat și tricot, cască nouă). Unreal nu reimportă singur modelele, așa că:
+
+1. Închide Unreal.
+2. Ia ultima versiune de pe GitHub (`git pull`, sau descarcă din nou arhiva și copiaz-o peste proiect).
+3. Mută dosarul `VMAXTitan\Content\VMAX` în afara proiectului (de exemplu pe Desktop). E copia ta de siguranță; dacă ai modificat ceva de mână în nivel, rămâne acolo. Totul din el se reface din scripturi.
+4. Rulează `Compileaza_fizica.bat` (s-au schimbat camera din cockpit și poziția pilotului).
+5. Deschide proiectul, răspunde **Yes** la „O construiesc acum?”, apoi **VMAX > Imagine: calitate maxima** și **VMAX > Pune kartul care se conduce**.
+
+Modelele se pot regenera cu `Surse/converteste_v10.py`.
+
 ## 1. Instalează Unreal
 
 1. Instalează **Unreal Engine 5.9** din Epic Games Launcher (actualizează întâi launcherul).
@@ -72,7 +84,7 @@ Toate se aplică din **VMAX > Imagine: calitate maxima**. Reglajele sunt la înc
 | Parapeți loviți | frecături, zgârieturi și praf (`T_Uzura_Parapet`) | `URME_PARAPET` |
 | Murdărie | pereți, stâlpi și anvelope mai prăfuite spre podea | `MURDARIE` |
 | Kart folosit | praf, pete mate și zgârieturi fine | `KART_FOLOSIT` |
-| Costum din stofă | țesătură mată, cu cute (`T_Cute_Normal`) | `CUTE_COSTUM` |
+| Costum din stofă | piele întoarsă, flex, matlasat și tricot, cu umbrire Cloth | funcția `_pilot` |
 | Lămpi diferite | fiecare puțin mai rece sau mai caldă, câteva mai slabe | `LAMPI_DIFERITE` |
 | Umbre | cât de mult se vede hala în zonele întunecate | `UMBRE` (0 = negru, 1 = normal, 1.5 = foarte deschis) |
 | Gradare de culoare | umbre reci, lumini calde | `color_...` în `_camera` |

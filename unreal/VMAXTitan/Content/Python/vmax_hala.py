@@ -10,7 +10,7 @@ SURSE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.pro
 MODELE = (('VMAX_Hala.glb', 'Hala'), ('VMAX_Kart.glb', 'Kart'), ('VMAX_Pilot_Static.glb', 'Pilot'), ('VMAX_Pilot_Brate.glb', 'Pilot'))
 PIESE_KART = {'Kart_Caroserie': (0, 0, 0), 'Kart_Roata_FS': (52.27, -49.6, 14.47), 'Kart_Roata_FD': (52.27, 49.6, 14.47),
               'Kart_Roata_SS': (-58.58, -49.6, 15.14), 'Kart_Roata_SD': (-58.58, 49.6, 15.14), 'Kart_Volan': (6.759, 0, 54.282)}
-PIESE_PILOT = {'Pilot_Trunchi': (0, 0, 0), 'Pilot_Picioare': (0, 0, 0), 'Pilot_Casca': (-31.35, 0, 73.46)}
+PIESE_PILOT = {'Pilot_Trunchi': (0, 0, 0), 'Pilot_Picioare': (0, 0, 0), 'Pilot_Casca': (-54.94, 0, 76.3)}
 FARA_NANITE = ('Pod_Sticla', 'Urme_Cauciuc', 'Logo_Pista', 'Grila_', 'Linie_Sosire', 'Marcaje_')
 DOSARE = (('Asfalt', 'Pista'), ('Borduri', 'Pista'), ('Parapet', 'Pista'), ('Arcuri_', 'Pista'), ('Blocuri_', 'Pista'), ('Bariere_', 'Pista'), ('Linie_', 'Pista'),
           ('Grila_', 'Pista'), ('Logo_', 'Pista'), ('Urme_', 'Pista'), ('Pod', 'Pod'), ('Hala_', 'Hala'), ('Bannere', 'Decor'), ('LED_', 'Decor'), ('Tuburi_', 'Decor'),

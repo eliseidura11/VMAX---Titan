@@ -60,7 +60,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Camera", meta = (ClampMin = "0", ClampMax = "2")) float Tremur = 1.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Camera") bool bMotionBlur = true;
 	/** Pilotul sta mai pe spate (grade); 0 = pozitia din model */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Pilot", meta = (ClampMin = "0", ClampMax = "12")) float PilotPeSpate = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Pilot", meta = (ClampMin = "0", ClampMax = "12")) float PilotPeSpate = 0.f;
 
 	// ---- valori pentru interfata; se pot citi si din Blueprint (UMG)
 	UPROPERTY(BlueprintReadOnly, Category = "VMAX") float VitezaKmh = 0.f;

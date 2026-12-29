@@ -25,11 +25,11 @@ namespace VmaxIntern
 	const FVector AxaVolan = FVector(0.99982, 0.0, -0.01914).GetSafeNormal();
 	const FVector PozitieRoata[4] = { {52.27, -49.6, 14.47}, {52.27, 49.6, 14.47}, {-58.58, -49.6, 15.14}, {-58.58, 49.6, 15.14} };
 	const double RazaRoata[4] = { 0.1447, 0.1447, 0.1514, 0.1514 };
-	const FVector PozitieCasca(-31.35, 0.0, 73.46);
-	const FVector Sold(-12.0, 0.0, 30.0);                                           // pilotul se lasa pe spate in jurul soldului
+	const FVector PozitieCasca(-54.94, 0.0, 76.3);
+	const FVector Sold(-33.5, 0.0, 29.0);                                           // pilotul se lasa pe spate in jurul soldului
 	const FVector ButonPeVolan(-0.95, 10.65, 6.5);                                 // butonul verde, in coordonatele volanului (din model)
-	const FVector Ochii(-40.0, 0.0, 87.2);
-	const FVector MontajGoPro(-29.0, 0.0, 103.0);                                  // camera prinsa sus pe casca
+	const FVector Ochii(-56.0, 0.0, 100.0);
+	const FVector MontajGoPro(-50.0, 0.0, 106.0);                                  // camera prinsa sus pe casca
 	const double GrosimeAsfalt = 0.03;                                             // asfaltul e modelat la 3 cm peste axul pistei
 	const double RaportVolan = 2.6;                                                // volanul se roteste de 2.6 ori mai mult decat rotile
 
@@ -149,7 +149,7 @@ void AVmaxKartPawn::BeginPlay()
 			Sim->Antebrat0[i] = Brate->GetBoneTransformByName(FName(FString::Printf(TEXT("Forearm_%s"), Parte[i])), EBoneSpaces::ComponentSpace);
 			Sim->Mana0[i] = Brate->GetBoneTransformByName(FName(FString::Printf(TEXT("Hand_%s"), Parte[i])), EBoneSpaces::ComponentSpace);
 			const FVector U = Sim->Brat0[i].GetLocation();
-			bBun &= FVector(U.X, FMath::Abs(U.Y), U.Z).Equals(FVector(-24.7, 18.3, 66.9), 4.0);
+			bBun &= FVector(U.X, FMath::Abs(U.Y), U.Z).Equals(FVector(-52.5, 17.5, 69.0), 4.0);
 		}
 		Sim->bBrate = bBun;
 		if (!bBun) UE_LOG(LogVmax, Warning, TEXT("Scheletul bratelor are alte pozitii decat in model; mainile raman nemiscate pe volan."));
@@ -510,7 +510,7 @@ void AVmaxKartPawn::MiscaCamera(float Dt)
 		const FTransform S = Sasiu->GetComponentTransform();
 		const FVector E = Postura().TransformPosition(VmaxIntern::Ochii);
 		Loc = S.TransformPosition(E);
-		Tinta = S.TransformPosition(E + FVector(700.0, 0.0, -126.0));
+		Tinta = S.TransformPosition(E + FVector(700.0, 0.0, -180.0));
 		FovV = 60.0 + (K.boosting ? 3.0 : 0.0) + FMath::Abs(K.vF) * 0.1;
 		Privire = FRotationMatrix::MakeFromXZ(Tinta - Loc, S.GetUnitAxis(EAxis::Z)).Rotator();
 		Sim->YawCamera = Yaw;
