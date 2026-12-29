@@ -3,6 +3,7 @@
 #include "VmaxKartPawn.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateNoResource.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/SBoxPanel.h"
@@ -20,6 +21,7 @@ namespace VmaxStil
 {
 	static const FLinearColor Rosu(0.86f, 0.015f, 0.02f), Alb(0.96f, 0.96f, 0.95f), Gri(0.5f, 0.5f, 0.52f), GriDeschis(0.74f, 0.74f, 0.76f), Verde(0.1f, 0.8f, 0.25f);
 	static const FSlateBrush* Pensula() { static FSlateColorBrush B(FLinearColor::White); return &B; }
+	static const FSlateBrush* Colturi() { static FSlateRoundedBoxBrush B(FLinearColor::White, 12.f); return &B; }
 	static const FButtonStyle* Gol()
 	{
 		static FButtonStyle S = FButtonStyle().SetNormal(FSlateNoResource()).SetHovered(FSlateNoResource()).SetPressed(FSlateNoResource()).SetDisabled(FSlateNoResource())
@@ -114,7 +116,7 @@ void SVmaxMeniu::Construct(const FArguments& InArgs)
 			[
 				SNew(SBackgroundBlur).BlurStrength(12.f).Padding(FMargin(0))
 				[
-					SNew(SBorder).BorderImage(Pensula()).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.58f)).Padding(FMargin(30.f, 24.f))
+					SNew(SBorder).BorderImage(Colturi()).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.62f)).Padding(FMargin(30.f, 24.f))
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
@@ -268,15 +270,8 @@ void SVmaxMeniu::Construieste()
 	for (int32 i = 0; i < Elemente.Num(); i++)
 	{
 		const bool bOpt = (bool)Elemente[i].Valoare;
-		auto Culoare = [this, i]() { return FSlateColor(i == Ales ? Alb : Gri); };
+		auto Culoare = [this, i]() { return FSlateColor(i == Ales ? Alb : GriDeschis); };
 		TSharedRef<SHorizontalBox> Rand = SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()
-			[
-				SNew(SBox).WidthOverride(5.f)
-				[
-					SNew(SBorder).BorderImage(Pensula()).BorderBackgroundColor_Lambda([this, i]() { return FSlateColor(i == Ales ? Rosu : FLinearColor::Transparent); })
-				]
-			]
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(22.f, 0.f, 0.f, 0.f)
 			[
 				SNew(STextBlock).Text(Elemente[i].Text).Font(Font("Bold", bOpt ? 18 : 25, bOpt ? 0 : 60)).ColorAndOpacity_Lambda(Culoare)
@@ -306,7 +301,7 @@ void SVmaxMeniu::Construieste()
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Sageata(TEXT(">"), 1)]
 			];
 		}
-		Lista->AddSlot().AutoHeight().Padding(0.f, Elemente[i].bSpatiu ? 18.f : 1.f, 0.f, 1.f)
+		Lista->AddSlot().AutoHeight().Padding(0.f, Elemente[i].bSpatiu ? 18.f : 3.f, 0.f, 3.f)
 		[
 			SNew(SButton).ButtonStyle(Gol()).IsFocusable(false).ContentPadding(FMargin(0))
 			.OnHovered_Lambda([this, i]() { if (CursorulS_aMiscat()) Ales = i; })
@@ -318,8 +313,8 @@ void SVmaxMeniu::Construieste()
 				return FReply::Handled();
 			})
 			[
-				SNew(SBorder).BorderImage(Pensula()).Padding(FMargin(0.f, bOpt ? 8.f : 11.f, 14.f, bOpt ? 8.f : 11.f))
-				.BorderBackgroundColor_Lambda([this, i]() { return FSlateColor(i == Ales ? FLinearColor(1.f, 1.f, 1.f, 0.07f) : FLinearColor::Transparent); })
+				SNew(SBorder).BorderImage(Colturi()).Padding(FMargin(0.f, bOpt ? 10.f : 16.f, 16.f, bOpt ? 10.f : 16.f))
+				.BorderBackgroundColor_Lambda([this, i, bOpt]() { return FSlateColor(i != Ales ? FLinearColor(1.f, 1.f, 1.f, bOpt ? 0.025f : 0.055f) : bOpt ? FLinearColor(1.f, 1.f, 1.f, 0.13f) : Rosu); })
 				[
 					Rand
 				]
@@ -368,6 +363,7 @@ void SVmaxMeniu::ConstruiesteTabel()
 			{ TEXT("Reporne\u0219te"), TEXT("R"), TEXT("B") },
 			{ TEXT("Pauz\u0103"), TEXT("P / Esc"), TEXT("Start") },
 			{ TEXT("Asisten\u021B\u0103"), TEXT("T"), TEXT("") },
+			{ TEXT("Comenzi pe ecran"), TEXT("I"), TEXT("View") },
 		};
 		for (const auto& L : R)
 		{

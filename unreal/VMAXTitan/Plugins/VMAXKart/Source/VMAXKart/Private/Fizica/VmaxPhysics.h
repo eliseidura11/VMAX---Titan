@@ -133,7 +133,8 @@ inline void Step(const World& W, Kart& k, const Input& inp, double dt, bool unli
 		const double u = k.vx * ch + k.vz * sh, v = -k.vx * sh + k.vz * ch, r = k.yawVel;
 		const Sample& s = W.S[k.idx]; const double spd = std::hypot(u, v), brk = inp.brake > 0.02 ? inp.brake : 0;
 		// ---- volan
-		const double sLim = inp.raw ? STEER_MAX : SteerLimit(sp, spd, fe.g * fe.t);
+		const bool back = brk > 0 && u < 0.6 && inp.throttle < 0.05;          // marsarier: roti mai putin bracate
+		const double sLim = back ? 0.36 : inp.raw ? STEER_MAX : SteerLimit(sp, spd, fe.g * fe.t);
 		k.delta += Clamp(inp.steer * sLim - k.delta, -16 * h, 16 * h);          // mainile nu se misca instantaneu
 		const double dl = k.delta, cd = std::cos(dl), sd = std::sin(dl);
 		// ---- sarcina pe roti: 0 fata-stanga, 1 fata-dreapta, 2 spate-stanga, 3 spate-dreapta
@@ -176,7 +177,7 @@ inline void Step(const World& W, Kart& k, const Input& inp, double dt, bool unli
 		if (!brk && inp.throttle > 0) drive = fe.a * inp.throttle * std::min(bo ? sp.FmaxB : sp.Fmax, (bo ? sp.PB : sp.P) / std::max(1.0, wv)) * Clamp((vlim - wv) / 0.5, 0, 1);
 		if (wv > 0.5 && !brk && (inp.throttle < 0.05 || wv > vlim + 0.1)) drive -= sp.m * std::min(1.1, wv * 0.5);
 		if (inp.assist && drive > 0) drive = std::min(drive, rearCap * 0.97 + 60);
-		if (brk && u < 0.6) drive = -brk * 330 * std::max(0.0, 1 + wv / 2.6);     // marsarier incet
+		if (brk && u < 0.6) drive = -brk * Clamp((2.4 + wv) * 650, 0.0, 700.0);   // marsarier: tine cam 7 km/h si cu volanul tras
 		k.w += (axleT + drive * WHEEL_R) / AXLE_I * h;
 		if (brk && u >= 0.6)
 		{
@@ -197,6 +198,12 @@ inline void Step(const World& W, Kart& k, const Input& inp, double dt, bool unli
 		{
 			const double kin = std::min(sp.mu * fe.g * PG / u, std::abs(u * std::tan(dl) / sp.L)), ex = std::abs(r) - kin * 1.05;
 			if (ex > 0) Mz -= sp.Iz * Sgn(r) * std::min(26.0, ex * 9);
+		}
+		if (inp.assist && back && u < -0.05)                                    // cu spatele, kartul urmeaza volanul fara sa se opinteasca
+		{
+			const double want = u * std::tan(dl) / sp.L;
+			Mz += sp.Iz * Clamp((want - r) * 9, -14, 14);
+			Fy -= sp.m * Clamp((v - r * Lr) * 4, -5, 5);
 		}
 		const double ax = Fx / sp.m, ay = Fy / sp.m, f = std::min(1.0, h * 26);
 		k.ax += (ax - k.ax) * f; k.ay += (ay - k.ay) * f;

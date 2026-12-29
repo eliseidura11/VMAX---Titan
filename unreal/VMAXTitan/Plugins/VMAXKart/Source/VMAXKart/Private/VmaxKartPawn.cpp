@@ -239,6 +239,8 @@ void AVmaxKartPawn::CitesteComenzi(float Dt)
 		if (GM) GM->CameraSchimbata(Camera);
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::T)) bAsistat = !bAsistat;
+	if (PC->WasInputKeyJustPressed(EKeys::I) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
+		if (AVmaxHUD* Ecran = Cast<AVmaxHUD>(PC->GetHUD())) Ecran->bAjutor = !Ecran->bAjutor;
 	if (PC->WasInputKeyJustPressed(EKeys::R) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)) { if (GM) GM->Reporneste(); else Reia(); }
 	if (GM && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))) GM->Pauza();
 

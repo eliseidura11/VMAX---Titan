@@ -135,6 +135,7 @@ class VMAXKART_API AVmaxHUD : public AHUD
 
 public:
 	virtual void DrawHUD() override;
+	bool bAjutor = false;                      // panoul de comenzi (tasta I)
 
 private:
 	int32 TurVazut = -1;

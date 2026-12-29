@@ -11,9 +11,11 @@ LUMENI_LAMPA = 4500.0          # o lampa din tavan la intensitate 1
 LUMENI_POD = 1400.0            # o lampa de sub etaj
 INTUNERIC = 0.0                # trepte de expunere: mai mare = mai intunecat, negativ = mai luminos (-0.5, -1 ...)
 TUBURI = 300.0                 # cat de tare stralucesc tuburile din tavan
-ASFALT_MAT = 0.14              # cat de mat e asfaltul: mai mare = reflexii mai moi; 0 = ca in model (ud)
+ASFALT_MAT = 0.28              # cat de mat e asfaltul: mai mare = reflexii mai moi; 0 = ca in model (ud)
 ASFALT_RELIEF = 0.25           # granulatia asfaltului; mai mare = mai aspru, dar reflexiile "fierb"
 ASFALT_GRANULE = 0.0           # boabe deschise/inchise in culoare (0..1); peste 0.2 arata patat
+UZURA_VOPSEA = 0.7             # cat de tocita e vopseaua de pe borduri si linii (0 = noua)
+UZURA_PRAG = 0.2               # mai mare = mai multe locuri tocite
 ASFALT_PETE = 0.0              # pete de luciu (0..1)
 ASFALT_INCHIS = 0.7            # cat de deschis e asfaltul (1 = ca in model)
 CEATA = 0.0012                 # aerul din hala; 0 = fara
@@ -59,8 +61,7 @@ def _imagine():
     p = im.PROFILE['max']
     pasi = [('costumul pilotului', im._pilot), ('lampi', im._lumini), ('camera', lambda: _ca_in_test(im, p)),
             ('ceata', lambda: _aer(im, p)), ('claritate', lambda: im._claritate(p))]
-    if unreal.EditorAssetLibrary.does_directory_exist(h.RAD + '/Hala'):          # uzura kartului foloseste texturile halei vechi
-        pasi.insert(1, ('uzura kartului', im._kart_folosit))
+    pasi.insert(1, ('kartul (cauciucuri, uzura)', im._kart_folosit))
     for nume, pas in pasi:
         try:
             pas()
@@ -190,13 +191,28 @@ def _asfaltul():
 def _vopseaua():
     """Borduri, linii, grila si sigla: culori curate, cu 8 mm peste asfalt si fara Nanite, ca sa nu se amestece cu el."""
     import vmax_imagine as im
-    culori = {'T_vopsea_alb': (0.52, 0.51, 0.49), 'T_vopsea_rosu': (0.32, 0.012, 0.010), 'T_vopsea_negru': (0.012, 0.012, 0.013)}
+    culori = {'T_vopsea_alb': (0.36, 0.35, 0.33), 'T_vopsea_rosu': (0.23, 0.012, 0.010), 'T_vopsea_negru': (0.012, 0.012, 0.013)}
+    tex = {n: unreal.EditorAssetLibrary.load_asset(DOSAR + '/Asfalt/' + n) for n in ('VT_Asfalt_N', 'VT_Asfalt_Gr')}
+    if not all(tex.values()):
+        raise RuntimeError('texturile asfaltului nu sunt importate')
     mats = {}
     for cheie, c in culori.items():
         g = im.Graf('VMAX_Test_' + cheie[2:], two_sided=True)
-        g.iesire(g.cul('Culoare', c), 'MP_BASE_COLOR')
-        g.iesire(g.nr('Rugozitate', 0.5), 'MP_ROUGHNESS')
-        g.iesire(g.ct(0.35), 'MP_SPECULAR')
+        # dupa pozitia din lume, ca granulatia sa fie aceeasi cu a asfaltului de sub ea
+        poz = g.nod('WorldPosition')
+        xy = g.nod('ComponentMask', r=True, g=True, b=False, a=False)
+        g.leaga(poz, xy, '')
+        des = g.ori(xy, g.ct(1.0 / 170.0))
+        rar = g.ori(xy, g.ct(1.0 / 620.0))
+        pete = g.nod('Saturate')                                             # tocire: unde granulele ies prin vopsea
+        g.leaga(g.ori(g.op('Subtract', g.ct(UZURA_PRAG), g.ori((g.tex('T_Granule', tex['VT_Asfalt_Gr'], des), 'G'),
+                                                               (g.tex('T_Pete', tex['VT_Asfalt_Gr'], rar), 'G'))), g.ct(9.0)), pete, '')
+        tocit = g.ori(pete, g.nr('Uzura', UZURA_VOPSEA))
+        g.iesire(g.mix(g.cul('Culoare', c), g.cul('Dedesubt', (0.03, 0.03, 0.032)), tocit), 'MP_BASE_COLOR')
+        g.iesire(g.nr('Rugozitate', 0.62), 'MP_ROUGHNESS')
+        g.iesire(g.ct(0.3), 'MP_SPECULAR')
+        drept = g.nod('Constant3Vector', constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
+        g.iesire(g.mix(drept, (g.tex('T_Normala', tex['VT_Asfalt_N'], des), 'RGB'), g.nr('Relief', 0.45)), 'MP_NORMAL')
         mats[cheie] = g.gata()
     ed = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     n = 0

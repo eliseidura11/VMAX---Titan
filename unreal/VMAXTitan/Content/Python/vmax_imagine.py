@@ -442,7 +442,8 @@ def _kart_folosit():
         return 0
     tx = h._active(dosar, unreal.Texture2D)
     c, n, o, e = (h._gaseste('T_RSX2_' + k, tx) for k in ('BaseColor', 'Normal', 'ORM', 'Emissive'))
-    var, zgar = _textura('T_asphalt_ORM'), _cere('T_Uzura_Parapet')
+    texturi_4k()                                                # in nivelul VMAX Test hala veche poate sa lipseasca
+    var, zgar = _textura('T_asphalt_ORM') or _textura('T_Asfalt4K_ORM'), _cere('T_Uzura_Parapet')
     if not all((c, n, o, e, var)):
         raise Oprit('nu gasesc texturile kartului (T_RSX2_...)')
     g = Graf('VMAX_Kart', two_sided=True)
@@ -465,11 +466,32 @@ def _kart_folosit():
     baza = g.ori((g.tex('T_Culoare', c, uv), 'RGB'), g.nod('VertexColor'))    # umbrele fine calculate in model
     baza = g.mix(baza, g.nod('Constant3Vector', constant=unreal.LinearColor(PRAF[0], PRAF[1], PRAF[2], 1.0)), g.ori(mat, g.ct(.13)))
     baza = g.mix(baza, g.nod('Constant3Vector', constant=unreal.LinearColor(.24, .235, .23, 1.0)), zg)
+    # cauciucurile au in textura un gri fara nimic pe el: aici primesc negru de cauciuc si trei canale pe banda de rulare
+    def comp(x):
+        q = g.nod('ComponentMask', r=(x == 0), g=(x == 1), b=False, a=False)
+        g.leaga(uv, q, '')
+        return q
+
+    def intre(x, a, b):
+        return g.ori(sat(g.ori(g.op('Subtract', x, g.ct(a)), g.ct(2000.0))), sat(g.ori(g.op('Subtract', g.ct(b), x), g.ct(2000.0))))
+
+    cauciuc = g.ori(intre(comp(0), .2558, .3690), intre(comp(1), .5160, .7340))
+    lat = g.ori(g.op('Subtract', comp(1), g.ct(.515)), g.ct(1.0 / .220))                 # 0..1 de la un flanc la altul
+    canale = g.ct(0.0)
+    for c in (.38, .50, .62):
+        d = g.nod('Abs')
+        g.leaga(g.op('Subtract', lat, g.ct(c)), d, '')
+        canale = g.op('Add', canale, sat(g.ori(g.op('Subtract', g.ct(.016), d), g.ct(250.0))))
+    negru = g.mix(g.ct(.016), g.ct(.003), sat(canale))
+    baza = g.mix(baza, negru, cauciuc)
     g.iesire(baza, 'MP_BASE_COLOR')
-    g.iesire(sat(g.mix(g.mix((orm, 'G'), g.op('Add', g.ori((orm, 'G'), g.ct(.72)), g.ct(.26)), mat), g.ct(.62), zg)), 'MP_ROUGHNESS')
+    rug = sat(g.mix(g.mix((orm, 'G'), g.op('Add', g.ori((orm, 'G'), g.ct(.72)), g.ct(.26)), mat), g.ct(.62), zg))
+    g.iesire(g.mix(rug, g.ct(.86), cauciuc), 'MP_ROUGHNESS')
+    g.iesire(g.mix(g.ct(.5), g.ct(.22), cauciuc), 'MP_SPECULAR')
     g.iesire(g.ori((orm, 'B'), g.mix(g.ct(1.0), g.ct(.8), mat)), 'MP_METALLIC')
     g.iesire((orm, 'R'), 'MP_AMBIENT_OCCLUSION')
-    g.iesire((g.tex('T_Normala', n, uv), 'RGB'), 'MP_NORMAL')
+    drept = g.nod('Constant3Vector', constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
+    g.iesire(g.mix((g.tex('T_Normala', n, uv), 'RGB'), drept, cauciuc), 'MP_NORMAL')
     g.iesire(g.ori((g.tex('T_Lumini', e, uv), 'RGB'), g.nr('Niti', 60.0)), 'MP_EMISSIVE_COLOR')
     m = g.gata()
     return _schimba(dosar, lambda x, _: m if x and x.get_name().endswith('M_Kart_RSX2') else None)
