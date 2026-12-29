@@ -58,7 +58,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Camera") bool bLentilaGoPro = true;
 	/** Cat tremura camera: 0 = deloc, 1 = ca o camera prinsa pe casca */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Camera", meta = (ClampMin = "0", ClampMax = "2")) float Tremur = 1.f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Camera") bool bMotionBlur = true;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Camera") bool bMotionBlur = false;
 	/** Pilotul sta mai pe spate (grade); 0 = pozitia din model */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VMAX|Pilot", meta = (ClampMin = "0", ClampMax = "12")) float PilotPeSpate = 0.f;
 

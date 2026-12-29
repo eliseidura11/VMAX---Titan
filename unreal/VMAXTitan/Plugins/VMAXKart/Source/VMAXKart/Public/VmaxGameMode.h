@@ -50,7 +50,7 @@ public:
 	UPROPERTY() int32 Rezolutie = 100;       // procent din ecran (TSR completeaza restul)
 	UPROPERTY() int32 LimitaFps = 0;         // 0 = fara limita
 	UPROPERTY() bool bVSync = false;
-	UPROPERTY() bool bMotionBlur = true;
+	UPROPERTY() bool bNeclaritate = false;      // motion blur: oprit (intinde rotile si parapetii)
 	UPROPERTY() int32 Camera = (int32)EVmaxCamera::GoPro;
 	UPROPERTY() float FovGoPro = 112.f;
 	UPROPERTY() bool bLentila = true;

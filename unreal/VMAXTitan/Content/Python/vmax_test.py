@@ -12,7 +12,8 @@ LUMENI_POD = 1400.0            # o lampa de sub etaj
 INTUNERIC = 0.0                # trepte de expunere: mai mare = mai intunecat, negativ = mai luminos (-0.5, -1 ...)
 TUBURI = 300.0                 # cat de tare stralucesc tuburile din tavan
 ASFALT_MAT = 0.14              # cat de mat e asfaltul: mai mare = reflexii mai moi; 0 = ca in model (ud)
-ASFALT_RELIEF = 0.3            # granulatia asfaltului; mai mare = mai aspru, dar reflexiile "fierb"
+ASFALT_RELIEF = 0.55           # granulatia asfaltului; mai mare = mai aspru, dar reflexiile "fierb"
+ASFALT_INCHIS = 0.7            # cat de deschis e asfaltul (1 = ca in model)
 CEATA = 0.0012                 # aerul din hala; 0 = fara
 
 
@@ -71,7 +72,7 @@ def _ca_in_test(im, p):
     v = next(a for a in h._act().get_all_level_actors() if isinstance(a, unreal.PostProcessVolume) and str(a.get_folder_path()).startswith('VMAX'))
     s = v.get_editor_property('settings')
     for k, x in dict(auto_exposure_bias=-INTUNERIC, local_exposure_highlight_contrast_scale=0.8, local_exposure_shadow_contrast_scale=0.8,
-                     indirect_lighting_intensity=1.6, motion_blur_amount=0.0, vignette_intensity=0.4, film_grain_intensity=0.12, bloom_intensity=0.9,
+                     indirect_lighting_intensity=1.6, motion_blur_amount=0.0, vignette_intensity=0.4, film_grain_intensity=0.12, sharpen=1.0, bloom_intensity=0.9,
                      color_contrast=unreal.Vector4(1, 1, 1, 1.06), color_saturation=unreal.Vector4(1, 1, 1, 1.0),
                      color_contrast_shadows=unreal.Vector4(1, 1, 1, 1.0), color_gamma_shadows=unreal.Vector4(1, 1, 1, 1.05),
                      film_slope=0.88, film_toe=0.55, film_shoulder=0.26).items():
@@ -139,6 +140,10 @@ def _asfaltul():
     surse['VT_Asfalt_N'] = os.path.join(temp, 'VT_Asfalt_N.jpg')
     with open(os.path.join(h.SURSE, 'Texturi', 'T_Asfalt4K_Normal.jpg'), 'rb') as a, open(surse['VT_Asfalt_N'], 'wb') as b:
         b.write(a.read())
+    for nume, sursa in (('VT_Asfalt_Gr', 'T_Asfalt4K_Culoare.jpg'), ('VT_Asfalt_Lu', 'T_Asfalt4K_ORM.jpg')):
+        surse[nume] = os.path.join(temp, nume + '.jpg')
+        with open(os.path.join(h.SURSE, 'Texturi', sursa), 'rb') as a, open(surse[nume], 'wb') as b:
+            b.write(a.read())
     tex = {}
     for nume, fisier in surse.items():
         cale = DOSAR + '/Asfalt/' + nume
@@ -149,7 +154,7 @@ def _asfaltul():
             raise RuntimeError('textura ' + nume + ' nu s-a importat')
         if nume.endswith('_N'):
             h.pune(t, srgb=False, compression_settings=unreal.TextureCompressionSettings.TC_NORMALMAP, flip_green_channel=False)
-        elif nume.endswith('_R'):
+        elif nume.endswith(('_R', '_Lu')):
             h.pune(t, srgb=False, compression_settings=unreal.TextureCompressionSettings.TC_MASKS)
         else:
             h.pune(t, srgb=True)
@@ -158,13 +163,16 @@ def _asfaltul():
     g = im.Graf('VMAX_Test_Asfalt', two_sided=True)
     im._merge_pe(g, 'nanite')
     uv = g.nod('TextureCoordinate')
-    g.iesire((g.tex('T_Culoare', tex['VT_Asfalt_C'], uv), 'RGB'), 'MP_BASE_COLOR')
-    rug = g.op('Add', (g.tex('T_Rugozitate', tex['VT_Asfalt_R'], uv), 'G'), g.nr('Mat', ASFALT_MAT))
+    des = g.ori(uv, g.nod('Constant2Vector', r=48.0, g=34.0))       # o repetare la cam 1,7 m
+    rar = g.ori(uv, g.nod('Constant2Vector', r=11.0, g=8.0))        # pete mari de luciu, ca pe o pista folosita
+    boabe = g.mix(g.ct(1.0), g.ori((g.tex('T_Granule', tex['VT_Asfalt_Gr'], des), 'G'), g.ct(2.27)), g.ct(0.85))    # media texturii = 0,44
+    g.iesire(g.ori(g.ori((g.tex('T_Culoare', tex['VT_Asfalt_C'], uv), 'RGB'), boabe), g.nr('Inchis', ASFALT_INCHIS)), 'MP_BASE_COLOR')
+    pete = g.op('Subtract', g.ori((g.tex('T_Luciu', tex['VT_Asfalt_Lu'], rar), 'G'), g.ct(3.0)), g.ct(1.5))        # media = 0
+    rug = g.op('Add', g.op('Add', (g.tex('T_Rugozitate', tex['VT_Asfalt_R'], uv), 'G'), g.nr('Mat', ASFALT_MAT)), pete)
     sat = g.nod('Saturate')
     g.leaga(rug, sat, '')
     g.iesire(sat, 'MP_ROUGHNESS')
     g.iesire(g.ct(0.35), 'MP_SPECULAR')
-    des = g.ori(uv, g.nod('Constant2Vector', r=48.0, g=34.0))       # o repetare la cam 1,7 m
     drept = g.nod('Constant3Vector', constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
     g.iesire(g.mix(drept, (g.tex('T_Normala', tex['VT_Asfalt_N'], des), 'RGB'), g.nr('Relief', ASFALT_RELIEF)), 'MP_NORMAL')
     asfalt = g.gata()

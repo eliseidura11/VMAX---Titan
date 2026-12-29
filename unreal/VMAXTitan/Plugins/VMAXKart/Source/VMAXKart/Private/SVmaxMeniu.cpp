@@ -214,7 +214,7 @@ void SVmaxMeniu::ArataPagina(EVmaxPagina P)
 		Setare(T(TEXT("V-Sync")), T(TEXT("F\u0103r\u0103 rupturi \u00EEn imagine, cu pu\u021Bin\u0103 \u00EEnt\u00E2rziere la comenzi.")),
 			[S, DaNu]() { return DaNu(S->bVSync); }, [S, Salveaza](int32) { S->bVSync = !S->bVSync; Salveaza(); });
 		Setare(T(TEXT("Motion blur")), T(TEXT("Neclaritatea de mi\u0219care a unei camere reale.")),
-			[S, DaNu]() { return DaNu(S->bMotionBlur); }, [S, Salveaza](int32) { S->bMotionBlur = !S->bMotionBlur; Salveaza(); });
+			[S, DaNu]() { return DaNu(S->bNeclaritate); }, [S, Salveaza](int32) { S->bNeclaritate = !S->bNeclaritate; Salveaza(); });
 		Setare(T(TEXT("Camer\u0103")), T(TEXT("GoPro pe casc\u0103 (ca \u00EEn film\u0103rile reale), ochii pilotului, sau din spatele kartului. \u00CEn curs\u0103: C sau Y.")),
 			[S]() { static const TCHAR* N[] = { TEXT("Din spate"), TEXT("Departe"), TEXT("Cockpit"), TEXT("GoPro casc\u0103") }; return T(N[FMath::Clamp(S->Camera, 0, 3)]); },
 			[S, Salveaza, Ciclu](int32 D) { Ciclu(S->Camera, D, 0, 3); Salveaza(); });

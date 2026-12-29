@@ -105,7 +105,7 @@ void AVmaxGameMode::SeteazaKart(AVmaxKartPawn* K)
 	K->FovGoPro = Setari->FovGoPro;
 	K->bLentilaGoPro = Setari->bLentila;
 	K->Tremur = Setari->Tremur;
-	K->bMotionBlur = Setari->bMotionBlur;
+	K->bMotionBlur = Setari->bNeclaritate;
 	if (FVmaxSim* S = K->GetSim()) S->bCameraNoua = true;
 }
 
@@ -124,7 +124,7 @@ void AVmaxGameMode::AplicaSetari()
 		if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Nume)) C->Set(V, ECVF_SetByCode);
 	};
 	Cv(TEXT("r.ScreenPercentage"), (float)FMath::Clamp(Setari->Rezolutie, 40, 100));
-	Cv(TEXT("r.MotionBlurQuality"), Setari->bMotionBlur ? 4.f : 0.f);
+	Cv(TEXT("r.MotionBlurQuality"), Setari->bNeclaritate ? 4.f : 0.f);
 	// calitatea maxima: reflexii si lumina cu ray tracing la rezolutie intreaga
 	const bool bSus = Setari->Calitate >= 3;
 	Cv(TEXT("r.Lumen.Reflections.DownsampleFactor"), bSus ? 1.f : 2.f);
