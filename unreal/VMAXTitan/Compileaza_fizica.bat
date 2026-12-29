@@ -6,6 +6,7 @@ set "VER=5.9"
 set "UE="
 for /f "tokens=2,*" %%A in ('reg query "HKLM\SOFTWARE\EpicGames\Unreal Engine\%VER%" /v InstalledDirectory 2^>nul ^| find "InstalledDirectory"') do set "UE=%%B"
 if not defined UE if exist "%ProgramFiles%\Epic Games\UE_%VER%\Engine" set "UE=%ProgramFiles%\Epic Games\UE_%VER%"
+if not defined UE if exist "%USERPROFILE%\Epic Games\UE_%VER%\Engine" set "UE=%USERPROFILE%\Epic Games\UE_%VER%"
 if not defined UE set /p "UE=Nu gasesc Unreal %VER%. Scrie dosarul in care e instalat (de ex. D:\Epic Games\UE_5.9): "
 if not exist "%UE%\Engine\Build\BatchFiles\RunUAT.bat" (
   echo Nu gasesc RunUAT.bat in "%UE%". Verifica instalarea Unreal si incearca din nou.
